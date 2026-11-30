@@ -1,0 +1,553 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Spanish Castilian (`es`).
+class AppLocalizationsEs extends AppLocalizations {
+  AppLocalizationsEs([String locale = 'es']) : super(locale);
+
+  @override
+  String get appTitle => 'Banquillo';
+
+  @override
+  String get teams => 'Equipos';
+
+  @override
+  String get newTeam => 'Nuevo equipo';
+
+  @override
+  String get editTeam => 'Editar equipo';
+
+  @override
+  String get teamName => 'Nombre del equipo';
+
+  @override
+  String get teamCategory => 'Categoría (infantil, juvenil…)';
+
+  @override
+  String get noTeams => 'Aún no hay equipos. Crea el primero.';
+
+  @override
+  String get roster => 'Plantilla';
+
+  @override
+  String get noPlayers => 'Este equipo no tiene jugadores todavía.';
+
+  @override
+  String get newPlayer => 'Nuevo jugador';
+
+  @override
+  String get editPlayer => 'Editar jugador';
+
+  @override
+  String get firstName => 'Nombre';
+
+  @override
+  String get lastName => 'Apellidos';
+
+  @override
+  String get number => 'Dorsal';
+
+  @override
+  String get position => 'Posición (opcional)';
+
+  @override
+  String get active => 'Activo';
+
+  @override
+  String get inactive => 'Inactivo';
+
+  @override
+  String get photo => 'Foto';
+
+  @override
+  String get choosePhoto => 'Elegir foto';
+
+  @override
+  String get removePhoto => 'Quitar foto';
+
+  @override
+  String get save => 'Guardar';
+
+  @override
+  String get cancel => 'Cancelar';
+
+  @override
+  String get delete => 'Borrar';
+
+  @override
+  String get required => 'Campo obligatorio';
+
+  @override
+  String get invalidNumber => 'Introduce un número entre 0 y 99';
+
+  @override
+  String duplicateNumber(Object number, Object player) {
+    return 'El dorsal $number ya lo usa $player';
+  }
+
+  @override
+  String confirmDeletePlayer(Object name) {
+    return '¿Borrar a $name? Se perderá su histórico.';
+  }
+
+  @override
+  String confirmDeleteTeam(Object name) {
+    return '¿Borrar el equipo $name con toda su plantilla?';
+  }
+
+  @override
+  String playersCount(Object count) {
+    return '$count jugadores';
+  }
+
+  @override
+  String get matches => 'Partidos';
+
+  @override
+  String get newMatch => 'Nuevo partido';
+
+  @override
+  String get prepareMatch => 'Preparar partido';
+
+  @override
+  String get noMatches => 'Aún no hay partidos de este equipo.';
+
+  @override
+  String get opponent => 'Rival';
+
+  @override
+  String get dateTime => 'Fecha y hora';
+
+  @override
+  String get home => 'Local';
+
+  @override
+  String get away => 'Visitante';
+
+  @override
+  String get competition => 'Competición o jornada';
+
+  @override
+  String get matchSettings => 'Configuración';
+
+  @override
+  String get playersOnField => 'Jugadores en el campo';
+
+  @override
+  String get numPeriods => 'Número de partes';
+
+  @override
+  String get periodMinutes => 'Minutos por parte';
+
+  @override
+  String get unlimitedSubs => 'Cambios ilimitados con reentrada';
+
+  @override
+  String get callup => 'Convocatoria';
+
+  @override
+  String calledCount(Object count) {
+    return '$count convocados';
+  }
+
+  @override
+  String get starter => 'TITULAR';
+
+  @override
+  String get substitute => 'SUPLENTE';
+
+  @override
+  String get matchNumber => 'Dorsal del partido';
+
+  @override
+  String issueNotEnoughCalled(Object actual, Object needed) {
+    return 'Hay $actual convocados y se necesitan al menos $needed.';
+  }
+
+  @override
+  String issueStartersMismatch(Object actual, Object needed) {
+    return 'Hay $actual titulares y se juega con $needed.';
+  }
+
+  @override
+  String issueDuplicateNumber(Object number, Object players) {
+    return 'Dorsal $number repetido: $players.';
+  }
+
+  @override
+  String get setupReady => 'Partido listo para empezar';
+
+  @override
+  String get matchLocked =>
+      'Este partido ya ha empezado: la preparación no se puede editar.';
+
+  @override
+  String get statusScheduled => 'Programado';
+
+  @override
+  String get statusInProgress => 'En juego';
+
+  @override
+  String get statusFinished => 'Terminado';
+
+  @override
+  String confirmDeleteMatch(Object opponent) {
+    return '¿Borrar el partido contra $opponent?';
+  }
+
+  @override
+  String get noCandidates =>
+      'El equipo no tiene jugadores activos. Añádelos en la plantilla.';
+
+  @override
+  String get resetNumber => 'Usar dorsal habitual';
+
+  @override
+  String get liveStartMatch => 'Empezar partido';
+
+  @override
+  String get livePause => 'Pausar';
+
+  @override
+  String get liveResume => 'Reanudar';
+
+  @override
+  String get liveEndPeriod => 'Terminar parte';
+
+  @override
+  String liveStartPeriod(Object n) {
+    return 'Empezar $nª parte';
+  }
+
+  @override
+  String get liveEndMatch => 'Terminar partido';
+
+  @override
+  String get confirmEndPeriod => '¿Terminar la parte? No se puede deshacer.';
+
+  @override
+  String get confirmEndMatchLive =>
+      '¿Terminar el partido? No se puede deshacer.';
+
+  @override
+  String get confirm => 'Confirmar';
+
+  @override
+  String get zoneField => 'EN EL CAMPO';
+
+  @override
+  String get zoneBench => 'BANQUILLO';
+
+  @override
+  String get history => 'Historial';
+
+  @override
+  String get undoSub => 'Deshacer cambio';
+
+  @override
+  String get noEvents => 'Todavía no hay eventos.';
+
+  @override
+  String eventSub(Object out, Object inn) {
+    return 'Sale $out · Entra $inn';
+  }
+
+  @override
+  String get editMinute => 'Editar minuto';
+
+  @override
+  String get minute => 'Minuto';
+
+  @override
+  String periodLabel(Object n) {
+    return '$nª parte';
+  }
+
+  @override
+  String get matchFinishedLabel => 'Partido terminado';
+
+  @override
+  String minutesShort(Object m) {
+    return '$m min';
+  }
+
+  @override
+  String get pickIn => 'Elige quién entra';
+
+  @override
+  String get pickOut => 'Elige quién sale';
+
+  @override
+  String selectedPlayer(Object name) {
+    return 'Seleccionado: $name';
+  }
+
+  @override
+  String get statePaused => 'EN PAUSA';
+
+  @override
+  String get stateBreak => 'DESCANSO';
+
+  @override
+  String get saveAndStart => 'Guardar y empezar';
+
+  @override
+  String get sentOffLabel => 'Expulsado';
+
+  @override
+  String get notStartedHint => 'El partido aún no ha empezado.';
+
+  @override
+  String get errSetupNotReady =>
+      'La preparación no está lista: revisa titulares y convocados.';
+
+  @override
+  String get errInvalidPhase => 'Esa acción no está disponible ahora.';
+
+  @override
+  String get errNotInProgress => 'El partido no está en juego.';
+
+  @override
+  String get errPlayerNotOnField => 'Ese jugador no está en el campo.';
+
+  @override
+  String get errPlayerNotAvailable =>
+      'Ese jugador no puede entrar (expulsado o no convocado).';
+
+  @override
+  String get errReentry =>
+      'En este partido un jugador que sale no puede volver a entrar.';
+
+  @override
+  String get errNothingToUndo => 'No hay cambios que deshacer.';
+
+  @override
+  String get errUndoNotPossible => 'Este cambio ya no se puede deshacer.';
+
+  @override
+  String get errInvalidMinute => 'Ese minuto no es válido para este cambio.';
+
+  @override
+  String get goalBtn => 'Gol';
+
+  @override
+  String get opponentGoalBtn => 'Gol rival';
+
+  @override
+  String get ownGoalBtn => 'Propia puerta';
+
+  @override
+  String get cardBtn => 'Tarjeta';
+
+  @override
+  String get pickScorer => '¿Quién ha marcado?';
+
+  @override
+  String get pickAssist => 'Asistencia (opcional)';
+
+  @override
+  String get noAssist => 'Sin asistencia';
+
+  @override
+  String get pickOwnGoal => '¿Quién ha marcado en propia puerta?';
+
+  @override
+  String get pickCardType => 'Tipo de tarjeta';
+
+  @override
+  String get yellowCard => 'Amarilla';
+
+  @override
+  String get redCard => 'Roja';
+
+  @override
+  String get pickCardPlayer => '¿A quién?';
+
+  @override
+  String get secondYellowRed => 'Segunda amarilla: expulsado';
+
+  @override
+  String eventGoal(Object scorer) {
+    return 'Gol: $scorer';
+  }
+
+  @override
+  String eventGoalAssist(Object scorer, Object assist) {
+    return 'Gol: $scorer (asist. $assist)';
+  }
+
+  @override
+  String get eventOpponentGoal => 'Gol del rival';
+
+  @override
+  String eventOwnGoal(Object player) {
+    return 'Propia puerta: $player';
+  }
+
+  @override
+  String eventYellow(Object player) {
+    return 'Amarilla: $player';
+  }
+
+  @override
+  String eventRed(Object player) {
+    return 'Roja: $player';
+  }
+
+  @override
+  String get confirmDeleteEvent => '¿Borrar este evento?';
+
+  @override
+  String get summary => 'Resumen';
+
+  @override
+  String get viewSummary => 'Ver resumen';
+
+  @override
+  String get result => 'Resultado';
+
+  @override
+  String get scorers => 'Goleadores';
+
+  @override
+  String get cardsTitle => 'Tarjetas';
+
+  @override
+  String get timelineTitle => 'Línea de tiempo';
+
+  @override
+  String get minutesTable => 'Minutos por jugador';
+
+  @override
+  String get noScorers => 'Sin goles a favor.';
+
+  @override
+  String get noCards => 'Sin tarjetas.';
+
+  @override
+  String get ownGoalShort => 'p.p.';
+
+  @override
+  String stintEnter(Object m) {
+    return 'Entra $m';
+  }
+
+  @override
+  String stintExit(Object m) {
+    return 'Sale $m';
+  }
+
+  @override
+  String get stintOngoing => 'en juego';
+
+  @override
+  String totalMin(Object m) {
+    return '$m min';
+  }
+
+  @override
+  String get exportPdf => 'PDF';
+
+  @override
+  String get exportImage => 'Imagen';
+
+  @override
+  String get exportCsv => 'CSV de minutos';
+
+  @override
+  String savedTo(Object path) {
+    return 'Guardado en $path';
+  }
+
+  @override
+  String get savedGeneric => 'Archivo guardado o compartido.';
+
+  @override
+  String exportError(Object error) {
+    return 'No se pudo exportar: $error';
+  }
+
+  @override
+  String get statsTitle => 'Estadísticas';
+
+  @override
+  String get seasonStats => 'Estadísticas de la temporada';
+
+  @override
+  String get colPlayer => 'Jugador';
+
+  @override
+  String get colCalled => 'PC';
+
+  @override
+  String get colStarts => 'PT';
+
+  @override
+  String get colMinutes => 'Min';
+
+  @override
+  String get colAvg => 'Media';
+
+  @override
+  String get colGoals => 'G';
+
+  @override
+  String get colAssists => 'A';
+
+  @override
+  String get colYellow => 'Am';
+
+  @override
+  String get colRed => 'R';
+
+  @override
+  String get statsLegend =>
+      'PC: partidos convocado · PT: titularidades · Min: minutos totales · Media: minutos por partido convocado · G: goles · A: asistencias · Am: amarillas · R: rojas';
+
+  @override
+  String get noFinishedMatches => 'Aún no hay partidos terminados.';
+
+  @override
+  String finishedMatchesCount(Object count) {
+    return '$count partidos terminados';
+  }
+
+  @override
+  String get csvNumber => 'Dorsal';
+
+  @override
+  String get csvPlayer => 'Jugador';
+
+  @override
+  String get csvRole => 'Rol';
+
+  @override
+  String get csvStints => 'Tramos';
+
+  @override
+  String get csvMinutes => 'Minutos';
+
+  @override
+  String get csvGoals => 'Goles';
+
+  @override
+  String get csvAssists => 'Asistencias';
+
+  @override
+  String get csvYellows => 'Amarillas';
+
+  @override
+  String get csvRed => 'Roja';
+
+  @override
+  String get yes => 'Sí';
+
+  @override
+  String get eventSubShort => 'Cambio';
+
+  @override
+  String get toggleTheme => 'Cambiar tema claro/oscuro';
+}

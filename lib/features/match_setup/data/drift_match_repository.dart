@@ -1,0 +1,164 @@
+import 'package:drift/drift.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../teams/domain/team.dart' as d;
+import '../domain/match_repository.dart';
+import '../domain/match_setup.dart';
+
+/// Implementación Drift del repositorio de partidos.
+class DriftMatchRepository implements MatchRepository {
+  DriftMatchRepository(this._db);
+  final AppDatabase _db;
+
+  static MatchInfo toInfo(MatchRow r) => MatchInfo(
+        id: r.id,
+        teamId: r.teamId,
+        opponent: r.opponent,
+        date: r.date,
+        isHome: r.isHome,
+        competition: r.competition,
+        status: MatchStatus.parse(r.status),
+        config: MatchConfig(
+          playersOnField: r.playersOnField,
+          numPeriods: r.numPeriods,
+          periodMinutes: r.periodMinutes,
+          unlimitedSubs: r.unlimitedSubs,
+        ),
+      );
+
+  @override
+  Stream<List<MatchInfo>> watchMatches(int teamId) {
+    final q = _db.select(_db.matches)
+      ..where((m) => m.teamId.equals(teamId))
+      ..orderBy([(m) => OrderingTerm.desc(m.date)]);
+    return q.watch().map((rows) => rows.map(toInfo).toList());
+  }
+
+  @override
+  Future<MatchSetupData> loadSetup(int teamId, int? matchId) async {
+    final players = await (_db.select(_db.players)
+          ..where((p) => p.teamId.equals(teamId))
+          ..orderBy([
+            (p) => OrderingTerm.asc(p.defaultNumber),
+            (p) => OrderingTerm.asc(p.firstName),
+          ]))
+        .get();
+
+    MatchInfo match;
+    final called = <int, MatchPlayerRow>{}; // playerId -> convocatoria
+    if (matchId == null) {
+      match = MatchInfo(teamId: teamId, opponent: '', date: _defaultDate());
+    } else {
+      final row = await (_db.select(_db.matches)
+            ..where((m) => m.id.equals(matchId)))
+          .getSingle();
+      match = toInfo(row);
+      final mps = await (_db.select(_db.matchPlayers)
+            ..where((m) => m.matchId.equals(matchId)))
+          .get();
+      for (final mp in mps) {
+        called[mp.playerId] = mp;
+      }
+    }
+
+    // Candidatos: jugadores activos y los ya convocados (aunque estén inactivos).
+    final entries = <CallupEntry>[
+      for (final p in players)
+        if (p.active || called.containsKey(p.id))
+          CallupEntry(
+            player: d.Player(
+              id: p.id,
+              teamId: p.teamId,
+              firstName: p.firstName,
+              lastName: p.lastName,
+              defaultNumber: p.defaultNumber,
+              position: p.position,
+              photo: p.photo,
+              active: p.active,
+            ),
+            called: called.containsKey(p.id),
+            matchNumber: called[p.id]?.matchNumber,
+            role: called[p.id] == null
+                ? PlayerRole.substitute
+                : PlayerRole.parse(called[p.id]!.role),
+          ),
+    ];
+    return MatchSetupData(match: match, entries: entries);
+  }
+
+  /// Fecha por defecto: hoy a la hora en punto siguiente.
+  DateTime _defaultDate() {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day, n.hour + 1);
+  }
+
+  @override
+  Future<int> saveSetup(MatchInfo m, List<CallupEntry> entries) {
+    return _db.transaction(() async {
+      final comp = MatchesCompanion(
+        teamId: Value(m.teamId),
+        opponent: Value(m.opponent),
+        date: Value(m.date),
+        isHome: Value(m.isHome),
+        competition: Value(m.competition),
+        playersOnField: Value(m.config.playersOnField),
+        numPeriods: Value(m.config.numPeriods),
+        periodMinutes: Value(m.config.periodMinutes),
+        unlimitedSubs: Value(m.config.unlimitedSubs),
+      );
+
+      late final int matchId;
+      if (m.id == null) {
+        matchId = await _db.into(_db.matches).insert(comp);
+      } else {
+        matchId = m.id!;
+        final current = await (_db.select(_db.matches)
+              ..where((t) => t.id.equals(matchId)))
+            .getSingle();
+        if (MatchStatus.parse(current.status) != MatchStatus.scheduled) {
+          throw StateError('El partido ya ha empezado: no se puede editar.');
+        }
+        await (_db.update(_db.matches)..where((t) => t.id.equals(matchId)))
+            .write(comp);
+      }
+
+      // Sincroniza la convocatoria: borra los que ya no van y guarda el resto.
+      final existing = await (_db.select(_db.matchPlayers)
+            ..where((t) => t.matchId.equals(matchId)))
+          .get();
+      final calledIds = {
+        for (final e in entries)
+          if (e.called) e.player.id!,
+      };
+      for (final mp in existing) {
+        if (!calledIds.contains(mp.playerId)) {
+          await (_db.delete(_db.matchPlayers)
+                ..where((t) => t.id.equals(mp.id)))
+              .go();
+        }
+      }
+      final existingByPlayer = {for (final mp in existing) mp.playerId: mp};
+      for (final e in entries.where((e) => e.called)) {
+        final c = MatchPlayersCompanion(
+          matchId: Value(matchId),
+          playerId: Value(e.player.id!),
+          matchNumber: Value(e.matchNumber),
+          role: Value(e.role.name),
+        );
+        final prev = existingByPlayer[e.player.id];
+        if (prev == null) {
+          await _db.into(_db.matchPlayers).insert(c);
+        } else {
+          await (_db.update(_db.matchPlayers)
+                ..where((t) => t.id.equals(prev.id)))
+              .write(c);
+        }
+      }
+      return matchId;
+    });
+  }
+
+  @override
+  Future<void> deleteMatch(int id) =>
+      (_db.delete(_db.matches)..where((t) => t.id.equals(id))).go();
+}
