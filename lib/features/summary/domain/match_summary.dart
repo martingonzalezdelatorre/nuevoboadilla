@@ -116,8 +116,7 @@ class MatchSummary {
   static MatchSummary build(LiveMatch live, String teamName, DateTime now) {
     final clock = live.clock;
     final nowSecond = clock.secondAt(now);
-    String name(LivePlayer? p) =>
-        p == null ? '?' : p.player.fullName;
+    String name(LivePlayer? p) => p == null ? '?' : p.player.fullName;
     String minute(LiveEvent e) => clock.minuteLabel(e.second, e.period);
 
     // Goleadores agrupados por jugador, en orden de primer gol.
@@ -125,16 +124,24 @@ class MatchSummary {
     void addScorer(LivePlayer? p, String m, {bool own = false}) {
       if (p == null) return;
       final i = scorers.indexWhere(
-          (s) => s.number == p.number && s.name == name(p) && s.ownGoal == own);
+        (s) => s.number == p.number && s.name == name(p) && s.ownGoal == own,
+      );
       if (i >= 0) {
         scorers[i] = ScorerLine(
+          number: p.number,
+          name: name(p),
+          minutes: [...scorers[i].minutes, m],
+          ownGoal: own,
+        );
+      } else {
+        scorers.add(
+          ScorerLine(
             number: p.number,
             name: name(p),
-            minutes: [...scorers[i].minutes, m],
-            ownGoal: own);
-      } else {
-        scorers.add(ScorerLine(
-            number: p.number, name: name(p), minutes: [m], ownGoal: own));
+            minutes: [m],
+            ownGoal: own,
+          ),
+        );
       }
     }
 
@@ -151,22 +158,27 @@ class MatchSummary {
         case EventType.yellow:
         case EventType.red:
           if (p1 != null) {
-            cards.add(CardLine(
+            cards.add(
+              CardLine(
                 number: p1.number,
                 name: name(p1),
                 minute: minute(e),
-                red: e.type == EventType.red));
+                red: e.type == EventType.red,
+              ),
+            );
           }
         case EventType.substitution:
         case EventType.opponentGoal:
           break;
       }
-      timeline.add(TimelineLine(
-        minute: minute(e),
-        type: e.type,
-        player: p1 == null ? null : '${p1.number} ${name(p1)}',
-        other: p2 == null ? null : '${p2.number} ${name(p2)}',
-      ));
+      timeline.add(
+        TimelineLine(
+          minute: minute(e),
+          type: e.type,
+          player: p1 == null ? null : '${p1.number} ${name(p1)}',
+          other: p2 == null ? null : '${p2.number} ${name(p2)}',
+        ),
+      );
     }
 
     final rows = <PlayerMinutes>[
@@ -189,17 +201,25 @@ class MatchSummary {
           ],
           minutes: MinutesCalculator.minutes(p.playedSeconds(nowSecond)),
           goals: live.events
-              .where((e) =>
-                  e.type == EventType.goal && e.matchPlayer1Id == p.matchPlayerId)
+              .where(
+                (e) =>
+                    e.type == EventType.goal &&
+                    e.matchPlayer1Id == p.matchPlayerId,
+              )
               .length,
           assists: live.events
-              .where((e) =>
-                  e.type == EventType.goal && e.matchPlayer2Id == p.matchPlayerId)
+              .where(
+                (e) =>
+                    e.type == EventType.goal &&
+                    e.matchPlayer2Id == p.matchPlayerId,
+              )
               .length,
           yellows: live.events
-              .where((e) =>
-                  e.type == EventType.yellow &&
-                  e.matchPlayer1Id == p.matchPlayerId)
+              .where(
+                (e) =>
+                    e.type == EventType.yellow &&
+                    e.matchPlayer1Id == p.matchPlayerId,
+              )
               .length,
           red: p.sentOff,
         ),

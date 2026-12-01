@@ -14,20 +14,22 @@ import 'timeline_view.dart';
 
 /// Texto traducido de un error de la lógica del partido.
 String liveErrorText(AppLocalizations l, LiveError e) => switch (e) {
-      LiveError.setupNotReady => l.errSetupNotReady,
-      LiveError.invalidPhase => l.errInvalidPhase,
-      LiveError.notInProgress => l.errNotInProgress,
-      LiveError.playerNotOnField => l.errPlayerNotOnField,
-      LiveError.playerNotAvailable => l.errPlayerNotAvailable,
-      LiveError.reentryNotAllowed => l.errReentry,
-      LiveError.nothingToUndo => l.errNothingToUndo,
-      LiveError.undoNotPossible => l.errUndoNotPossible,
-      LiveError.invalidMinute => l.errInvalidMinute,
-    };
+  LiveError.setupNotReady => l.errSetupNotReady,
+  LiveError.invalidPhase => l.errInvalidPhase,
+  LiveError.notInProgress => l.errNotInProgress,
+  LiveError.playerNotOnField => l.errPlayerNotOnField,
+  LiveError.playerNotAvailable => l.errPlayerNotAvailable,
+  LiveError.reentryNotAllowed => l.errReentry,
+  LiveError.nothingToUndo => l.errNothingToUndo,
+  LiveError.undoNotPossible => l.errUndoNotPossible,
+  LiveError.invalidMinute => l.errInvalidMinute,
+};
 
 /// Ejecuta una acción mostrando el error (si lo hay) en un SnackBar.
 Future<void> runLive(
-    BuildContext context, Future<void> Function() action) async {
+  BuildContext context,
+  Future<void> Function() action,
+) async {
   final l = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   try {
@@ -85,7 +87,8 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
         final now = ref.watch(tickProvider).value ?? DateTime.now();
         final selected = ref.watch(selectionProvider);
 
-        final teamName = ref
+        final teamName =
+            ref
                 .watch(teamsProvider)
                 .value
                 ?.where((t) => t.id == widget.teamId)
@@ -96,26 +99,43 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
         // Móviles de poca altura: cabecera y botones más compactos.
         final compact = MediaQuery.sizeOf(context).height < 720;
 
-        final header = Column(children: [
-          _ClockHeader(
-              live: live, now: now, teamName: teamName, compact: compact),
-          _Controls(
+        final header = Column(
+          children: [
+            _ClockHeader(
+              live: live,
+              now: now,
+              teamName: teamName,
+              compact: compact,
+            ),
+            _Controls(
               live: live,
               matchId: widget.matchId,
               teamId: widget.teamId,
-              compact: compact),
-          if (selected != null) _SelectionHint(live: live, selected: selected),
-        ]);
+              compact: compact,
+            ),
+            if (selected != null)
+              _SelectionHint(live: live, selected: selected),
+          ],
+        );
 
         final field = _Zone(
-            live: live, now: now, matchId: widget.matchId, onField: true);
+          live: live,
+          now: now,
+          matchId: widget.matchId,
+          onField: true,
+        );
         final bench = _Zone(
-            live: live, now: now, matchId: widget.matchId, onField: false);
+          live: live,
+          now: now,
+          matchId: widget.matchId,
+          onField: false,
+        );
         final history = TimelineView(live: live, matchId: widget.matchId);
 
         final appBar = AppBar(
           leading: BackButton(
-              onPressed: () => context.go('/teams/${widget.teamId}/matches')),
+            onPressed: () => context.go('/teams/${widget.teamId}/matches'),
+          ),
           title: Text(live.info.opponent),
           actions: [
             if (wide)
@@ -136,16 +156,18 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
           return Scaffold(
             appBar: appBar,
             endDrawer: Drawer(width: 420, child: SafeArea(child: history)),
-            body: Row(children: [
-              SizedBox(
-                width: 320,
-                child: SingleChildScrollView(child: header),
-              ),
-              const VerticalDivider(width: 1),
-              Expanded(child: field),
-              const VerticalDivider(width: 1),
-              Expanded(child: bench),
-            ]),
+            body: Row(
+              children: [
+                SizedBox(
+                  width: 320,
+                  child: SingleChildScrollView(child: header),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: field),
+                const VerticalDivider(width: 1),
+                Expanded(child: bench),
+              ],
+            ),
           );
         }
 
@@ -153,16 +175,20 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
           return Scaffold(
             appBar: appBar,
             endDrawer: Drawer(width: 420, child: SafeArea(child: history)),
-            body: Column(children: [
-              header,
-              Expanded(
-                child: Row(children: [
-                  Expanded(child: field),
-                  const VerticalDivider(width: 1),
-                  Expanded(child: bench),
-                ]),
-              ),
-            ]),
+            body: Column(
+              children: [
+                header,
+                Expanded(
+                  child: Row(
+                    children: [
+                      Expanded(child: field),
+                      const VerticalDivider(width: 1),
+                      Expanded(child: bench),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           );
         }
 
@@ -171,17 +197,19 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
           length: 3,
           child: Scaffold(
             appBar: appBar,
-            body: Column(children: [
-              header,
-              TabBar(tabs: [
-                Tab(text: '${l.zoneField} (${live.onField.length})'),
-                Tab(text: '${l.zoneBench} (${live.bench.length})'),
-                Tab(text: l.history),
-              ]),
-              Expanded(
-                child: TabBarView(children: [field, bench, history]),
-              ),
-            ]),
+            body: Column(
+              children: [
+                header,
+                TabBar(
+                  tabs: [
+                    Tab(text: '${l.zoneField} (${live.onField.length})'),
+                    Tab(text: '${l.zoneBench} (${live.bench.length})'),
+                    Tab(text: l.history),
+                  ],
+                ),
+                Expanded(child: TabBarView(children: [field, bench, history])),
+              ],
+            ),
           ),
         );
       },
@@ -224,26 +252,31 @@ class _ClockHeader extends StatelessWidget {
           ? scheme.tertiaryContainer
           : scheme.surfaceContainerHigh,
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Column(children: [
-        // Marcador en tiempo real: el equipo local va a la izquierda.
-        _Scoreboard(live: live, teamName: teamName, compact: compact),
-        Text(
-          clock.clockText(now),
-          style: TextStyle(
-            fontSize: compact ? 44 : 64,
-            fontWeight: FontWeight.w900,
-            fontFeatures: [FontFeature.tabularFigures()],
+      child: Column(
+        children: [
+          // Marcador en tiempo real: el equipo local va a la izquierda.
+          _Scoreboard(live: live, teamName: teamName, compact: compact),
+          Text(
+            clock.clockText(now),
+            style: TextStyle(
+              fontSize: compact ? 44 : 64,
+              fontWeight: FontWeight.w900,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
           ),
-        ),
-        Text(sub, style: const TextStyle(fontSize: 16)),
-      ]),
+          Text(sub, style: const TextStyle(fontSize: 16)),
+        ],
+      ),
     );
   }
 }
 
 class _Scoreboard extends StatelessWidget {
-  const _Scoreboard(
-      {required this.live, required this.teamName, this.compact = false});
+  const _Scoreboard({
+    required this.live,
+    required this.teamName,
+    this.compact = false,
+  });
   final LiveMatch live;
   final String teamName;
   final bool compact;
@@ -258,24 +291,32 @@ class _Scoreboard extends StatelessWidget {
     const name = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(children: [
-        Expanded(
-            child: Text(left,
-                textAlign: TextAlign.end,
-                overflow: TextOverflow.ellipsis,
-                style: name)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text('$leftGoals - $rightGoals',
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              left,
+              textAlign: TextAlign.end,
+              overflow: TextOverflow.ellipsis,
+              style: name,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              '$leftGoals - $rightGoals',
               style: TextStyle(
-                  fontSize: compact ? 26 : 36,
-                  fontWeight: FontWeight.w900,
-                  fontFeatures: [FontFeature.tabularFigures()])),
-        ),
-        Expanded(
-            child: Text(right,
-                overflow: TextOverflow.ellipsis, style: name)),
-      ]),
+                fontSize: compact ? 26 : 36,
+                fontWeight: FontWeight.w900,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(right, overflow: TextOverflow.ellipsis, style: name),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -307,11 +348,13 @@ class _Controls extends ConsumerWidget {
           content: Text(msg),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(c, false),
-                child: Text(l.cancel)),
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(l.cancel),
+            ),
             FilledButton(
-                onPressed: () => Navigator.pop(c, true),
-                child: Text(l.confirm)),
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(l.confirm),
+            ),
           ],
         ),
       );
@@ -321,90 +364,123 @@ class _Controls extends ConsumerWidget {
     final buttons = <Widget>[];
     switch (clock.phase) {
       case ClockPhase.notStarted:
-        buttons.add(FilledButton.icon(
-          onPressed: () => runLive(context, () async {
-            await repo.startMatch(matchId, now());
-          }),
-          icon: const Icon(Icons.play_arrow),
-          label: Text(l.liveStartMatch),
-        ));
+        buttons.add(
+          FilledButton.icon(
+            onPressed: () => runLive(context, () async {
+              await repo.startMatch(matchId, now());
+            }),
+            icon: const Icon(Icons.play_arrow),
+            label: Text(l.liveStartMatch),
+          ),
+        );
         // Si la preparación no está lista, permite volver a editarla.
-        buttons.add(OutlinedButton(
-          onPressed: () => context.go('/teams/$teamId/matches/$matchId'),
-          child: Text(l.prepareMatch),
-        ));
+        buttons.add(
+          OutlinedButton(
+            onPressed: () => context.go('/teams/$teamId/matches/$matchId'),
+            child: Text(l.prepareMatch),
+          ),
+        );
       case ClockPhase.running:
-        buttons.add(FilledButton.icon(
-          onPressed: () => runLive(context, () => repo.pause(matchId, now())),
-          icon: const Icon(Icons.pause),
-          label: Text(l.livePause),
-        ));
-        buttons.add(OutlinedButton.icon(
-          onPressed: () => confirmThen(
-              l.confirmEndPeriod, () => repo.endPeriod(matchId, now())),
-          icon: const Icon(Icons.flag),
-          label: Text(l.liveEndPeriod),
-        ));
+        buttons.add(
+          FilledButton.icon(
+            onPressed: () => runLive(context, () => repo.pause(matchId, now())),
+            icon: const Icon(Icons.pause),
+            label: Text(l.livePause),
+          ),
+        );
+        buttons.add(
+          OutlinedButton.icon(
+            onPressed: () => confirmThen(
+              l.confirmEndPeriod,
+              () => repo.endPeriod(matchId, now()),
+            ),
+            icon: const Icon(Icons.flag),
+            label: Text(l.liveEndPeriod),
+          ),
+        );
       case ClockPhase.paused:
-        buttons.add(FilledButton.icon(
-          onPressed: () => runLive(context, () => repo.resume(matchId, now())),
-          icon: const Icon(Icons.play_arrow),
-          label: Text(l.liveResume),
-        ));
-        buttons.add(OutlinedButton.icon(
-          onPressed: () => confirmThen(
-              l.confirmEndPeriod, () => repo.endPeriod(matchId, now())),
-          icon: const Icon(Icons.flag),
-          label: Text(l.liveEndPeriod),
-        ));
+        buttons.add(
+          FilledButton.icon(
+            onPressed: () =>
+                runLive(context, () => repo.resume(matchId, now())),
+            icon: const Icon(Icons.play_arrow),
+            label: Text(l.liveResume),
+          ),
+        );
+        buttons.add(
+          OutlinedButton.icon(
+            onPressed: () => confirmThen(
+              l.confirmEndPeriod,
+              () => repo.endPeriod(matchId, now()),
+            ),
+            icon: const Icon(Icons.flag),
+            label: Text(l.liveEndPeriod),
+          ),
+        );
       case ClockPhase.betweenPeriods:
         if (clock.hasNextPeriod) {
-          buttons.add(FilledButton.icon(
-            onPressed: () =>
-                runLive(context, () => repo.startNextPeriod(matchId, now())),
-            icon: const Icon(Icons.play_arrow),
-            label: Text(l.liveStartPeriod(clock.periods.length + 1)),
-          ));
+          buttons.add(
+            FilledButton.icon(
+              onPressed: () =>
+                  runLive(context, () => repo.startNextPeriod(matchId, now())),
+              icon: const Icon(Icons.play_arrow),
+              label: Text(l.liveStartPeriod(clock.periods.length + 1)),
+            ),
+          );
         }
-        buttons.add(OutlinedButton.icon(
-          onPressed: () => confirmThen(
-              l.confirmEndMatchLive, () => repo.finishMatch(matchId, now())),
-          icon: const Icon(Icons.sports_score),
-          label: Text(l.liveEndMatch),
-        ));
+        buttons.add(
+          OutlinedButton.icon(
+            onPressed: () => confirmThen(
+              l.confirmEndMatchLive,
+              () => repo.finishMatch(matchId, now()),
+            ),
+            icon: const Icon(Icons.sports_score),
+            label: Text(l.liveEndMatch),
+          ),
+        );
       case ClockPhase.finished:
-        buttons.add(FilledButton.icon(
-          onPressed: () =>
-              context.go('/teams/$teamId/matches/$matchId/summary'),
-          icon: const Icon(Icons.summarize),
-          label: Text(l.viewSummary),
-        ));
+        buttons.add(
+          FilledButton.icon(
+            onPressed: () =>
+                context.go('/teams/$teamId/matches/$matchId/summary'),
+            icon: const Icon(Icons.summarize),
+            label: Text(l.viewSummary),
+          ),
+        );
     }
 
     // Deshacer último cambio (solo con el partido en curso).
-    final canUndo = clock.phase != ClockPhase.notStarted &&
+    final canUndo =
+        clock.phase != ClockPhase.notStarted &&
         clock.phase != ClockPhase.finished &&
         live.events.any((e) => e.type == EventType.substitution);
     if (canUndo) {
-      buttons.add(OutlinedButton.icon(
-        onPressed: () => runLive(
-            context, () => repo.undoLastSubstitution(matchId, now())),
-        icon: const Icon(Icons.undo),
-        label: Text(l.undoSub),
-      ));
+      buttons.add(
+        OutlinedButton.icon(
+          onPressed: () =>
+              runLive(context, () => repo.undoLastSubstitution(matchId, now())),
+          icon: const Icon(Icons.undo),
+          label: Text(l.undoSub),
+        ),
+      );
     }
     // Terminar el partido en mitad de una parte.
     if (clock.phase == ClockPhase.running || clock.phase == ClockPhase.paused) {
-      buttons.add(TextButton(
-        onPressed: () => confirmThen(
-            l.confirmEndMatchLive, () => repo.finishMatch(matchId, now())),
-        child: Text(l.liveEndMatch),
-      ));
+      buttons.add(
+        TextButton(
+          onPressed: () => confirmThen(
+            l.confirmEndMatchLive,
+            () => repo.finishMatch(matchId, now()),
+          ),
+          child: Text(l.liveEndMatch),
+        ),
+      );
     }
 
     // Goles y tarjetas: disponibles mientras el partido está en marcha
     // (corriendo, en pausa o en el descanso).
-    final inPlay = clock.phase == ClockPhase.running ||
+    final inPlay =
+        clock.phase == ClockPhase.running ||
         clock.phase == ClockPhase.paused ||
         clock.phase == ClockPhase.betweenPeriods;
     final eventButtons = <Widget>[
@@ -432,19 +508,21 @@ class _Controls extends ConsumerWidget {
 
     if (buttons.isEmpty && eventButtons.isEmpty) return const SizedBox.shrink();
     Widget row(List<Widget> children) => Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: children,
-        );
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: children,
+    );
     final content = Padding(
       padding: EdgeInsets.all(compact ? 4 : 8),
-      child: Column(children: [
-        if (eventButtons.isNotEmpty) row(eventButtons),
-        if (eventButtons.isNotEmpty && buttons.isNotEmpty)
-          SizedBox(height: compact ? 4 : 8),
-        if (buttons.isNotEmpty) row(buttons),
-      ]),
+      child: Column(
+        children: [
+          if (eventButtons.isNotEmpty) row(eventButtons),
+          if (eventButtons.isNotEmpty && buttons.isNotEmpty)
+            SizedBox(height: compact ? 4 : 8),
+          if (buttons.isNotEmpty) row(buttons),
+        ],
+      ),
     );
     if (!compact) return content;
 
@@ -453,9 +531,11 @@ class _Controls extends ConsumerWidget {
     final style = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(Size(48, 44)),
       padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: 12)),
+        EdgeInsets.symmetric(horizontal: 12),
+      ),
       textStyle: const WidgetStatePropertyAll(
-          TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+        TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
     );
     final theme = Theme.of(context);
     return Theme(
@@ -529,9 +609,16 @@ class _Zone extends ConsumerWidget {
     final inn = other.isOnField(live.clock) ? p : other;
     notifier.select(null);
     await runLive(
-        context,
-        () => ref.read(liveRepositoryProvider).substitute(
-            matchId, out.matchPlayerId, inn.matchPlayerId, DateTime.now()));
+      context,
+      () => ref
+          .read(liveRepositoryProvider)
+          .substitute(
+            matchId,
+            out.matchPlayerId,
+            inn.matchPlayerId,
+            DateTime.now(),
+          ),
+    );
   }
 
   @override
@@ -541,37 +628,42 @@ class _Zone extends ConsumerWidget {
     final selected = ref.watch(selectionProvider);
     final nowSecond = live.clock.secondAt(now);
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-        child: Text(
-          '${onField ? l.zoneField : l.zoneBench} (${players.length})',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-        ),
-      ),
-      Expanded(
-        // Alto fijo por tarjeta: así el contenido nunca se desborda aunque
-        // la zona sea estrecha (móvil pequeño) y se reparte en 2-3 columnas.
-        child: GridView(
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 160,
-            mainAxisExtent: 132,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+          child: Text(
+            '${onField ? l.zoneField : l.zoneBench} (${players.length})',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
           ),
-          padding: const EdgeInsets.all(8),
-          children: [
-            for (final p in players)
-              _PlayerTile(
-                player: p,
-                minutes: MinutesCalculator.minutes(p.playedSeconds(nowSecond)),
-                selected: selected == p.matchPlayerId,
-                onTap: () => _tap(context, ref, p),
-              ),
-          ],
         ),
-      ),
-    ]);
+        Expanded(
+          // Alto fijo por tarjeta: así el contenido nunca se desborda aunque
+          // la zona sea estrecha (móvil pequeño) y se reparte en 2-3 columnas.
+          child: GridView(
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 160,
+              mainAxisExtent: 132,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+            ),
+            padding: const EdgeInsets.all(8),
+            children: [
+              for (final p in players)
+                _PlayerTile(
+                  player: p,
+                  minutes: MinutesCalculator.minutes(
+                    p.playedSeconds(nowSecond),
+                  ),
+                  selected: selected == p.matchPlayerId,
+                  onTap: () => _tap(context, ref, p),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -609,49 +701,67 @@ class _PlayerTile extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(8),
-          child: Stack(children: [
-            Center(
-              // FittedBox: si el texto del sistema es muy grande, se reduce
-              // en lugar de desbordar.
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('${player.number}',
-                    style: TextStyle(
-                      fontSize: 40,
-                      fontWeight: FontWeight.w900,
-                      color: disabled ? scheme.onSurfaceVariant : null,
-                    )),
-                Text(
-                  player.player.firstName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w700),
+          child: Stack(
+            children: [
+              Center(
+                // FittedBox: si el texto del sistema es muy grande, se reduce
+                // en lugar de desbordar.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${player.number}',
+                        style: TextStyle(
+                          fontSize: 40,
+                          fontWeight: FontWeight.w900,
+                          color: disabled ? scheme.onSurfaceVariant : null,
+                        ),
+                      ),
+                      Text(
+                        player.player.firstName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (player.player.lastName.isNotEmpty)
+                        Text(
+                          player.player.lastName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      const SizedBox(height: 2),
+                      Text(
+                        disabled ? l.sentOffLabel : l.minutesShort(minutes),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: disabled
+                              ? scheme.error
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                if (player.player.lastName.isNotEmpty)
-                  Text(player.player.lastName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13)),
-                const SizedBox(height: 2),
-                Text(disabled ? l.sentOffLabel : l.minutesShort(minutes),
-                    style: TextStyle(
-                        fontSize: 14,
-                        color: disabled ? scheme.error : scheme.onSurfaceVariant)),
-                ]),
               ),
-            ),
-            // Tarjetas junto al jugador (los botones llegan en la fase 5).
-            Positioned(
-              right: 0,
-              top: 0,
-              child: Row(children: [
-                if (player.yellowCount > 0) const _CardIcon(Colors.amber),
-                if (player.sentOff) const _CardIcon(Colors.red),
-              ]),
-            ),
-          ]),
+              // Tarjetas junto al jugador (los botones llegan en la fase 5).
+              Positioned(
+                right: 0,
+                top: 0,
+                child: Row(
+                  children: [
+                    if (player.yellowCount > 0) const _CardIcon(Colors.amber),
+                    if (player.sentOff) const _CardIcon(Colors.red),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -663,10 +773,12 @@ class _CardIcon extends StatelessWidget {
   final Color color;
   @override
   Widget build(BuildContext context) => Container(
-        width: 14,
-        height: 20,
-        margin: const EdgeInsets.only(left: 3),
-        decoration:
-            BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
-      );
+    width: 14,
+    height: 20,
+    margin: const EdgeInsets.only(left: 3),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(3),
+    ),
+  );
 }

@@ -39,20 +39,27 @@ abstract class LiveMatchRepository {
 
   /// Cambio: sale [outMatchPlayerId], entra [inMatchPlayerId], con el minuto actual.
   Future<void> substitute(
-      int matchId, int outMatchPlayerId, int inMatchPlayerId, DateTime now);
+    int matchId,
+    int outMatchPlayerId,
+    int inMatchPlayerId,
+    DateTime now,
+  );
 
   /// Deshace el último cambio (si todavía es posible).
   Future<void> undoLastSubstitution(int matchId, DateTime now);
 
   /// Cambia a mano el segundo (minuto*60) de un cambio ya hecho.
   Future<void> editSubstitutionSecond(
-      int matchId, int eventId, int newSecond, DateTime now);
+    int matchId,
+    int eventId,
+    int newSecond,
+    DateTime now,
+  );
 
   // ---- Goles ----
 
   /// Gol nuestro: el goleador (y el asistente, opcional) deben estar en el campo.
-  Future<void> addGoal(
-      int matchId, int scorerId, int? assistId, DateTime now);
+  Future<void> addGoal(int matchId, int scorerId, int? assistId, DateTime now);
 
   Future<void> addOpponentGoal(int matchId, DateTime now);
 
@@ -64,13 +71,21 @@ abstract class LiveMatchRepository {
   /// Amarilla o roja. La 2.ª amarilla genera además una roja automática.
   /// La roja saca al jugador del campo, cierra su tramo y le impide volver.
   Future<CardOutcome> addCard(
-      int matchId, int playerId, CardType type, DateTime now);
+    int matchId,
+    int playerId,
+    CardType type,
+    DateTime now,
+  );
 
   // ---- Edición ----
 
   /// Cambia el segundo de un gol, gol rival, propia puerta o amarilla.
   Future<void> editEventSecond(
-      int matchId, int eventId, int newSecond, DateTime now);
+    int matchId,
+    int eventId,
+    int newSecond,
+    DateTime now,
+  );
 
   /// Borra un gol o una amarilla (las rojas y los cambios no se borran aquí).
   Future<void> deleteEvent(int matchId, int eventId, DateTime now);

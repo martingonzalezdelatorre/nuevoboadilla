@@ -24,7 +24,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get teamName => 'Nombre del equipo';
 
   @override
-  String get teamCategory => 'Categoría (infantil, juvenil…)';
+  String get teamCategory => 'Categoría';
 
   @override
   String get noTeams => 'Aún no hay equipos. Crea el primero.';
@@ -42,6 +42,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get editPlayer => 'Editar jugador';
 
   @override
+  String get importPlayers => 'Importar lista';
+
+  @override
+  String get importHint =>
+      'Pega un jugador por línea: APELLIDOS, NOMBRE. Puedes poner el dorsal delante; si no, se asigna el primero libre.';
+
+  @override
+  String importSkipped(Object name) {
+    return '$name: ya está, no se importa';
+  }
+
+  @override
+  String importCount(Object count) {
+    return 'Importar $count';
+  }
+
+  @override
   String get firstName => 'Nombre';
 
   @override
@@ -52,6 +69,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get position => 'Posición (opcional)';
+
+  @override
+  String get noPosition => 'Sin posición';
 
   @override
   String get active => 'Activo';
@@ -149,8 +169,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get callup => 'Convocatoria';
 
   @override
-  String calledCount(Object count) {
-    return '$count convocados';
+  String calledCount(Object count, Object max) {
+    return '$count/$max convocados';
+  }
+
+  @override
+  String callupFull(Object max) {
+    return 'Convocatoria completa: máximo $max jugadores.';
+  }
+
+  @override
+  String issueTooManyCalled(Object actual, Object needed) {
+    return 'Hay $actual convocados y el máximo es $needed.';
   }
 
   @override
@@ -549,5 +579,91 @@ class AppLocalizationsEs extends AppLocalizations {
   String get eventSubShort => 'Cambio';
 
   @override
-  String get toggleTheme => 'Cambiar tema claro/oscuro';
+  String get matchSingle => 'Partido';
+
+  @override
+  String get settings => 'Ajustes';
+
+  @override
+  String get homeSubtitle => 'Tu equipo, en la banda';
+
+  @override
+  String get appearance => 'Apariencia';
+
+  @override
+  String get themeLight => 'Claro';
+
+  @override
+  String get themeDark => 'Oscuro';
+
+  @override
+  String get themeSystem => 'Sistema';
+
+  @override
+  String get noMatchesYet => 'Todavía no hay partidos.';
+
+  @override
+  String get noPendingMatch => 'No hay ningún partido pendiente.';
+
+  @override
+  String get chooseTeam => 'Elige equipo';
+
+  @override
+  String get playerSheet => 'Ficha del jugador';
+
+  @override
+  String get statCalled => 'Convocatorias';
+
+  @override
+  String get statStarts => 'Titularidades';
+
+  @override
+  String get statMinutes => 'Minutos';
+
+  @override
+  String get statAverage => 'Media min.';
+
+  @override
+  String get statReds => 'Rojas';
+
+  @override
+  String get matchByMatch => 'Partido a partido';
+
+  @override
+  String get noPlayerMatches =>
+      'Aún no ha sido convocado en ningún partido terminado.';
+
+  @override
+  String get playedAsStarter => 'Titular';
+
+  @override
+  String get playedAsSub => 'Suplente';
+
+  @override
+  String get importCalendar => 'Importar calendario';
+
+  @override
+  String get calendarHint =>
+      'Copia el calendario completo de la web y pégalo aquí. Solo se cargan los partidos pendientes de tu equipo.';
+
+  @override
+  String get calendarUnreadable => 'No se reconoce ningún partido en el texto.';
+
+  @override
+  String get whichTeam => 'Tu equipo en el calendario';
+
+  @override
+  String provisionalTime(Object time) {
+    return 'Hora provisional: $time';
+  }
+
+  @override
+  String calendarSkipped(Object played, Object loaded) {
+    return 'Se omiten $played ya jugados y $loaded ya cargados.';
+  }
+
+  @override
+  String roundName(Object round) {
+    return 'Jornada $round';
+  }
 }

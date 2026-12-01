@@ -62,8 +62,8 @@ class MatchPlayers extends Table {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {matchId, playerId},
-      ];
+    {matchId, playerId},
+  ];
 }
 
 /// Parte del partido (1.ª, 2.ª…). Guarda marcas de tiempo reales.
@@ -97,7 +97,8 @@ class PlayerStints extends Table {
   IntColumn get exitSecond => integer().nullable()();
   IntColumn get period => integer().withDefault(const Constant(0))(); // parte
   // true si se cerró por fin de parte (el jugador sigue en el campo).
-  BoolColumn get closedByPeriod => boolean().withDefault(const Constant(false))();
+  BoolColumn get closedByPeriod =>
+      boolean().withDefault(const Constant(false))();
 }
 
 /// Evento del partido.

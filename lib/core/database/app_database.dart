@@ -6,16 +6,18 @@ import 'tables.dart';
 part 'app_database.g.dart';
 
 /// Base de datos local (SQLite vía Drift) para todas las plataformas.
-@DriftDatabase(tables: [
-  Teams,
-  Players,
-  Matches,
-  MatchPlayers,
-  MatchPeriods,
-  PeriodPauses,
-  PlayerStints,
-  MatchEvents,
-])
+@DriftDatabase(
+  tables: [
+    Teams,
+    Players,
+    Matches,
+    MatchPlayers,
+    MatchPeriods,
+    PeriodPauses,
+    PlayerStints,
+    MatchEvents,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_open());
 
@@ -27,20 +29,20 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onUpgrade: (m, from, to) async {
-          // v2: la parte (periodo) de cada tramo/evento y el marcador de
-          // tramos cerrados por fin de parte.
-          if (from < 2) {
-            await m.addColumn(playerStints, playerStints.period);
-            await m.addColumn(playerStints, playerStints.closedByPeriod);
-            await m.addColumn(matchEvents, matchEvents.period);
-          }
-        },
-        beforeOpen: (details) async {
-          // Necesario para que funcionen los borrados en cascada.
-          await customStatement('PRAGMA foreign_keys = ON');
-        },
-      );
+    onUpgrade: (m, from, to) async {
+      // v2: la parte (periodo) de cada tramo/evento y el marcador de
+      // tramos cerrados por fin de parte.
+      if (from < 2) {
+        await m.addColumn(playerStints, playerStints.period);
+        await m.addColumn(playerStints, playerStints.closedByPeriod);
+        await m.addColumn(matchEvents, matchEvents.period);
+      }
+    },
+    beforeOpen: (details) async {
+      // Necesario para que funcionen los borrados en cascada.
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
 
   static QueryExecutor _open() {
     return driftDatabase(

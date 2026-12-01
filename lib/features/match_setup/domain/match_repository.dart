@@ -12,5 +12,8 @@ abstract class MatchRepository {
   /// Solo permitido mientras el partido esté en estado `scheduled`.
   Future<int> saveSetup(MatchInfo match, List<CallupEntry> entries);
 
+  /// Alta en bloque de partidos programados, sin convocatoria.
+  Future<void> addMatches(List<MatchInfo> matches);
+
   Future<void> deleteMatch(int id);
 }

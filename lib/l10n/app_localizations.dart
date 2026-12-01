@@ -127,7 +127,7 @@ abstract class AppLocalizations {
   /// No description provided for @teamCategory.
   ///
   /// In es, this message translates to:
-  /// **'Categoría (infantil, juvenil…)'**
+  /// **'Categoría'**
   String get teamCategory;
 
   /// No description provided for @noTeams.
@@ -160,6 +160,30 @@ abstract class AppLocalizations {
   /// **'Editar jugador'**
   String get editPlayer;
 
+  /// No description provided for @importPlayers.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar lista'**
+  String get importPlayers;
+
+  /// No description provided for @importHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Pega un jugador por línea: APELLIDOS, NOMBRE. Puedes poner el dorsal delante; si no, se asigna el primero libre.'**
+  String get importHint;
+
+  /// No description provided for @importSkipped.
+  ///
+  /// In es, this message translates to:
+  /// **'{name}: ya está, no se importa'**
+  String importSkipped(Object name);
+
+  /// No description provided for @importCount.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar {count}'**
+  String importCount(Object count);
+
   /// No description provided for @firstName.
   ///
   /// In es, this message translates to:
@@ -183,6 +207,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Posición (opcional)'**
   String get position;
+
+  /// No description provided for @noPosition.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin posición'**
+  String get noPosition;
 
   /// No description provided for @active.
   ///
@@ -361,8 +391,20 @@ abstract class AppLocalizations {
   /// No description provided for @calledCount.
   ///
   /// In es, this message translates to:
-  /// **'{count} convocados'**
-  String calledCount(Object count);
+  /// **'{count}/{max} convocados'**
+  String calledCount(Object count, Object max);
+
+  /// No description provided for @callupFull.
+  ///
+  /// In es, this message translates to:
+  /// **'Convocatoria completa: máximo {max} jugadores.'**
+  String callupFull(Object max);
+
+  /// No description provided for @issueTooManyCalled.
+  ///
+  /// In es, this message translates to:
+  /// **'Hay {actual} convocados y el máximo es {needed}.'**
+  String issueTooManyCalled(Object actual, Object needed);
 
   /// No description provided for @starter.
   ///
@@ -1060,11 +1102,167 @@ abstract class AppLocalizations {
   /// **'Cambio'**
   String get eventSubShort;
 
-  /// No description provided for @toggleTheme.
+  /// No description provided for @matchSingle.
   ///
   /// In es, this message translates to:
-  /// **'Cambiar tema claro/oscuro'**
-  String get toggleTheme;
+  /// **'Partido'**
+  String get matchSingle;
+
+  /// No description provided for @settings.
+  ///
+  /// In es, this message translates to:
+  /// **'Ajustes'**
+  String get settings;
+
+  /// No description provided for @homeSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu equipo, en la banda'**
+  String get homeSubtitle;
+
+  /// No description provided for @appearance.
+  ///
+  /// In es, this message translates to:
+  /// **'Apariencia'**
+  String get appearance;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In es, this message translates to:
+  /// **'Claro'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In es, this message translates to:
+  /// **'Oscuro'**
+  String get themeDark;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In es, this message translates to:
+  /// **'Sistema'**
+  String get themeSystem;
+
+  /// No description provided for @noMatchesYet.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay partidos.'**
+  String get noMatchesYet;
+
+  /// No description provided for @noPendingMatch.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay ningún partido pendiente.'**
+  String get noPendingMatch;
+
+  /// No description provided for @chooseTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige equipo'**
+  String get chooseTeam;
+
+  /// No description provided for @playerSheet.
+  ///
+  /// In es, this message translates to:
+  /// **'Ficha del jugador'**
+  String get playerSheet;
+
+  /// No description provided for @statCalled.
+  ///
+  /// In es, this message translates to:
+  /// **'Convocatorias'**
+  String get statCalled;
+
+  /// No description provided for @statStarts.
+  ///
+  /// In es, this message translates to:
+  /// **'Titularidades'**
+  String get statStarts;
+
+  /// No description provided for @statMinutes.
+  ///
+  /// In es, this message translates to:
+  /// **'Minutos'**
+  String get statMinutes;
+
+  /// No description provided for @statAverage.
+  ///
+  /// In es, this message translates to:
+  /// **'Media min.'**
+  String get statAverage;
+
+  /// No description provided for @statReds.
+  ///
+  /// In es, this message translates to:
+  /// **'Rojas'**
+  String get statReds;
+
+  /// No description provided for @matchByMatch.
+  ///
+  /// In es, this message translates to:
+  /// **'Partido a partido'**
+  String get matchByMatch;
+
+  /// No description provided for @noPlayerMatches.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no ha sido convocado en ningún partido terminado.'**
+  String get noPlayerMatches;
+
+  /// No description provided for @playedAsStarter.
+  ///
+  /// In es, this message translates to:
+  /// **'Titular'**
+  String get playedAsStarter;
+
+  /// No description provided for @playedAsSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Suplente'**
+  String get playedAsSub;
+
+  /// No description provided for @importCalendar.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar calendario'**
+  String get importCalendar;
+
+  /// No description provided for @calendarHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Copia el calendario completo de la web y pégalo aquí. Solo se cargan los partidos pendientes de tu equipo.'**
+  String get calendarHint;
+
+  /// No description provided for @calendarUnreadable.
+  ///
+  /// In es, this message translates to:
+  /// **'No se reconoce ningún partido en el texto.'**
+  String get calendarUnreadable;
+
+  /// No description provided for @whichTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu equipo en el calendario'**
+  String get whichTeam;
+
+  /// No description provided for @provisionalTime.
+  ///
+  /// In es, this message translates to:
+  /// **'Hora provisional: {time}'**
+  String provisionalTime(Object time);
+
+  /// No description provided for @calendarSkipped.
+  ///
+  /// In es, this message translates to:
+  /// **'Se omiten {played} ya jugados y {loaded} ya cargados.'**
+  String calendarSkipped(Object played, Object loaded);
+
+  /// No description provided for @roundName.
+  ///
+  /// In es, this message translates to:
+  /// **'Jornada {round}'**
+  String roundName(Object round);
 }
 
 class _AppLocalizationsDelegate

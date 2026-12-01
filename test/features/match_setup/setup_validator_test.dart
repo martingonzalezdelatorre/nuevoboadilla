@@ -29,6 +29,13 @@ void main() {
     expect(SetupValidator.isReady(issues), isTrue);
   });
 
+  test('18 convocados es válido, 19 bloquea', () {
+    expect(SetupValidator.validate(cfg7, squad(total: 18)), isEmpty);
+    final issues = SetupValidator.validate(cfg7, squad(total: 19));
+    expect(issues.single.type, SetupIssueType.tooManyCalled);
+    expect(SetupValidator.isReady(issues), isFalse);
+  });
+
   test('titulares distintos al número en el campo bloquea', () {
     final issues = SetupValidator.validate(cfg7, squad(starters: 6));
     expect(issues.single.type, SetupIssueType.startersMismatch);

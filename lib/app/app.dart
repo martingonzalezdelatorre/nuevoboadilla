@@ -13,6 +13,7 @@ class BanquilloApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
       onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
       routerConfig: appRouter,
       theme: AppTheme.light,

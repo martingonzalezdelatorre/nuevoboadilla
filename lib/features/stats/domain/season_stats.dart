@@ -34,9 +34,12 @@ class SeasonStatsCalculator {
   /// Agrega los partidos terminados [matches] para cada jugador de [roster].
   /// Un jugador inactivo solo aparece si ha sido convocado alguna vez.
   static List<PlayerSeasonStats> compute(
-      List<Player> roster, List<LiveMatch> matches) {
-    final finished =
-        matches.where((m) => m.info.status == MatchStatus.finished).toList();
+    List<Player> roster,
+    List<LiveMatch> matches,
+  ) {
+    final finished = matches
+        .where((m) => m.info.status == MatchStatus.finished)
+        .toList();
     final result = <PlayerSeasonStats>[];
     for (final player in roster) {
       var called = 0, starts = 0, seconds = 0;
@@ -48,10 +51,12 @@ class SeasonStatsCalculator {
         if (lp.role == PlayerRole.starter) starts++;
         seconds += lp.playedSeconds(0); // tramos ya cerrados
         for (final e in m.events) {
-          if (e.type == EventType.goal && e.matchPlayer1Id == lp.matchPlayerId) {
+          if (e.type == EventType.goal &&
+              e.matchPlayer1Id == lp.matchPlayerId) {
             goals++;
           }
-          if (e.type == EventType.goal && e.matchPlayer2Id == lp.matchPlayerId) {
+          if (e.type == EventType.goal &&
+              e.matchPlayer2Id == lp.matchPlayerId) {
             assists++;
           }
           if (e.type == EventType.yellow &&
@@ -64,16 +69,18 @@ class SeasonStatsCalculator {
         }
       }
       if (!player.active && called == 0) continue;
-      result.add(PlayerSeasonStats(
-        player: player,
-        called: called,
-        starts: starts,
-        seconds: seconds,
-        goals: goals,
-        assists: assists,
-        yellows: yellows,
-        reds: reds,
-      ));
+      result.add(
+        PlayerSeasonStats(
+          player: player,
+          called: called,
+          starts: starts,
+          seconds: seconds,
+          goals: goals,
+          assists: assists,
+          yellows: yellows,
+          reds: reds,
+        ),
+      );
     }
     return result;
   }

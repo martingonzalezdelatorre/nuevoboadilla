@@ -31,7 +31,9 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
 
   /// Ejecuta una exportación mostrando el resultado o el error.
   Future<void> _export(
-      Future<String?> Function() action, AppLocalizations l) async {
+    Future<String?> Function() action,
+    AppLocalizations l,
+  ) async {
     if (_busy) return;
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
@@ -39,10 +41,13 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
       final path = await action();
       messenger
         ..clearSnackBars()
-        ..showSnackBar(SnackBar(
-            content: Text(path == null || path.isEmpty
-                ? l.savedGeneric
-                : l.savedTo(path))));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              path == null || path.isEmpty ? l.savedGeneric : l.savedTo(path),
+            ),
+          ),
+        );
     } catch (e) {
       messenger
         ..clearSnackBars()
@@ -56,7 +61,8 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final state = ref.watch(liveMatchProvider(widget.matchId));
-    final teamName = ref
+    final teamName =
+        ref
             .watch(teamsProvider)
             .value
             ?.where((t) => t.id == widget.teamId)
@@ -72,59 +78,69 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
         final s = MatchSummary.build(live, teamName, DateTime.now());
         final base = summaryFileName(s);
 
-        final buttons = Wrap(spacing: 8, runSpacing: 8, children: [
-          FilledButton.icon(
-            onPressed: _busy
-                ? null
-                : () => _export(() async {
+        final buttons = Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilledButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => _export(() async {
                       final bytes = await ExportService.buildPdf(s, l);
-                      return ExportService.deliver(bytes,
-                          baseName: base,
-                          ext: 'pdf',
-                          mime: MimeType.pdf,
-                          mimeString: 'application/pdf');
+                      return ExportService.deliver(
+                        bytes,
+                        baseName: base,
+                        ext: 'pdf',
+                        mime: MimeType.pdf,
+                        mimeString: 'application/pdf',
+                      );
                     }, l),
-            icon: const Icon(Icons.picture_as_pdf),
-            label: Text(l.exportPdf),
-          ),
-          FilledButton.icon(
-            onPressed: _busy
-                ? null
-                : () => _export(() async {
-                      final bytes =
-                          await ExportService.captureImage(_captureKey);
-                      return ExportService.deliver(bytes,
-                          baseName: base,
-                          ext: 'png',
-                          mime: MimeType.png,
-                          mimeString: 'image/png');
+              icon: const Icon(Icons.picture_as_pdf),
+              label: Text(l.exportPdf),
+            ),
+            FilledButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => _export(() async {
+                      final bytes = await ExportService.captureImage(
+                        _captureKey,
+                      );
+                      return ExportService.deliver(
+                        bytes,
+                        baseName: base,
+                        ext: 'png',
+                        mime: MimeType.png,
+                        mimeString: 'image/png',
+                      );
                     }, l),
-            icon: const Icon(Icons.image),
-            label: Text(l.exportImage),
-          ),
-          OutlinedButton.icon(
-            onPressed: _busy
-                ? null
-                : () => _export(() async {
+              icon: const Icon(Icons.image),
+              label: Text(l.exportImage),
+            ),
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => _export(() async {
                       final csv = ExportService.buildCsv(s, l);
                       // El codec de Excel ya antepone el BOM UTF-8.
                       return ExportService.deliver(
-                          Uint8List.fromList(utf8.encode(csv)),
-                          baseName: '${base}_minutos',
-                          ext: 'csv',
-                          mime: MimeType.csv,
-                          mimeString: 'text/csv');
+                        Uint8List.fromList(utf8.encode(csv)),
+                        baseName: '${base}_minutos',
+                        ext: 'csv',
+                        mime: MimeType.csv,
+                        mimeString: 'text/csv',
+                      );
                     }, l),
-            icon: const Icon(Icons.table_chart),
-            label: Text(l.exportCsv),
-          ),
-        ]);
+              icon: const Icon(Icons.table_chart),
+              label: Text(l.exportCsv),
+            ),
+          ],
+        );
 
         return Scaffold(
           appBar: AppBar(
             leading: BackButton(
-                onPressed: () =>
-                    context.go('/teams/${widget.teamId}/matches')),
+              onPressed: () => context.go('/teams/${widget.teamId}/matches'),
+            ),
             title: Text(l.summary),
           ),
           body: SingleChildScrollView(
@@ -132,19 +148,22 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 900),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  buttons,
-                  const SizedBox(height: 12),
-                  // Todo lo que queda dentro se exporta como imagen.
-                  RepaintBoundary(
-                    key: _captureKey,
-                    child: Container(
-                      color: Theme.of(context).colorScheme.surface,
-                      padding: const EdgeInsets.all(8),
-                      child: _SummaryBody(summary: s),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    buttons,
+                    const SizedBox(height: 12),
+                    // Todo lo que queda dentro se exporta como imagen.
+                    RepaintBoundary(
+                      key: _captureKey,
+                      child: Container(
+                        color: Theme.of(context).colorScheme.surface,
+                        padding: const EdgeInsets.all(8),
+                        child: _SummaryBody(summary: s),
+                      ),
                     ),
-                  ),
-                ]),
+                  ],
+                ),
               ),
             ),
           ),
@@ -165,114 +184,152 @@ class _SummaryBody extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     Widget section(String title, Widget child) => Card(
-          margin: const EdgeInsets.only(bottom: 12),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 8),
-              child,
-            ]),
-          ),
-        );
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            child,
+          ],
+        ),
+      ),
+    );
 
     final scorers = section(
       l.scorers,
       s.scorers.isEmpty
           ? Text(l.noScorers)
-          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (final g in s.scorers)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Text(scorerText(l, g),
-                      style: const TextStyle(fontSize: 16)),
-                ),
-            ]),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final g in s.scorers)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Text(
+                      scorerText(l, g),
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ),
+              ],
+            ),
     );
 
     final cards = section(
       l.cardsTitle,
       s.cards.isEmpty
           ? Text(l.noCards)
-          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (final c in s.cards)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Row(children: [
-                    Container(
-                        width: 12,
-                        height: 18,
-                        color: c.red ? Colors.red : Colors.amber),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text('${c.minute}  ${c.number} ${c.name}',
-                          style: const TextStyle(fontSize: 16)),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final c in s.cards)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 12,
+                          height: 18,
+                          color: c.red ? Colors.red : Colors.amber,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${c.minute}  ${c.number} ${c.name}',
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                        ),
+                      ],
                     ),
-                  ]),
-                ),
-            ]),
+                  ),
+              ],
+            ),
     );
 
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      // Cabecera con el resultado.
-      Card(
-        color: scheme.primaryContainer,
-        margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(children: [
-            Text(
-              '${s.homeName}  ${s.resultText}  ${s.awayName}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              [
-                summaryDate(s.date),
-                if ((s.competition ?? '').isNotEmpty) s.competition!,
-              ].join(' · '),
-              textAlign: TextAlign.center,
-            ),
-          ]),
-        ),
-      ),
-      if (isWide(context))
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: scorers),
-          const SizedBox(width: 12),
-          Expanded(child: cards),
-        ])
-      else ...[scorers, cards],
-      section(
-        l.timelineTitle,
-        s.timeline.isEmpty
-            ? Text(l.noEvents)
-            : Column(children: [
-                for (final e in s.timeline)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      SizedBox(
-                        width: 64,
-                        child: Text(e.minute,
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w800)),
-                      ),
-                      Expanded(child: Text(timelineText(l, e))),
-                    ]),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Cabecera con el resultado.
+        Card(
+          color: scheme.primaryContainer,
+          margin: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Text(
+                  '${s.homeName}  ${s.resultText}  ${s.awayName}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w900,
                   ),
-              ]),
-      ),
-      section(
-        l.minutesTable,
-        Column(children: [
-          for (final r in s.rows) _MinutesRow(row: r),
-        ]),
-      ),
-    ]);
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  [
+                    summaryDate(s.date),
+                    if ((s.competition ?? '').isNotEmpty) s.competition!,
+                  ].join(' · '),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (isWide(context))
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: scorers),
+              const SizedBox(width: 12),
+              Expanded(child: cards),
+            ],
+          )
+        else ...[
+          scorers,
+          cards,
+        ],
+        section(
+          l.timelineTitle,
+          s.timeline.isEmpty
+              ? Text(l.noEvents)
+              : Column(
+                  children: [
+                    for (final e in s.timeline)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: 64,
+                              child: Text(
+                                e.minute,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            Expanded(child: Text(timelineText(l, e))),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+        section(
+          l.minutesTable,
+          Column(children: [for (final r in s.rows) _MinutesRow(row: r)]),
+        ),
+      ],
+    );
   }
 }
 
@@ -295,26 +352,43 @@ class _MinutesRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(
-          width: 34,
-          child: Text('${row.number}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-        ),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${row.name}${row.starter ? '  *' : ''}',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            if (row.stints.isNotEmpty)
-              Text('${stintsText(l, row)}  →  ${l.totalMin(row.minutes)}',
-                  style: TextStyle(color: scheme.onSurfaceVariant))
-            else
-              Text(l.totalMin(0),
-                  style: TextStyle(color: scheme.onSurfaceVariant)),
-          ]),
-        ),
-        if (extras.isNotEmpty) Text(extras),
-      ]),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 34,
+            child: Text(
+              '${row.number}',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${row.name}${row.starter ? '  *' : ''}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (row.stints.isNotEmpty)
+                  Text(
+                    '${stintsText(l, row)}  →  ${l.totalMin(row.minutes)}',
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  )
+                else
+                  Text(
+                    l.totalMin(0),
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+              ],
+            ),
+          ),
+          if (extras.isNotEmpty) Text(extras),
+        ],
+      ),
     );
   }
 }

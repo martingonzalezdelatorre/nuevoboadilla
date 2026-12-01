@@ -9,5 +9,6 @@ abstract class TeamRepository {
 
   Stream<List<Player>> watchPlayers(int teamId);
   Future<int> savePlayer(Player player); // inserta o actualiza según id
+  Future<void> addPlayers(List<Player> players); // alta en bloque
   Future<void> deletePlayer(int id);
 }

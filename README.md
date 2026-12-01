@@ -2,7 +2,7 @@
 
 App de gestión de partidos para entrenadores de fútbol base. Una sola base de
 código Flutter para **Web, Windows, Linux, Android e iOS/iPad**, pensada para
-usarse en la banda: botones grandes, modo oscuro, pantalla siempre encendida
+usarse en la banda: botones grandes, tema claro u oscuro, pantalla siempre encendida
 durante el partido y datos guardados en el dispositivo (funciona sin conexión).
 
 ## Qué hace
@@ -161,7 +161,7 @@ open ios/Runner.xcworkspace          # configura Signing & Capabilities (Team)
 ## Límites conocidos
 
 - Los datos son locales a cada dispositivo/navegador (sin sincronización ni copia de seguridad todavía).
-- El tema claro/oscuro no se recuerda entre sesiones (por defecto, oscuro).
+- El tema claro/oscuro no se recuerda entre sesiones (por defecto, claro).
 - Sin icono de app personalizado: añade uno (p. ej. con `flutter_launcher_icons`).
 - "Gol en propia puerta" es el de un jugador propio (suma al rival); no hay botón para un propia puerta del rival a nuestro favor.
 - Los cambios hechos en el descanso se anotan al inicio de la parte siguiente y no se pueden editar de minuto.

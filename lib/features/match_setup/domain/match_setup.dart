@@ -6,9 +6,10 @@ enum MatchStatus {
   inProgress,
   finished;
 
-  static MatchStatus parse(String s) =>
-      MatchStatus.values.firstWhere((e) => e.name == s,
-          orElse: () => MatchStatus.scheduled);
+  static MatchStatus parse(String s) => MatchStatus.values.firstWhere(
+    (e) => e.name == s,
+    orElse: () => MatchStatus.scheduled,
+  );
 }
 
 /// Titular o suplente dentro de la convocatoria.
@@ -16,8 +17,10 @@ enum PlayerRole {
   starter,
   substitute;
 
-  static PlayerRole parse(String s) => PlayerRole.values
-      .firstWhere((e) => e.name == s, orElse: () => PlayerRole.substitute);
+  static PlayerRole parse(String s) => PlayerRole.values.firstWhere(
+    (e) => e.name == s,
+    orElse: () => PlayerRole.substitute,
+  );
 }
 
 /// Configuración del partido (reglas).
@@ -41,13 +44,12 @@ class MatchConfig {
     int? numPeriods,
     int? periodMinutes,
     bool? unlimitedSubs,
-  }) =>
-      MatchConfig(
-        playersOnField: playersOnField ?? this.playersOnField,
-        numPeriods: numPeriods ?? this.numPeriods,
-        periodMinutes: periodMinutes ?? this.periodMinutes,
-        unlimitedSubs: unlimitedSubs ?? this.unlimitedSubs,
-      );
+  }) => MatchConfig(
+    playersOnField: playersOnField ?? this.playersOnField,
+    numPeriods: numPeriods ?? this.numPeriods,
+    periodMinutes: periodMinutes ?? this.periodMinutes,
+    unlimitedSubs: unlimitedSubs ?? this.unlimitedSubs,
+  );
 }
 
 /// Datos generales de un partido.
@@ -79,17 +81,16 @@ class MatchInfo {
     String? competition,
     bool clearCompetition = false,
     MatchConfig? config,
-  }) =>
-      MatchInfo(
-        id: id,
-        teamId: teamId,
-        opponent: opponent ?? this.opponent,
-        date: date ?? this.date,
-        isHome: isHome ?? this.isHome,
-        competition: clearCompetition ? null : (competition ?? this.competition),
-        status: status,
-        config: config ?? this.config,
-      );
+  }) => MatchInfo(
+    id: id,
+    teamId: teamId,
+    opponent: opponent ?? this.opponent,
+    date: date ?? this.date,
+    isHome: isHome ?? this.isHome,
+    competition: clearCompetition ? null : (competition ?? this.competition),
+    status: status,
+    config: config ?? this.config,
+  );
 }
 
 /// Un jugador de la plantilla dentro de la pantalla de convocatoria.
@@ -116,13 +117,12 @@ class CallupEntry {
     int? matchNumber,
     bool clearMatchNumber = false,
     PlayerRole? role,
-  }) =>
-      CallupEntry(
-        player: player,
-        called: called ?? this.called,
-        matchNumber: clearMatchNumber ? null : (matchNumber ?? this.matchNumber),
-        role: role ?? this.role,
-      );
+  }) => CallupEntry(
+    player: player,
+    called: called ?? this.called,
+    matchNumber: clearMatchNumber ? null : (matchNumber ?? this.matchNumber),
+    role: role ?? this.role,
+  );
 }
 
 /// Partido + convocatoria completa (todos los jugadores candidatos).
@@ -132,7 +132,12 @@ class MatchSetupData {
   final List<CallupEntry> entries;
 }
 
-enum SetupIssueType { notEnoughCalled, startersMismatch, duplicateNumber }
+enum SetupIssueType {
+  notEnoughCalled,
+  tooManyCalled,
+  startersMismatch,
+  duplicateNumber,
+}
 
 /// Problema detectado en la preparación del partido.
 class SetupIssue {
@@ -156,19 +161,43 @@ class SetupIssue {
 
 /// Validación pura (sin Flutter ni BBDD) de la preparación del partido.
 class SetupValidator {
+  /// Máximo de jugadores convocados por partido.
+  static const maxCalled = 18;
+
   static List<SetupIssue> validate(
-      MatchConfig config, List<CallupEntry> entries) {
+    MatchConfig config,
+    List<CallupEntry> entries,
+  ) {
     final called = entries.where((e) => e.called).toList();
     final starters = called.where((e) => e.role == PlayerRole.starter).length;
     final issues = <SetupIssue>[];
 
     if (called.length < config.playersOnField) {
-      issues.add(SetupIssue(SetupIssueType.notEnoughCalled,
-          actual: called.length, needed: config.playersOnField));
+      issues.add(
+        SetupIssue(
+          SetupIssueType.notEnoughCalled,
+          actual: called.length,
+          needed: config.playersOnField,
+        ),
+      );
+    }
+    if (called.length > maxCalled) {
+      issues.add(
+        SetupIssue(
+          SetupIssueType.tooManyCalled,
+          actual: called.length,
+          needed: maxCalled,
+        ),
+      );
     }
     if (starters != config.playersOnField) {
-      issues.add(SetupIssue(SetupIssueType.startersMismatch,
-          actual: starters, needed: config.playersOnField));
+      issues.add(
+        SetupIssue(
+          SetupIssueType.startersMismatch,
+          actual: starters,
+          needed: config.playersOnField,
+        ),
+      );
     }
 
     // Dorsales repetidos entre convocados (usando el dorsal del partido).
@@ -180,8 +209,13 @@ class SetupValidator {
     for (final n in numbers) {
       final group = byNumber[n]!;
       if (group.length > 1) {
-        issues.add(SetupIssue(SetupIssueType.duplicateNumber,
-            number: n, players: group.map((e) => e.player.fullName).toList()));
+        issues.add(
+          SetupIssue(
+            SetupIssueType.duplicateNumber,
+            number: n,
+            players: group.map((e) => e.player.fullName).toList(),
+          ),
+        );
       }
     }
     return issues;

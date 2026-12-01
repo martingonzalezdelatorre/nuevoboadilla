@@ -8,6 +8,7 @@ import '../../teams/presentation/providers.dart';
 import '../../teams/presentation/teams_page.dart' show confirmDialog;
 import '../../match_live/presentation/providers.dart';
 import '../domain/match_setup.dart';
+import 'calendar_import_dialog.dart';
 import 'providers.dart';
 
 /// Lista de partidos de un equipo (histórico y próximos).
@@ -29,6 +30,13 @@ class MatchesPage extends ConsumerWidget {
       appBar: AppBar(
         leading: BackButton(onPressed: () => context.go('/teams/$teamId')),
         title: Text('${team?.name ?? ''} · ${l.matches}'),
+        actions: [
+          IconButton(
+            tooltip: l.importCalendar,
+            icon: const Icon(Icons.upload_file),
+            onPressed: () => showCalendarImport(context, teamId: teamId),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.go('/teams/$teamId/matches/new'),
@@ -46,7 +54,7 @@ class MatchesPage extends ConsumerWidget {
                   child: ListView.builder(
                     padding: const EdgeInsets.only(bottom: 96),
                     itemCount: list.length,
-                    itemBuilder: (_, i) => _MatchTile(match: list[i]),
+                    itemBuilder: (_, i) => MatchTile(match: list[i]),
                   ),
                 ),
               ),
@@ -55,9 +63,11 @@ class MatchesPage extends ConsumerWidget {
   }
 }
 
-class _MatchTile extends ConsumerWidget {
-  const _MatchTile({required this.match});
+/// Fila de un partido. [teamName] se muestra en las listas de varios equipos.
+class MatchTile extends ConsumerWidget {
+  const MatchTile({super.key, required this.match, this.teamName});
   final MatchInfo match;
+  final String? teamName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -77,14 +87,19 @@ class _MatchTile extends ConsumerWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: Icon(match.isHome ? Icons.home : Icons.directions_bus),
-        title: Text(match.opponent,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-        subtitle: Text([
-          date,
-          match.isHome ? l.home : l.away,
-          if ((match.competition ?? '').isNotEmpty) match.competition!,
-          status,
-        ].join(' · ')),
+        title: Text(
+          match.opponent,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(
+          [
+            ?teamName,
+            date,
+            match.isHome ? l.home : l.away,
+            if ((match.competition ?? '').isNotEmpty) match.competition!,
+            status,
+          ].join(' · '),
+        ),
         // Programado: preparar. En juego: pantalla en vivo. Terminado: resumen.
         onTap: () => context.go(switch (match.status) {
           MatchStatus.scheduled => '/teams/${match.teamId}/matches/${match.id}',
@@ -93,25 +108,35 @@ class _MatchTile extends ConsumerWidget {
           MatchStatus.finished =>
             '/teams/${match.teamId}/matches/${match.id}/summary',
         }),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (score != null)
-            Text(
-              // Siempre "nosotros - rival".
-              '${score.ourScore} - ${score.rivalScore}',
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (score != null)
+              Text(
+                // Siempre "nosotros - rival".
+                '${score.ourScore} - ${score.rivalScore}',
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            IconButton(
+              tooltip: l.delete,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () async {
+                final ok = await confirmDialog(
+                  context,
+                  l.confirmDeleteMatch(match.opponent),
+                );
+                if (ok) {
+                  await ref
+                      .read(matchRepositoryProvider)
+                      .deleteMatch(match.id!);
+                }
+              },
             ),
-          IconButton(
-            tooltip: l.delete,
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () async {
-              final ok = await confirmDialog(
-                  context, l.confirmDeleteMatch(match.opponent));
-              if (ok) {
-                await ref.read(matchRepositoryProvider).deleteMatch(match.id!);
-              }
-            },
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }

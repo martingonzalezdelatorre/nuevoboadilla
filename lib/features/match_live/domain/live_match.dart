@@ -224,7 +224,9 @@ class LivePlayer {
   /// Segundos totales jugados: suma de todos sus tramos. Los abiertos cuentan
   /// hasta [nowSecond].
   int playedSeconds(int nowSecond) => MinutesCalculator.playedSeconds(
-      stints.map((s) => (s.enter, s.exit)), nowSecond);
+    stints.map((s) => (s.enter, s.exit)),
+    nowSecond,
+  );
 }
 
 class LiveMatch {
@@ -251,8 +253,9 @@ class LiveMatch {
 
   /// Goles del rival: los suyos más los que metemos en propia puerta.
   int get rivalScore => events
-      .where((e) =>
-          e.type == EventType.opponentGoal || e.type == EventType.ownGoal)
+      .where(
+        (e) => e.type == EventType.opponentGoal || e.type == EventType.ownGoal,
+      )
       .length;
 
   LivePlayer? playerById(int? matchPlayerId) =>

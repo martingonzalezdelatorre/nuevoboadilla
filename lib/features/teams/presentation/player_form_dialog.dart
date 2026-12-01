@@ -16,8 +16,8 @@ Future<void> showPlayerForm(
 }) {
   return showDialog<void>(
     context: context,
-    builder: (_) => _PlayerFormDialog(
-        teamId: teamId, player: player, roster: roster),
+    builder: (_) =>
+        _PlayerFormDialog(teamId: teamId, player: player, roster: roster),
   );
 }
 
@@ -39,9 +39,10 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
   final _key = GlobalKey<FormState>();
   late final _first = TextEditingController(text: widget.player?.firstName);
   late final _last = TextEditingController(text: widget.player?.lastName);
-  late final _number =
-      TextEditingController(text: widget.player?.defaultNumber.toString());
-  late final _position = TextEditingController(text: widget.player?.position);
+  late final _number = TextEditingController(
+    text: widget.player?.defaultNumber.toString(),
+  );
+  late String? _position = widget.player?.position;
   late bool _active = widget.player?.active ?? true;
   Uint8List? _photo;
   bool _photoChanged = false;
@@ -54,7 +55,7 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
 
   @override
   void dispose() {
-    for (final c in [_first, _last, _number, _position]) {
+    for (final c in [_first, _last, _number]) {
       c.dispose();
     }
     super.dispose();
@@ -81,22 +82,24 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
     final n = int.tryParse(_number.text);
     if (n == null) return null;
     final other = widget.roster
-        .where((p) => p.id != widget.player?.id && p.active && p.defaultNumber == n)
+        .where(
+          (p) => p.id != widget.player?.id && p.active && p.defaultNumber == n,
+        )
         .firstOrNull;
     return other == null ? null : l.duplicateNumber(n, other.fullName);
   }
 
   Future<void> _save() async {
     if (!_key.currentState!.validate()) return;
-    final pos = _position.text.trim();
-    final base = widget.player ??
+    final base =
+        widget.player ??
         Player(teamId: widget.teamId, firstName: '', defaultNumber: 0);
     final saved = base.copyWith(
       firstName: _first.text.trim(),
       lastName: _last.text.trim(),
       defaultNumber: int.parse(_number.text),
-      position: pos,
-      clearPosition: pos.isEmpty,
+      position: _position,
+      clearPosition: _position == null,
       photo: _photoChanged ? _photo : null,
       clearPhoto: _photoChanged && _photo == null,
       active: _active,
@@ -116,77 +119,107 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
         child: SingleChildScrollView(
           child: Form(
             key: _key,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Row(children: [
-                CircleAvatar(
-                  radius: 32,
-                  backgroundImage: _photo != null ? MemoryImage(_photo!) : null,
-                  child: _photo == null ? const Icon(Icons.person) : null,
-                ),
-                const SizedBox(width: 12),
-                Wrap(spacing: 8, children: [
-                  OutlinedButton(
-                      onPressed: _pickPhoto, child: Text(l.choosePhoto)),
-                  if (_photo != null)
-                    TextButton(
-                      onPressed: () => setState(() {
-                        _photo = null;
-                        _photoChanged = true;
-                      }),
-                      child: Text(l.removePhoto),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 32,
+                      backgroundImage: _photo != null
+                          ? MemoryImage(_photo!)
+                          : null,
+                      child: _photo == null ? const Icon(Icons.person) : null,
                     ),
-                ]),
-              ]),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _first,
-                autofocus: widget.player == null,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(labelText: l.firstName),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? l.required : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _last,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(labelText: l.lastName),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _number,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  labelText: l.number,
-                  helperText: warning,
-                  helperStyle:
-                      TextStyle(color: Theme.of(context).colorScheme.error),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 8,
+                        children: [
+                          OutlinedButton(
+                            onPressed: _pickPhoto,
+                            child: Text(l.choosePhoto),
+                          ),
+                          if (_photo != null)
+                            TextButton(
+                              onPressed: () => setState(() {
+                                _photo = null;
+                                _photoChanged = true;
+                              }),
+                              child: Text(l.removePhoto),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                validator: (v) {
-                  final n = int.tryParse(v ?? '');
-                  return (n == null || n < 0 || n > 99) ? l.invalidNumber : null;
-                },
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _position,
-                decoration: InputDecoration(labelText: l.position),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l.active),
-                value: _active,
-                onChanged: (v) => setState(() => _active = v),
-              ),
-            ]),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _first,
+                  autofocus: widget.player == null,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(labelText: l.firstName),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? l.required : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _last,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(labelText: l.lastName),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _number,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: l.number,
+                    helperText: warning,
+                    helperStyle: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                  validator: (v) {
+                    final n = int.tryParse(v ?? '');
+                    return (n == null || n < 0 || n > 99)
+                        ? l.invalidNumber
+                        : null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String?>(
+                  initialValue: _position,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: l.position),
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(l.noPosition)),
+                    // Conserva posiciones escritas a mano antes de ser una lista.
+                    for (final p in {
+                      ...playerPositions,
+                      ?widget.player?.position,
+                    })
+                      DropdownMenuItem(value: p, child: Text(p)),
+                  ],
+                  onChanged: (v) => _position = v,
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l.active),
+                  value: _active,
+                  onChanged: (v) => setState(() => _active = v),
+                ),
+              ],
+            ),
           ),
         ),
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
         FilledButton(onPressed: _save, child: Text(l.save)),
       ],
     );

@@ -8,6 +8,40 @@ class Team {
   final String category;
 }
 
+/// Categorías del fútbol base en España, de menor a mayor edad.
+const teamCategories = [
+  'Chupetín',
+  'Prebenjamín',
+  'Benjamín',
+  'Alevín',
+  'Infantil',
+  'Cadete',
+  'Juvenil',
+];
+
+/// Posiciones de fútbol que se pueden asignar, de la portería al ataque.
+const playerPositions = [
+  'Portero',
+  'Defensa',
+  'Lateral derecho',
+  'Lateral izquierdo',
+  'Defensa central',
+  'Líbero',
+  'Carrilero derecho',
+  'Carrilero izquierdo',
+  'Centrocampista',
+  'Mediocentro defensivo',
+  'Mediocentro',
+  'Interior derecho',
+  'Interior izquierdo',
+  'Mediapunta',
+  'Delantero',
+  'Extremo derecho',
+  'Extremo izquierdo',
+  'Segundo delantero',
+  'Delantero centro',
+];
+
 /// Jugador de la plantilla.
 class Player {
   const Player({
@@ -41,15 +75,14 @@ class Player {
     bool? active,
     bool clearPosition = false,
     bool clearPhoto = false,
-  }) =>
-      Player(
-        id: id,
-        teamId: teamId,
-        firstName: firstName ?? this.firstName,
-        lastName: lastName ?? this.lastName,
-        defaultNumber: defaultNumber ?? this.defaultNumber,
-        position: clearPosition ? null : (position ?? this.position),
-        photo: clearPhoto ? null : (photo ?? this.photo),
-        active: active ?? this.active,
-      );
+  }) => Player(
+    id: id,
+    teamId: teamId,
+    firstName: firstName ?? this.firstName,
+    lastName: lastName ?? this.lastName,
+    defaultNumber: defaultNumber ?? this.defaultNumber,
+    position: clearPosition ? null : (position ?? this.position),
+    photo: clearPhoto ? null : (photo ?? this.photo),
+    active: active ?? this.active,
+  );
 }

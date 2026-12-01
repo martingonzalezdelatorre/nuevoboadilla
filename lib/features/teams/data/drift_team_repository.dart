@@ -11,11 +11,12 @@ class DriftTeamRepository implements TeamRepository {
 
   @override
   Stream<List<d.Team>> watchTeams() {
-    final q = _db.select(_db.teams)
-      ..orderBy([(t) => OrderingTerm.asc(t.name)]);
-    return q.watch().map((rows) => rows
-        .map((r) => d.Team(id: r.id, name: r.name, category: r.category))
-        .toList());
+    final q = _db.select(_db.teams)..orderBy([(t) => OrderingTerm.asc(t.name)]);
+    return q.watch().map(
+      (rows) => rows
+          .map((r) => d.Team(id: r.id, name: r.name, category: r.category))
+          .toList(),
+    );
   }
 
   @override
@@ -25,8 +26,9 @@ class DriftTeamRepository implements TeamRepository {
       category: Value(team.category),
     );
     if (team.id == null) return _db.into(_db.teams).insert(companion);
-    await (_db.update(_db.teams)..where((t) => t.id.equals(team.id!)))
-        .write(companion);
+    await (_db.update(
+      _db.teams,
+    )..where((t) => t.id.equals(team.id!))).write(companion);
     return team.id!;
   }
 
@@ -42,8 +44,10 @@ class DriftTeamRepository implements TeamRepository {
         (p) => OrderingTerm.asc(p.defaultNumber),
         (p) => OrderingTerm.asc(p.firstName),
       ]);
-    return q.watch().map((rows) => rows
-        .map((r) => d.Player(
+    return q.watch().map(
+      (rows) => rows
+          .map(
+            (r) => d.Player(
               id: r.id,
               teamId: r.teamId,
               firstName: r.firstName,
@@ -52,8 +56,10 @@ class DriftTeamRepository implements TeamRepository {
               position: r.position,
               photo: r.photo,
               active: r.active,
-            ))
-        .toList());
+            ),
+          )
+          .toList(),
+    );
   }
 
   @override
@@ -68,10 +74,18 @@ class DriftTeamRepository implements TeamRepository {
       active: Value(p.active),
     );
     if (p.id == null) return _db.into(_db.players).insert(companion);
-    await (_db.update(_db.players)..where((t) => t.id.equals(p.id!)))
-        .write(companion);
+    await (_db.update(
+      _db.players,
+    )..where((t) => t.id.equals(p.id!))).write(companion);
     return p.id!;
   }
+
+  @override
+  Future<void> addPlayers(List<d.Player> players) => _db.transaction(() async {
+    for (final p in players) {
+      await savePlayer(p);
+    }
+  });
 
   @override
   Future<void> deletePlayer(int id) =>

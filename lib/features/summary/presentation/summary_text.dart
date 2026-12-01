@@ -9,8 +9,10 @@ import '../domain/match_summary.dart';
 /// "Entra 0' – Sale 22' | Entra 40' – Sale 58'"
 String stintsText(AppLocalizations l, PlayerMinutes row) {
   return row.stints
-      .map((s) =>
-          '${l.stintEnter(s.enter)} – ${s.exit == null ? l.stintOngoing : l.stintExit(s.exit!)}')
+      .map(
+        (s) =>
+            '${l.stintEnter(s.enter)} – ${s.exit == null ? l.stintOngoing : l.stintExit(s.exit!)}',
+      )
       .join(' | ');
 }
 

@@ -17,8 +17,8 @@ final matchesProvider = StreamProvider.family<List<MatchInfo>, int>(
 typedef SetupKey = ({int teamId, int? matchId});
 
 /// Carga inicial de la preparación. autoDispose para releer al reabrir.
-final matchSetupProvider =
-    FutureProvider.autoDispose.family<MatchSetupData, SetupKey>(
-  (ref, key) =>
-      ref.watch(matchRepositoryProvider).loadSetup(key.teamId, key.matchId),
-);
+final matchSetupProvider = FutureProvider.autoDispose
+    .family<MatchSetupData, SetupKey>(
+      (ref, key) =>
+          ref.watch(matchRepositoryProvider).loadSetup(key.teamId, key.matchId),
+    );

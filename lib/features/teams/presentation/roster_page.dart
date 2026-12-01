@@ -7,6 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../domain/team.dart';
 import 'player_form_dialog.dart';
 import 'providers.dart';
+import 'roster_import_dialog.dart';
 import 'teams_page.dart' show confirmDialog;
 
 /// Plantilla de un equipo: crear, editar y borrar jugadores.
@@ -26,7 +27,7 @@ class RosterPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(onPressed: () => context.go('/')),
+        leading: BackButton(onPressed: () => context.go('/teams')),
         title: Text(team?.name ?? l.roster),
         // En pantallas estrechas, solo iconos (con tooltip) para que quepan.
         actions: [
@@ -53,6 +54,18 @@ class RosterPage extends ConsumerWidget {
               onPressed: () => context.go('/teams/$teamId/matches'),
             ),
           ],
+          IconButton(
+            tooltip: l.importPlayers,
+            icon: const Icon(Icons.upload_file),
+            // Hace falta la plantilla cargada para detectar repetidos.
+            onPressed: players.hasValue
+                ? () => showRosterImport(
+                    context,
+                    teamId: teamId,
+                    roster: players.requireValue,
+                  )
+                : null,
+          ),
           const SizedBox(width: 8),
         ],
       ),
@@ -65,33 +78,47 @@ class RosterPage extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
         data: (list) {
-          if (list.isEmpty) return Center(child: Text(l.noPlayers));
+          if (list.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(l.noPlayers),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        showRosterImport(context, teamId: teamId, roster: list),
+                    icon: const Icon(Icons.upload_file),
+                    label: Text(l.importPlayers),
+                  ),
+                ],
+              ),
+            );
+          }
           // Dorsales habituales repetidos en la plantilla (aviso suave).
           final counts = <int, int>{};
           for (final p in list.where((p) => p.active)) {
             counts[p.defaultNumber] = (counts[p.defaultNumber] ?? 0) + 1;
           }
-          final tiles = [
-            for (final p in list)
-              _PlayerCard(
+          // Rejilla responsive: caben tantas columnas como permita el ancho
+          // (2 en móvil, más en tablet y escritorio).
+          return GridView.builder(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
+            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 210,
+              // Alto fijo, ampliado si el usuario usa letra grande.
+              mainAxisExtent: 178 + MediaQuery.textScalerOf(context).scale(64),
+              mainAxisSpacing: 4,
+              crossAxisSpacing: 4,
+            ),
+            itemCount: list.length,
+            itemBuilder: (_, i) {
+              final p = list[i];
+              return _PlayerCard(
                 player: p,
                 duplicated: p.active && (counts[p.defaultNumber] ?? 0) > 1,
-                allPlayers: list,
-              ),
-          ];
-          // Ancho: rejilla de 2+ columnas; móvil: una columna.
-          if (isWide(context)) {
-            return GridView.count(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-              crossAxisCount: MediaQuery.sizeOf(context).width >= 1100 ? 3 : 2,
-              mainAxisExtent: null,
-              childAspectRatio: 4,
-              children: tiles,
-            );
-          }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 96),
-            children: tiles,
+              );
+            },
           );
         },
       ),
@@ -100,14 +127,9 @@ class RosterPage extends ConsumerWidget {
 }
 
 class _PlayerCard extends ConsumerWidget {
-  const _PlayerCard({
-    required this.player,
-    required this.duplicated,
-    required this.allPlayers,
-  });
+  const _PlayerCard({required this.player, required this.duplicated});
   final Player player;
   final bool duplicated;
-  final List<Player> allPlayers;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -115,60 +137,106 @@ class _PlayerCard extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final repo = ref.read(teamRepositoryProvider);
 
+    final number = '${player.defaultNumber}';
+
     return Card(
       margin: const EdgeInsets.all(4),
-      color: player.active ? null : scheme.surfaceContainerHighest.withAlpha(120),
+      clipBehavior: Clip.antiAlias,
+      color: player.active ? null : scheme.surfaceContainerHighest,
       child: InkWell(
-        onTap: () => showPlayerForm(context,
-            teamId: player.teamId, player: player, roster: allPlayers),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundColor: duplicated ? scheme.error : scheme.primary,
-              foregroundColor: duplicated ? scheme.onError : scheme.onPrimary,
-              backgroundImage:
-                  player.photo != null ? MemoryImage(player.photo!) : null,
-              child: player.photo == null
-                  ? Text('${player.defaultNumber}',
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w800))
-                  : null,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
+        onTap: () => context.go('/teams/${player.teamId}/players/${player.id}'),
+        child: Column(
+          children: [
+            // Cabecera tipo cromo: franja de color con el dorsal.
+            Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              color: duplicated
+                  ? scheme.error
+                  : player.active
+                  ? scheme.primary
+                  : scheme.outline,
+              child: Row(
                 children: [
-                  Text('${player.defaultNumber}  ${player.fullName}',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.w700)),
-                  Text([
-                    if (player.position != null) player.position!,
-                    if (!player.active) l.inactive,
-                  ].join(' · ')),
+                  Text(
+                    number,
+                    style: TextStyle(
+                      color: scheme.onPrimary,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (duplicated)
+                    Icon(Icons.warning_amber_rounded, color: scheme.onError),
                 ],
               ),
             ),
-            if (duplicated)
-              Icon(Icons.warning_amber_rounded, color: scheme.error),
-            Switch(
-              value: player.active,
-              onChanged: (v) => repo.savePlayer(player.copyWith(active: v)),
+            const SizedBox(height: 10),
+            CircleAvatar(
+              radius: 32,
+              backgroundColor: scheme.primaryContainer,
+              foregroundColor: scheme.onPrimaryContainer,
+              backgroundImage: player.photo != null
+                  ? MemoryImage(player.photo!)
+                  : null,
+              child: player.photo == null
+                  ? const Icon(Icons.person, size: 36)
+                  : null,
             ),
-            IconButton(
-              tooltip: l.delete,
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () async {
-                final ok = await confirmDialog(
-                    context, l.confirmDeletePlayer(player.fullName));
-                if (ok) await repo.deletePlayer(player.id!);
-              },
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      player.fullName,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        height: 1.2,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (player.position != null || !player.active)
+                      Text(
+                        [
+                          if (player.position != null) player.position!,
+                          if (!player.active) l.inactive,
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
             ),
-          ]),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Switch(
+                  value: player.active,
+                  onChanged: (v) => repo.savePlayer(player.copyWith(active: v)),
+                ),
+                IconButton(
+                  tooltip: l.delete,
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () async {
+                    final ok = await confirmDialog(
+                      context,
+                      l.confirmDeletePlayer(player.fullName),
+                    );
+                    if (ok) await repo.deletePlayer(player.id!);
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+          ],
         ),
       ),
     );

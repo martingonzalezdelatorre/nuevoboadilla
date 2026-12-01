@@ -48,6 +48,7 @@ void main() {
 
   late AppDatabase db;
   late int teamId;
+  late int firstPlayerId;
   late int liveId; // partido en juego
   late int finishedId; // partido terminado
   late int scheduledId; // partido programado
@@ -68,6 +69,8 @@ void main() {
           defaultNumber: i + 1,
           position: i % 3 == 0 ? 'Delantero' : null));
     }
+
+    firstPlayerId = (await teams.watchPlayers(teamId).first).first.id!;
 
     Future<int> create(String rival, {int starters = 11}) async {
       final setup = await matches.loadSetup(teamId, null);
@@ -149,6 +152,11 @@ void main() {
 
       final locations = [
         '/',
+        '/matches',
+        '/match',
+        '/teams',
+        '/stats',
+        '/settings',
         '/teams/$teamId',
         '/teams/$teamId/matches',
         '/teams/$teamId/matches/new',
@@ -157,6 +165,7 @@ void main() {
         '/teams/$teamId/matches/$finishedId/live',
         '/teams/$teamId/matches/$finishedId/summary',
         '/teams/$teamId/stats',
+        '/teams/$teamId/players/$firstPlayerId',
       ];
       final problems = <String>[];
       final oldHandler = FlutterError.onError;

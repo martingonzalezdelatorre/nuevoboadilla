@@ -11,20 +11,20 @@ class DriftMatchRepository implements MatchRepository {
   final AppDatabase _db;
 
   static MatchInfo toInfo(MatchRow r) => MatchInfo(
-        id: r.id,
-        teamId: r.teamId,
-        opponent: r.opponent,
-        date: r.date,
-        isHome: r.isHome,
-        competition: r.competition,
-        status: MatchStatus.parse(r.status),
-        config: MatchConfig(
-          playersOnField: r.playersOnField,
-          numPeriods: r.numPeriods,
-          periodMinutes: r.periodMinutes,
-          unlimitedSubs: r.unlimitedSubs,
-        ),
-      );
+    id: r.id,
+    teamId: r.teamId,
+    opponent: r.opponent,
+    date: r.date,
+    isHome: r.isHome,
+    competition: r.competition,
+    status: MatchStatus.parse(r.status),
+    config: MatchConfig(
+      playersOnField: r.playersOnField,
+      numPeriods: r.numPeriods,
+      periodMinutes: r.periodMinutes,
+      unlimitedSubs: r.unlimitedSubs,
+    ),
+  );
 
   @override
   Stream<List<MatchInfo>> watchMatches(int teamId) {
@@ -36,26 +36,27 @@ class DriftMatchRepository implements MatchRepository {
 
   @override
   Future<MatchSetupData> loadSetup(int teamId, int? matchId) async {
-    final players = await (_db.select(_db.players)
-          ..where((p) => p.teamId.equals(teamId))
-          ..orderBy([
-            (p) => OrderingTerm.asc(p.defaultNumber),
-            (p) => OrderingTerm.asc(p.firstName),
-          ]))
-        .get();
+    final players =
+        await (_db.select(_db.players)
+              ..where((p) => p.teamId.equals(teamId))
+              ..orderBy([
+                (p) => OrderingTerm.asc(p.defaultNumber),
+                (p) => OrderingTerm.asc(p.firstName),
+              ]))
+            .get();
 
     MatchInfo match;
     final called = <int, MatchPlayerRow>{}; // playerId -> convocatoria
     if (matchId == null) {
       match = MatchInfo(teamId: teamId, opponent: '', date: _defaultDate());
     } else {
-      final row = await (_db.select(_db.matches)
-            ..where((m) => m.id.equals(matchId)))
-          .getSingle();
+      final row = await (_db.select(
+        _db.matches,
+      )..where((m) => m.id.equals(matchId))).getSingle();
       match = toInfo(row);
-      final mps = await (_db.select(_db.matchPlayers)
-            ..where((m) => m.matchId.equals(matchId)))
-          .get();
+      final mps = await (_db.select(
+        _db.matchPlayers,
+      )..where((m) => m.matchId.equals(matchId))).get();
       for (final mp in mps) {
         called[mp.playerId] = mp;
       }
@@ -112,29 +113,30 @@ class DriftMatchRepository implements MatchRepository {
         matchId = await _db.into(_db.matches).insert(comp);
       } else {
         matchId = m.id!;
-        final current = await (_db.select(_db.matches)
-              ..where((t) => t.id.equals(matchId)))
-            .getSingle();
+        final current = await (_db.select(
+          _db.matches,
+        )..where((t) => t.id.equals(matchId))).getSingle();
         if (MatchStatus.parse(current.status) != MatchStatus.scheduled) {
           throw StateError('El partido ya ha empezado: no se puede editar.');
         }
-        await (_db.update(_db.matches)..where((t) => t.id.equals(matchId)))
-            .write(comp);
+        await (_db.update(
+          _db.matches,
+        )..where((t) => t.id.equals(matchId))).write(comp);
       }
 
       // Sincroniza la convocatoria: borra los que ya no van y guarda el resto.
-      final existing = await (_db.select(_db.matchPlayers)
-            ..where((t) => t.matchId.equals(matchId)))
-          .get();
+      final existing = await (_db.select(
+        _db.matchPlayers,
+      )..where((t) => t.matchId.equals(matchId))).get();
       final calledIds = {
         for (final e in entries)
           if (e.called) e.player.id!,
       };
       for (final mp in existing) {
         if (!calledIds.contains(mp.playerId)) {
-          await (_db.delete(_db.matchPlayers)
-                ..where((t) => t.id.equals(mp.id)))
-              .go();
+          await (_db.delete(
+            _db.matchPlayers,
+          )..where((t) => t.id.equals(mp.id))).go();
         }
       }
       final existingByPlayer = {for (final mp in existing) mp.playerId: mp};
@@ -149,14 +151,21 @@ class DriftMatchRepository implements MatchRepository {
         if (prev == null) {
           await _db.into(_db.matchPlayers).insert(c);
         } else {
-          await (_db.update(_db.matchPlayers)
-                ..where((t) => t.id.equals(prev.id)))
-              .write(c);
+          await (_db.update(
+            _db.matchPlayers,
+          )..where((t) => t.id.equals(prev.id))).write(c);
         }
       }
       return matchId;
     });
   }
+
+  @override
+  Future<void> addMatches(List<MatchInfo> matches) => _db.transaction(() async {
+    for (final m in matches) {
+      await saveSetup(m, const []);
+    }
+  });
 
   @override
   Future<void> deleteMatch(int id) =>

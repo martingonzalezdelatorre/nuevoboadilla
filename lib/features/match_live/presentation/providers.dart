@@ -10,8 +10,10 @@ final liveRepositoryProvider = Provider<LiveMatchRepository>(
 );
 
 /// Estado completo del partido; se actualiza solo al cambiar la BBDD.
-final liveMatchProvider =
-    StreamProvider.autoDispose.family<LiveMatch, int>((ref, matchId) {
+final liveMatchProvider = StreamProvider.autoDispose.family<LiveMatch, int>((
+  ref,
+  matchId,
+) {
   return ref.watch(liveRepositoryProvider).watch(matchId);
 });
 
@@ -29,5 +31,6 @@ class SelectionNotifier extends Notifier<int?> {
   void select(int? id) => state = id;
 }
 
-final selectionProvider =
-    NotifierProvider.autoDispose<SelectionNotifier, int?>(SelectionNotifier.new);
+final selectionProvider = NotifierProvider.autoDispose<SelectionNotifier, int?>(
+  SelectionNotifier.new,
+);
