@@ -16,6 +16,7 @@ part 'app_database.g.dart';
     PeriodPauses,
     PlayerStints,
     MatchEvents,
+    AppSettings,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -25,7 +26,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -36,6 +37,15 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(playerStints, playerStints.period);
         await m.addColumn(playerStints, playerStints.closedByPeriod);
         await m.addColumn(matchEvents, matchEvents.period);
+      }
+      // v3: ajustes clave-valor (nombre oficial del club).
+      if (from < 3) {
+        await m.createTable(appSettings);
+      }
+      // v4: resultado de los partidos jugados importados del calendario.
+      if (from < 4) {
+        await m.addColumn(matches, matches.importedOurScore);
+        await m.addColumn(matches, matches.importedRivalScore);
       }
     },
     beforeOpen: (details) async {

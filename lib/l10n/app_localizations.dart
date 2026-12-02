@@ -169,7 +169,7 @@ abstract class AppLocalizations {
   /// No description provided for @importHint.
   ///
   /// In es, this message translates to:
-  /// **'Pega un jugador por línea: APELLIDOS, NOMBRE. Puedes poner el dorsal delante; si no, se asigna el primero libre.'**
+  /// **'Un jugador por línea: APELLIDOS, NOMBRE. Puedes poner el dorsal delante; si no, se asigna el primero libre. Carga la lista con los botones o escríbela aquí.'**
   String get importHint;
 
   /// No description provided for @importSkipped.
@@ -1114,6 +1114,78 @@ abstract class AppLocalizations {
   /// **'Ajustes'**
   String get settings;
 
+  /// No description provided for @navHome.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio'**
+  String get navHome;
+
+  /// No description provided for @clubNamePrompt.
+  ///
+  /// In es, this message translates to:
+  /// **'Introduzca Nombre del Club'**
+  String get clubNamePrompt;
+
+  /// No description provided for @clubNameHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre oficial del club'**
+  String get clubNameHint;
+
+  /// No description provided for @clubNameHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Lo usaremos para identificar a tu club y filtrar partidos y equipos. Podrás cambiarlo en Ajustes.'**
+  String get clubNameHelp;
+
+  /// No description provided for @clubNameContinue.
+  ///
+  /// In es, this message translates to:
+  /// **'Continuar'**
+  String get clubNameContinue;
+
+  /// No description provided for @club.
+  ///
+  /// In es, this message translates to:
+  /// **'Club'**
+  String get club;
+
+  /// No description provided for @clubNameMin.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe al menos 2 caracteres'**
+  String get clubNameMin;
+
+  /// No description provided for @clubCrest.
+  ///
+  /// In es, this message translates to:
+  /// **'Escudo'**
+  String get clubCrest;
+
+  /// No description provided for @clubCrestPick.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir escudo'**
+  String get clubCrestPick;
+
+  /// No description provided for @clubCrestChange.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar escudo'**
+  String get clubCrestChange;
+
+  /// No description provided for @clubCrestRemove.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar escudo'**
+  String get clubCrestRemove;
+
+  /// No description provided for @clubCrestError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar la imagen'**
+  String get clubCrestError;
+
   /// No description provided for @homeSubtitle.
   ///
   /// In es, this message translates to:
@@ -1159,7 +1231,7 @@ abstract class AppLocalizations {
   /// No description provided for @chooseTeam.
   ///
   /// In es, this message translates to:
-  /// **'Elige equipo'**
+  /// **'Elegir equipo'**
   String get chooseTeam;
 
   /// No description provided for @playerSheet.
@@ -1231,7 +1303,7 @@ abstract class AppLocalizations {
   /// No description provided for @calendarHint.
   ///
   /// In es, this message translates to:
-  /// **'Copia el calendario completo de la web y pégalo aquí. Solo se cargan los partidos pendientes de tu equipo.'**
+  /// **'Carga el calendario completo (enlace, archivo, foto o texto copiado). Se importan todos los partidos de tu equipo, jugados (con su resultado) y pendientes.'**
   String get calendarHint;
 
   /// No description provided for @calendarUnreadable.
@@ -1255,14 +1327,188 @@ abstract class AppLocalizations {
   /// No description provided for @calendarSkipped.
   ///
   /// In es, this message translates to:
-  /// **'Se omiten {played} ya jugados y {loaded} ya cargados.'**
-  String calendarSkipped(Object played, Object loaded);
+  /// **'Se omiten {loaded} ya cargados.'**
+  String calendarSkipped(Object loaded);
 
   /// No description provided for @roundName.
   ///
   /// In es, this message translates to:
   /// **'Jornada {round}'**
   String roundName(Object round);
+
+  /// No description provided for @importFrom.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargar desde'**
+  String get importFrom;
+
+  /// No description provided for @sourcePaste.
+  ///
+  /// In es, this message translates to:
+  /// **'Pegar'**
+  String get sourcePaste;
+
+  /// No description provided for @sourceFile.
+  ///
+  /// In es, this message translates to:
+  /// **'Archivo'**
+  String get sourceFile;
+
+  /// No description provided for @sourceCamera.
+  ///
+  /// In es, this message translates to:
+  /// **'Foto'**
+  String get sourceCamera;
+
+  /// No description provided for @sourceGallery.
+  ///
+  /// In es, this message translates to:
+  /// **'Captura'**
+  String get sourceGallery;
+
+  /// No description provided for @sourceLink.
+  ///
+  /// In es, this message translates to:
+  /// **'Enlace'**
+  String get sourceLink;
+
+  /// No description provided for @linkTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Enlace del calendario'**
+  String get linkTitle;
+
+  /// No description provided for @linkLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Dirección de la página'**
+  String get linkLabel;
+
+  /// No description provided for @linkLoad.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargar'**
+  String get linkLoad;
+
+  /// No description provided for @importReading.
+  ///
+  /// In es, this message translates to:
+  /// **'Leyendo…'**
+  String get importReading;
+
+  /// No description provided for @importErrEmptyClipboard.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay texto copiado.'**
+  String get importErrEmptyClipboard;
+
+  /// No description provided for @importErrUnsupported.
+  ///
+  /// In es, this message translates to:
+  /// **'No se sabe leer ese archivo. Usa texto, CSV, Excel o una imagen (si es un PDF, haz una captura).'**
+  String get importErrUnsupported;
+
+  /// No description provided for @importErrNoOcr.
+  ///
+  /// In es, this message translates to:
+  /// **'Leer fotos solo funciona en el móvil o la tablet.'**
+  String get importErrNoOcr;
+
+  /// No description provided for @importErrNothing.
+  ///
+  /// In es, this message translates to:
+  /// **'No se ha encontrado texto.'**
+  String get importErrNothing;
+
+  /// No description provided for @importErrNetwork.
+  ///
+  /// In es, this message translates to:
+  /// **'No se ha podido abrir la página.'**
+  String get importErrNetwork;
+
+  /// No description provided for @sharedTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar lo compartido'**
+  String get sharedTitle;
+
+  /// No description provided for @sharedKindRoster.
+  ///
+  /// In es, this message translates to:
+  /// **'Lista de jugadores'**
+  String get sharedKindRoster;
+
+  /// No description provided for @sharedKindCalendar.
+  ///
+  /// In es, this message translates to:
+  /// **'Calendario'**
+  String get sharedKindCalendar;
+
+  /// No description provided for @sharedWhichTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'¿En qué equipo?'**
+  String get sharedWhichTeam;
+
+  /// No description provided for @sharedNoTeams.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea primero un equipo para poder importar.'**
+  String get sharedNoTeams;
+
+  /// No description provided for @sharedContinue.
+  ///
+  /// In es, this message translates to:
+  /// **'Continuar'**
+  String get sharedContinue;
+
+  /// No description provided for @pickTeamTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Cuál es tu equipo?'**
+  String get pickTeamTitle;
+
+  /// No description provided for @pickTeamHelp.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo se importarán los partidos de ese equipo; el resto del calendario se ignora.'**
+  String get pickTeamHelp;
+
+  /// No description provided for @pickTeamClub.
+  ///
+  /// In es, this message translates to:
+  /// **'Equipos de {club}'**
+  String pickTeamClub(Object club);
+
+  /// No description provided for @showAllTeams.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver todos los equipos'**
+  String get showAllTeams;
+
+  /// No description provided for @changeTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar equipo'**
+  String get changeTeam;
+
+  /// No description provided for @otherCalendar.
+  ///
+  /// In es, this message translates to:
+  /// **'Otro calendario'**
+  String get otherCalendar;
+
+  /// No description provided for @calendarOfTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Calendario de {team}'**
+  String calendarOfTeam(Object team);
+
+  /// No description provided for @noPendingMatches.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay partidos nuevos que importar.'**
+  String get noPendingMatches;
 }
 
 class _AppLocalizationsDelegate

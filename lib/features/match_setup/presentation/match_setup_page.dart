@@ -512,10 +512,24 @@ class _CallupSection extends StatelessWidget {
                 entries[i].called && dupNumbers.contains(entries[i].number),
             // Con la convocatoria llena solo se puede quitar gente.
             canCall: calledCount < SetupValidator.maxCalled,
-            onChanged: (e) => onChanged(i, e),
+            onChanged: (e) => onChanged(i, _withDefaultRole(entries[i], e)),
             onEditNumber: () => onEditNumber(i),
           ),
       ],
+    );
+  }
+
+  /// Al convocar a un jugador, su rol por defecto es titular mientras queden
+  /// plazas en el campo; una vez completos los titulares, suplente.
+  CallupEntry _withDefaultRole(CallupEntry before, CallupEntry after) {
+    if (before.called || !after.called) return after;
+    final starters = entries
+        .where((e) => e.called && e.role == PlayerRole.starter)
+        .length;
+    return after.copyWith(
+      role: starters < config.playersOnField
+          ? PlayerRole.starter
+          : PlayerRole.substitute,
     );
   }
 }

@@ -6,7 +6,10 @@ plugins {
 
 android {
     namespace = "com.banquillo.banquillo"
-    compileSdk = flutter.compileSdkVersion
+    // receive_sharing_intent (recibir «Compartir» de otras apps) exige 37. Subir
+    // el compileSdk no cambia el comportamiento ni los dispositivos soportados
+    // (eso lo fijan targetSdk y minSdk).
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

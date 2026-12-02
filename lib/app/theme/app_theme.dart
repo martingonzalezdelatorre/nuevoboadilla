@@ -77,8 +77,10 @@ class AppTheme {
   );
 
   static final dark = _base(
-    ColorScheme.fromSeed(seedColor: slate, brightness: Brightness.dark)
-        .copyWith(
+    ColorScheme.fromSeed(
+      seedColor: slate,
+      brightness: Brightness.dark,
+    ).copyWith(
       primary: const Color(0xFF9DB9DD),
       onPrimary: const Color(0xFF10233A),
       primaryContainer: const Color(0xFF2B4666),

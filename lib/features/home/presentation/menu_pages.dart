@@ -25,7 +25,8 @@ class AllMatchesPage extends ConsumerWidget {
         final matches = _allMatches(ref, teams);
         if (matches == null) return const _Loading();
         if (matches.isEmpty) return _Empty(message: l.noMatchesYet);
-        matches.sort((a, b) => b.date.compareTo(a.date));
+        // De la primera jornada a la última.
+        matches.sort((a, b) => a.date.compareTo(b.date));
         final names = {for (final t in teams) t.id: t.name};
         return ListView(
           padding: const EdgeInsets.only(bottom: 96),
@@ -49,6 +50,7 @@ class CurrentMatchPage extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     return _MenuScaffold(
       title: l.matchSingle,
+      showBack: false,
       builder: (teams) {
         final matches = _allMatches(ref, teams);
         if (matches == null) return const _Loading();
@@ -87,10 +89,11 @@ class StatsMenuPage extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     final single = ref.watch(teamsProvider).value;
     if (single != null && single.length == 1) {
-      return SeasonStatsPage(teamId: single.first.id!, backTo: '/');
+      return SeasonStatsPage(teamId: single.first.id!, showBack: false);
     }
     return _MenuScaffold(
       title: l.statsTitle,
+      showBack: false,
       newMatchButton: false,
       builder: (teams) => ListView(
         children: [
@@ -121,10 +124,14 @@ class _MenuScaffold extends ConsumerWidget {
   const _MenuScaffold({
     required this.title,
     required this.builder,
+    this.showBack = true,
     this.newMatchButton = true,
     this.calendarImport = false,
   });
   final String title;
+
+  /// Las pantallas del menú inferior no llevan botón atrás.
+  final bool showBack;
   final bool newMatchButton;
   final bool calendarImport;
   final Widget Function(List<Team> teams) builder;
@@ -136,7 +143,10 @@ class _MenuScaffold extends ConsumerWidget {
     final list = teams.value ?? const <Team>[];
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(onPressed: () => context.go('/')),
+        automaticallyImplyLeading: false,
+        leading: showBack
+            ? BackButton(onPressed: () => context.go('/'))
+            : null,
         title: Text(title),
         actions: [
           if (calendarImport && list.isNotEmpty)

@@ -46,18 +46,21 @@ class MatchesPage extends ConsumerWidget {
       body: matches.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
-        data: (list) => list.isEmpty
-            ? Center(child: Text(l.noMatches))
-            : Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 96),
-                    itemCount: list.length,
-                    itemBuilder: (_, i) => MatchTile(match: list[i]),
-                  ),
-                ),
+        data: (list) {
+          if (list.isEmpty) return Center(child: Text(l.noMatches));
+          // De arriba abajo: de la primera jornada a la última.
+          final sorted = [...list]..sort((a, b) => a.date.compareTo(b.date));
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView.builder(
+                padding: const EdgeInsets.only(bottom: 96),
+                itemCount: sorted.length,
+                itemBuilder: (_, i) => MatchTile(match: sorted[i]),
               ),
+            ),
+          );
+        },
       ),
     );
   }

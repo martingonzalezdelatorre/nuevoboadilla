@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../club/presentation/club_crest.dart';
+import '../../club/presentation/providers.dart';
 
 /// Pantalla de inicio: cabecera de campo de fútbol y menú principal.
 class HomePage extends StatelessWidget {
@@ -127,12 +130,13 @@ class _MenuButton extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
+    final crest = ref.watch(clubCrestProvider).value;
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: CustomPaint(
@@ -160,7 +164,11 @@ class _Header extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.sports_soccer, color: Colors.white, size: 56),
+              // El escudo del club, si lo hay, sustituye al balón.
+              if (crest != null)
+                ClubCrest(bytes: crest, size: 64)
+              else
+                const Icon(Icons.sports_soccer, color: Colors.white, size: 56),
             ],
           ),
         ),

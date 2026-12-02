@@ -6,15 +6,18 @@ void main() {
   final now = DateTime(2026, 11, 30, 12);
   MatchInfo match(int day, [MatchStatus status = MatchStatus.scheduled]) =>
       MatchInfo(
-          id: day,
-          teamId: 1,
-          opponent: 'Rival',
-          date: DateTime(2026, 11, day, 10),
-          status: status);
+        id: day,
+        teamId: 1,
+        opponent: 'Rival',
+        date: DateTime(2026, 11, day, 10),
+        status: status,
+      );
 
   test('prioriza el partido en juego', () {
-    final r = pickCurrentMatch(
-        [match(30), match(2, MatchStatus.inProgress)], now);
+    final r = pickCurrentMatch([
+      match(30),
+      match(2, MatchStatus.inProgress),
+    ], now);
     expect(r!.id, 2);
   });
 

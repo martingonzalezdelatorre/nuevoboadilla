@@ -63,6 +63,8 @@ class MatchInfo {
     this.competition,
     this.status = MatchStatus.scheduled,
     this.config = const MatchConfig(),
+    this.importedOurScore,
+    this.importedRivalScore,
   });
 
   final int? id;
@@ -73,6 +75,12 @@ class MatchInfo {
   final String? competition;
   final MatchStatus status;
   final MatchConfig config;
+
+  /// Resultado de un partido jugado importado del calendario (nuestros goles
+  /// y los del rival). Los partidos jugados con la app lo sacan de sus
+  /// eventos y lo dejan en `null`.
+  final int? importedOurScore;
+  final int? importedRivalScore;
 
   MatchInfo copyWith({
     String? opponent,
@@ -90,6 +98,8 @@ class MatchInfo {
     competition: clearCompetition ? null : (competition ?? this.competition),
     status: status,
     config: config ?? this.config,
+    importedOurScore: importedOurScore,
+    importedRivalScore: importedRivalScore,
   );
 }
 

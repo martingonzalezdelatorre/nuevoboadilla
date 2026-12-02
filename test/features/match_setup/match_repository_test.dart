@@ -19,7 +19,8 @@ void main() {
     teamId = await teams.saveTeam(const d.Team(name: 'Infantil'));
     for (var i = 1; i <= 3; i++) {
       await teams.savePlayer(
-          d.Player(teamId: teamId, firstName: 'J$i', defaultNumber: i));
+        d.Player(teamId: teamId, firstName: 'J$i', defaultNumber: i),
+      );
     }
   });
   tearDown(() => db.close());
@@ -35,10 +36,12 @@ void main() {
       setup.entries[2],
     ];
     final id = await repo.saveSetup(
-        setup.match.copyWith(
-            opponent: 'Rival FC',
-            config: const MatchConfig(playersOnField: 7, periodMinutes: 25)),
-        entries);
+      setup.match.copyWith(
+        opponent: 'Rival FC',
+        config: const MatchConfig(playersOnField: 7, periodMinutes: 25),
+      ),
+      entries,
+    );
 
     setup = await repo.loadSetup(teamId, id);
     expect(setup.match.opponent, 'Rival FC');
@@ -52,11 +55,15 @@ void main() {
 
   test('desconvocar a un jugador lo elimina de la convocatoria', () async {
     var setup = await repo.loadSetup(teamId, null);
-    final id = await repo.saveSetup(setup.match.copyWith(opponent: 'X'),
-        [setup.entries[0].copyWith(called: true), setup.entries[1]]);
+    final id = await repo.saveSetup(setup.match.copyWith(opponent: 'X'), [
+      setup.entries[0].copyWith(called: true),
+      setup.entries[1],
+    ]);
     setup = await repo.loadSetup(teamId, id);
-    await repo.saveSetup(setup.match,
-        [setup.entries[0].copyWith(called: false), ...setup.entries.skip(1)]);
+    await repo.saveSetup(setup.match, [
+      setup.entries[0].copyWith(called: false),
+      ...setup.entries.skip(1),
+    ]);
     setup = await repo.loadSetup(teamId, id);
     expect(setup.entries.where((e) => e.called), isEmpty);
   });
@@ -64,8 +71,9 @@ void main() {
   test('un partido en juego no admite editar la preparación', () async {
     final setup = await repo.loadSetup(teamId, null);
     final id = await repo.saveSetup(setup.match.copyWith(opponent: 'X'), []);
-    await (db.update(db.matches)..where((m) => m.id.equals(id)))
-        .write(const MatchesCompanion(status: Value('inProgress')));
+    await (db.update(db.matches)..where((m) => m.id.equals(id))).write(
+      const MatchesCompanion(status: Value('inProgress')),
+    );
     final s2 = await repo.loadSetup(teamId, id);
     expect(() => repo.saveSetup(s2.match, s2.entries), throwsStateError);
   });

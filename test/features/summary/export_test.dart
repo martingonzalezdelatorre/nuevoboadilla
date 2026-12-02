@@ -23,17 +23,20 @@ void main() {
     scorers: const [
       ScorerLine(number: 9, name: 'Leo Gil', minutes: ["12'", "43'"]),
     ],
-    cards: const [
-      CardLine(number: 4, name: 'Ana', minute: "28'", red: false),
-    ],
+    cards: const [CardLine(number: 4, name: 'Ana', minute: "28'", red: false)],
     timeline: const [
       TimelineLine(
-          minute: "12'", type: EventType.goal, player: '9 Leo Gil', other: '2 Ana'),
+        minute: "12'",
+        type: EventType.goal,
+        player: '9 Leo Gil',
+        other: '2 Ana',
+      ),
       TimelineLine(
-          minute: "22'",
-          type: EventType.substitution,
-          player: '3 Pedro',
-          other: '8 Luis'),
+        minute: "22'",
+        type: EventType.substitution,
+        player: '3 Pedro',
+        other: '8 Luis',
+      ),
     ],
     rows: const [
       PlayerMinutes(
@@ -65,8 +68,10 @@ void main() {
   );
 
   test('texto de tramos: Entra 0\' – Sale 22\' | Entra 40\' – Sale 58\'', () {
-    expect(stintsText(l, summary.rows.first),
-        "Entra 0' – Sale 22' | Entra 40' – Sale 58'");
+    expect(
+      stintsText(l, summary.rows.first),
+      "Entra 0' – Sale 22' | Entra 40' – Sale 58'",
+    );
   });
 
   test('nombre de archivo seguro', () {
@@ -79,11 +84,17 @@ void main() {
   test('CSV: BOM, separador ; y escape de comillas', () {
     final csv = ExportService.buildCsv(summary, l);
     expect(csv.startsWith('﻿'), isTrue); // Excel lo necesita para las tildes
-    final lines = csv.split(RegExp(r'\r?\n')).where((x) => x.isNotEmpty).toList();
+    final lines = csv
+        .split(RegExp(r'\r?\n'))
+        .where((x) => x.isNotEmpty)
+        .toList();
     expect(lines.length, 3);
     expect(lines.first, contains('Dorsal;Jugador;Rol;Tramos;Minutos'));
     expect(lines[1], contains("3;Pedro Ruiz;TITULAR;"));
-    expect(lines[1], contains("Entra 0' – Sale 22' | Entra 40' – Sale 58';40;"));
+    expect(
+      lines[1],
+      contains("Entra 0' – Sale 22' | Entra 40' – Sale 58';40;"),
+    );
     // Campo con ; y comillas: entre comillas y con las comillas dobladas.
     expect(lines[2], contains('"Suplente; con ""comillas"""'));
     expect(lines[2], endsWith('Sí'));

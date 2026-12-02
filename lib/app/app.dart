@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/import_shared/shared_import_listener.dart';
 import '../l10n/app_localizations.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
@@ -16,6 +17,7 @@ class BanquilloApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
       routerConfig: appRouter,
+      builder: (_, child) => SharedImportListener(child: child!),
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ref.watch(themeModeProvider), // oscuro por defecto (banda)

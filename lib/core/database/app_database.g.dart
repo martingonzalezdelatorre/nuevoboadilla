@@ -966,6 +966,27 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _importedOurScoreMeta = const VerificationMeta(
+    'importedOurScore',
+  );
+  @override
+  late final GeneratedColumn<int> importedOurScore = GeneratedColumn<int>(
+    'imported_our_score',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _importedRivalScoreMeta =
+      const VerificationMeta('importedRivalScore');
+  @override
+  late final GeneratedColumn<int> importedRivalScore = GeneratedColumn<int>(
+    'imported_rival_score',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -981,6 +1002,8 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
     periodMinutes,
     unlimitedSubs,
     finishedAt,
+    importedOurScore,
+    importedRivalScore,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1090,6 +1113,24 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
         finishedAt.isAcceptableOrUnknown(data['finished_at']!, _finishedAtMeta),
       );
     }
+    if (data.containsKey('imported_our_score')) {
+      context.handle(
+        _importedOurScoreMeta,
+        importedOurScore.isAcceptableOrUnknown(
+          data['imported_our_score']!,
+          _importedOurScoreMeta,
+        ),
+      );
+    }
+    if (data.containsKey('imported_rival_score')) {
+      context.handle(
+        _importedRivalScoreMeta,
+        importedRivalScore.isAcceptableOrUnknown(
+          data['imported_rival_score']!,
+          _importedRivalScoreMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1151,6 +1192,14 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}finished_at'],
       ),
+      importedOurScore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}imported_our_score'],
+      ),
+      importedRivalScore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}imported_rival_score'],
+      ),
     );
   }
 
@@ -1174,6 +1223,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
   final int periodMinutes;
   final bool unlimitedSubs;
   final DateTime? finishedAt;
+  final int? importedOurScore;
+  final int? importedRivalScore;
   const MatchRow({
     required this.id,
     required this.teamId,
@@ -1188,6 +1239,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
     required this.periodMinutes,
     required this.unlimitedSubs,
     this.finishedAt,
+    this.importedOurScore,
+    this.importedRivalScore,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1208,6 +1261,12 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
     map['unlimited_subs'] = Variable<bool>(unlimitedSubs);
     if (!nullToAbsent || finishedAt != null) {
       map['finished_at'] = Variable<DateTime>(finishedAt);
+    }
+    if (!nullToAbsent || importedOurScore != null) {
+      map['imported_our_score'] = Variable<int>(importedOurScore);
+    }
+    if (!nullToAbsent || importedRivalScore != null) {
+      map['imported_rival_score'] = Variable<int>(importedRivalScore);
     }
     return map;
   }
@@ -1231,6 +1290,12 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
       finishedAt: finishedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(finishedAt),
+      importedOurScore: importedOurScore == null && nullToAbsent
+          ? const Value.absent()
+          : Value(importedOurScore),
+      importedRivalScore: importedRivalScore == null && nullToAbsent
+          ? const Value.absent()
+          : Value(importedRivalScore),
     );
   }
 
@@ -1253,6 +1318,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
       periodMinutes: serializer.fromJson<int>(json['periodMinutes']),
       unlimitedSubs: serializer.fromJson<bool>(json['unlimitedSubs']),
       finishedAt: serializer.fromJson<DateTime?>(json['finishedAt']),
+      importedOurScore: serializer.fromJson<int?>(json['importedOurScore']),
+      importedRivalScore: serializer.fromJson<int?>(json['importedRivalScore']),
     );
   }
   @override
@@ -1272,6 +1339,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
       'periodMinutes': serializer.toJson<int>(periodMinutes),
       'unlimitedSubs': serializer.toJson<bool>(unlimitedSubs),
       'finishedAt': serializer.toJson<DateTime?>(finishedAt),
+      'importedOurScore': serializer.toJson<int?>(importedOurScore),
+      'importedRivalScore': serializer.toJson<int?>(importedRivalScore),
     };
   }
 
@@ -1289,6 +1358,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
     int? periodMinutes,
     bool? unlimitedSubs,
     Value<DateTime?> finishedAt = const Value.absent(),
+    Value<int?> importedOurScore = const Value.absent(),
+    Value<int?> importedRivalScore = const Value.absent(),
   }) => MatchRow(
     id: id ?? this.id,
     teamId: teamId ?? this.teamId,
@@ -1303,6 +1374,12 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
     periodMinutes: periodMinutes ?? this.periodMinutes,
     unlimitedSubs: unlimitedSubs ?? this.unlimitedSubs,
     finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
+    importedOurScore: importedOurScore.present
+        ? importedOurScore.value
+        : this.importedOurScore,
+    importedRivalScore: importedRivalScore.present
+        ? importedRivalScore.value
+        : this.importedRivalScore,
   );
   MatchRow copyWithCompanion(MatchesCompanion data) {
     return MatchRow(
@@ -1333,6 +1410,12 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
       finishedAt: data.finishedAt.present
           ? data.finishedAt.value
           : this.finishedAt,
+      importedOurScore: data.importedOurScore.present
+          ? data.importedOurScore.value
+          : this.importedOurScore,
+      importedRivalScore: data.importedRivalScore.present
+          ? data.importedRivalScore.value
+          : this.importedRivalScore,
     );
   }
 
@@ -1351,7 +1434,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
           ..write('numPeriods: $numPeriods, ')
           ..write('periodMinutes: $periodMinutes, ')
           ..write('unlimitedSubs: $unlimitedSubs, ')
-          ..write('finishedAt: $finishedAt')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('importedOurScore: $importedOurScore, ')
+          ..write('importedRivalScore: $importedRivalScore')
           ..write(')'))
         .toString();
   }
@@ -1371,6 +1456,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
     periodMinutes,
     unlimitedSubs,
     finishedAt,
+    importedOurScore,
+    importedRivalScore,
   );
   @override
   bool operator ==(Object other) =>
@@ -1388,7 +1475,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
           other.numPeriods == this.numPeriods &&
           other.periodMinutes == this.periodMinutes &&
           other.unlimitedSubs == this.unlimitedSubs &&
-          other.finishedAt == this.finishedAt);
+          other.finishedAt == this.finishedAt &&
+          other.importedOurScore == this.importedOurScore &&
+          other.importedRivalScore == this.importedRivalScore);
 }
 
 class MatchesCompanion extends UpdateCompanion<MatchRow> {
@@ -1405,6 +1494,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
   final Value<int> periodMinutes;
   final Value<bool> unlimitedSubs;
   final Value<DateTime?> finishedAt;
+  final Value<int?> importedOurScore;
+  final Value<int?> importedRivalScore;
   const MatchesCompanion({
     this.id = const Value.absent(),
     this.teamId = const Value.absent(),
@@ -1419,6 +1510,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     this.periodMinutes = const Value.absent(),
     this.unlimitedSubs = const Value.absent(),
     this.finishedAt = const Value.absent(),
+    this.importedOurScore = const Value.absent(),
+    this.importedRivalScore = const Value.absent(),
   });
   MatchesCompanion.insert({
     this.id = const Value.absent(),
@@ -1434,6 +1527,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     this.periodMinutes = const Value.absent(),
     this.unlimitedSubs = const Value.absent(),
     this.finishedAt = const Value.absent(),
+    this.importedOurScore = const Value.absent(),
+    this.importedRivalScore = const Value.absent(),
   }) : teamId = Value(teamId),
        opponent = Value(opponent),
        date = Value(date);
@@ -1451,6 +1546,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     Expression<int>? periodMinutes,
     Expression<bool>? unlimitedSubs,
     Expression<DateTime>? finishedAt,
+    Expression<int>? importedOurScore,
+    Expression<int>? importedRivalScore,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1466,6 +1563,9 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
       if (periodMinutes != null) 'period_minutes': periodMinutes,
       if (unlimitedSubs != null) 'unlimited_subs': unlimitedSubs,
       if (finishedAt != null) 'finished_at': finishedAt,
+      if (importedOurScore != null) 'imported_our_score': importedOurScore,
+      if (importedRivalScore != null)
+        'imported_rival_score': importedRivalScore,
     });
   }
 
@@ -1483,6 +1583,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     Value<int>? periodMinutes,
     Value<bool>? unlimitedSubs,
     Value<DateTime?>? finishedAt,
+    Value<int?>? importedOurScore,
+    Value<int?>? importedRivalScore,
   }) {
     return MatchesCompanion(
       id: id ?? this.id,
@@ -1498,6 +1600,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
       periodMinutes: periodMinutes ?? this.periodMinutes,
       unlimitedSubs: unlimitedSubs ?? this.unlimitedSubs,
       finishedAt: finishedAt ?? this.finishedAt,
+      importedOurScore: importedOurScore ?? this.importedOurScore,
+      importedRivalScore: importedRivalScore ?? this.importedRivalScore,
     );
   }
 
@@ -1543,6 +1647,12 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     if (finishedAt.present) {
       map['finished_at'] = Variable<DateTime>(finishedAt.value);
     }
+    if (importedOurScore.present) {
+      map['imported_our_score'] = Variable<int>(importedOurScore.value);
+    }
+    if (importedRivalScore.present) {
+      map['imported_rival_score'] = Variable<int>(importedRivalScore.value);
+    }
     return map;
   }
 
@@ -1561,7 +1671,9 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
           ..write('numPeriods: $numPeriods, ')
           ..write('periodMinutes: $periodMinutes, ')
           ..write('unlimitedSubs: $unlimitedSubs, ')
-          ..write('finishedAt: $finishedAt')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('importedOurScore: $importedOurScore, ')
+          ..write('importedRivalScore: $importedRivalScore')
           ..write(')'))
         .toString();
   }
@@ -3687,6 +3799,214 @@ class MatchEventsCompanion extends UpdateCompanion<EventRow> {
   }
 }
 
+class $AppSettingsTable extends AppSettings
+    with TableInfo<$AppSettingsTable, SettingRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AppSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'app_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SettingRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  SettingRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SettingRow(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $AppSettingsTable createAlias(String alias) {
+    return $AppSettingsTable(attachedDatabase, alias);
+  }
+}
+
+class SettingRow extends DataClass implements Insertable<SettingRow> {
+  final String key;
+  final String value;
+  const SettingRow({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  AppSettingsCompanion toCompanion(bool nullToAbsent) {
+    return AppSettingsCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory SettingRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SettingRow(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  SettingRow copyWith({String? key, String? value}) =>
+      SettingRow(key: key ?? this.key, value: value ?? this.value);
+  SettingRow copyWithCompanion(AppSettingsCompanion data) {
+    return SettingRow(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettingRow(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SettingRow &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class AppSettingsCompanion extends UpdateCompanion<SettingRow> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const AppSettingsCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AppSettingsCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<SettingRow> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AppSettingsCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return AppSettingsCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppSettingsCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3698,6 +4018,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PeriodPausesTable periodPauses = $PeriodPausesTable(this);
   late final $PlayerStintsTable playerStints = $PlayerStintsTable(this);
   late final $MatchEventsTable matchEvents = $MatchEventsTable(this);
+  late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3711,6 +4032,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     periodPauses,
     playerStints,
     matchEvents,
+    appSettings,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4609,6 +4931,8 @@ typedef $$MatchesTableCreateCompanionBuilder =
       Value<int> periodMinutes,
       Value<bool> unlimitedSubs,
       Value<DateTime?> finishedAt,
+      Value<int?> importedOurScore,
+      Value<int?> importedRivalScore,
     });
 typedef $$MatchesTableUpdateCompanionBuilder =
     MatchesCompanion Function({
@@ -4625,6 +4949,8 @@ typedef $$MatchesTableUpdateCompanionBuilder =
       Value<int> periodMinutes,
       Value<bool> unlimitedSubs,
       Value<DateTime?> finishedAt,
+      Value<int?> importedOurScore,
+      Value<int?> importedRivalScore,
     });
 
 final class $$MatchesTableReferences
@@ -4769,6 +5095,16 @@ class $$MatchesTableFilterComposer
 
   ColumnFilters<DateTime> get finishedAt => $composableBuilder(
     column: $table.finishedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get importedOurScore => $composableBuilder(
+    column: $table.importedOurScore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get importedRivalScore => $composableBuilder(
+    column: $table.importedRivalScore,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4940,6 +5276,16 @@ class $$MatchesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get importedOurScore => $composableBuilder(
+    column: $table.importedOurScore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get importedRivalScore => $composableBuilder(
+    column: $table.importedRivalScore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$TeamsTableOrderingComposer get teamId {
     final $$TeamsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -5020,6 +5366,16 @@ class $$MatchesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get finishedAt => $composableBuilder(
     column: $table.finishedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get importedOurScore => $composableBuilder(
+    column: $table.importedOurScore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get importedRivalScore => $composableBuilder(
+    column: $table.importedRivalScore,
     builder: (column) => column,
   );
 
@@ -5168,6 +5524,8 @@ class $$MatchesTableTableManager
                 Value<int> periodMinutes = const Value.absent(),
                 Value<bool> unlimitedSubs = const Value.absent(),
                 Value<DateTime?> finishedAt = const Value.absent(),
+                Value<int?> importedOurScore = const Value.absent(),
+                Value<int?> importedRivalScore = const Value.absent(),
               }) => MatchesCompanion(
                 id: id,
                 teamId: teamId,
@@ -5182,6 +5540,8 @@ class $$MatchesTableTableManager
                 periodMinutes: periodMinutes,
                 unlimitedSubs: unlimitedSubs,
                 finishedAt: finishedAt,
+                importedOurScore: importedOurScore,
+                importedRivalScore: importedRivalScore,
               ),
           createCompanionCallback:
               ({
@@ -5198,6 +5558,8 @@ class $$MatchesTableTableManager
                 Value<int> periodMinutes = const Value.absent(),
                 Value<bool> unlimitedSubs = const Value.absent(),
                 Value<DateTime?> finishedAt = const Value.absent(),
+                Value<int?> importedOurScore = const Value.absent(),
+                Value<int?> importedRivalScore = const Value.absent(),
               }) => MatchesCompanion.insert(
                 id: id,
                 teamId: teamId,
@@ -5212,6 +5574,8 @@ class $$MatchesTableTableManager
                 periodMinutes: periodMinutes,
                 unlimitedSubs: unlimitedSubs,
                 finishedAt: finishedAt,
+                importedOurScore: importedOurScore,
+                importedRivalScore: importedRivalScore,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -7321,6 +7685,154 @@ typedef $$MatchEventsTableProcessedTableManager =
       EventRow,
       PrefetchHooks Function({bool matchId})
     >;
+typedef $$AppSettingsTableCreateCompanionBuilder =
+    AppSettingsCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$AppSettingsTableUpdateCompanionBuilder =
+    AppSettingsCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$AppSettingsTableFilterComposer
+    extends Composer<_$AppDatabase, $AppSettingsTable> {
+  $$AppSettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AppSettingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AppSettingsTable> {
+  $$AppSettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AppSettingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AppSettingsTable> {
+  $$AppSettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$AppSettingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AppSettingsTable,
+          SettingRow,
+          $$AppSettingsTableFilterComposer,
+          $$AppSettingsTableOrderingComposer,
+          $$AppSettingsTableAnnotationComposer,
+          $$AppSettingsTableCreateCompanionBuilder,
+          $$AppSettingsTableUpdateCompanionBuilder,
+          (
+            SettingRow,
+            BaseReferences<_$AppDatabase, $AppSettingsTable, SettingRow>,
+          ),
+          SettingRow,
+          PrefetchHooks Function()
+        > {
+  $$AppSettingsTableTableManager(_$AppDatabase db, $AppSettingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AppSettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AppSettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AppSettingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AppSettingsCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => AppSettingsCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AppSettingsTable, SettingRow>(table),
+                  BaseReferences<_$AppDatabase, $AppSettingsTable, SettingRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AppSettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AppSettingsTable,
+      SettingRow,
+      $$AppSettingsTableFilterComposer,
+      $$AppSettingsTableOrderingComposer,
+      $$AppSettingsTableAnnotationComposer,
+      $$AppSettingsTableCreateCompanionBuilder,
+      $$AppSettingsTableUpdateCompanionBuilder,
+      (
+        SettingRow,
+        BaseReferences<_$AppDatabase, $AppSettingsTable, SettingRow>,
+      ),
+      SettingRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7341,4 +7853,6 @@ class $AppDatabaseManager {
       $$PlayerStintsTableTableManager(_db, _db.playerStints);
   $$MatchEventsTableTableManager get matchEvents =>
       $$MatchEventsTableTableManager(_db, _db.matchEvents);
+  $$AppSettingsTableTableManager get appSettings =>
+      $$AppSettingsTableTableManager(_db, _db.appSettings);
 }

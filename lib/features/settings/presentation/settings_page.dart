@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/theme_mode_provider.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../club/presentation/club_crest.dart';
+import '../../club/presentation/providers.dart';
 
 /// Ajustes de la app.
 class SettingsPage extends ConsumerWidget {
@@ -15,7 +17,7 @@ class SettingsPage extends ConsumerWidget {
     final mode = ref.watch(themeModeProvider);
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(onPressed: () => context.go('/')),
+        automaticallyImplyLeading: false,
         title: Text(l.settings),
       ),
       body: Center(
@@ -24,6 +26,8 @@ class SettingsPage extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(12),
             children: [
+              const _ClubCard(),
+              const SizedBox(height: 4),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -65,6 +69,27 @@ class SettingsPage extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Club: muestra su escudo y nombre y abre la vista para editarlos.
+class _ClubCard extends ConsumerWidget {
+  const _ClubCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final name = ref.watch(clubNameProvider).value ?? '';
+    final crest = ref.watch(clubCrestProvider).value;
+    return Card(
+      child: ListTile(
+        leading: ClubCrest(bytes: crest, size: 40),
+        title: Text(l.club),
+        subtitle: Text(name),
+        trailing: const Icon(Icons.edit),
+        onTap: () => context.go('/settings/club'),
       ),
     );
   }

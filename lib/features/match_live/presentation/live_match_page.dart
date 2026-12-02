@@ -197,18 +197,34 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
           length: 3,
           child: Scaffold(
             appBar: appBar,
-            body: Column(
-              children: [
-                header,
-                TabBar(
-                  tabs: [
-                    Tab(text: '${l.zoneField} (${live.onField.length})'),
-                    Tab(text: '${l.zoneBench} (${live.bench.length})'),
-                    Tab(text: l.history),
+            // Con el menú inferior fijo, en móviles pequeños la cabecera podía
+            // dejar sin sitio a los jugadores: se limita para reservar un
+            // mínimo a la zona y, si no cabe, la cabecera hace scroll.
+            body: LayoutBuilder(
+              builder: (context, box) {
+                const tabBarHeight = 48.0;
+                const minZone = 200.0;
+                final maxHeader = (box.maxHeight - tabBarHeight - minZone)
+                    .clamp(0.0, double.infinity);
+                return Column(
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: maxHeader),
+                      child: SingleChildScrollView(child: header),
+                    ),
+                    TabBar(
+                      tabs: [
+                        Tab(text: '${l.zoneField} (${live.onField.length})'),
+                        Tab(text: '${l.zoneBench} (${live.bench.length})'),
+                        Tab(text: l.history),
+                      ],
+                    ),
+                    Expanded(
+                      child: TabBarView(children: [field, bench, history]),
+                    ),
                   ],
-                ),
-                Expanded(child: TabBarView(children: [field, bench, history])),
-              ],
+                );
+              },
             ),
           ),
         );

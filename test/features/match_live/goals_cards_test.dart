@@ -34,20 +34,24 @@ void main() {
     final teamId = await teams.saveTeam(const d.Team(name: 'Infantil'));
     for (var i = 1; i <= 10; i++) {
       await teams.savePlayer(
-          d.Player(teamId: teamId, firstName: 'J$i', defaultNumber: i));
+        d.Player(teamId: teamId, firstName: 'J$i', defaultNumber: i),
+      );
     }
     final setup = await matches.loadSetup(teamId, null);
     final entries = [
       for (var i = 0; i < setup.entries.length; i++)
         setup.entries[i].copyWith(
-            called: true,
-            role: i < 7 ? PlayerRole.starter : PlayerRole.substitute),
+          called: true,
+          role: i < 7 ? PlayerRole.starter : PlayerRole.substitute,
+        ),
     ];
     matchId = await matches.saveSetup(
-        setup.match.copyWith(
-            opponent: 'Rival',
-            config: const MatchConfig(playersOnField: 7, periodMinutes: 35)),
-        entries);
+      setup.match.copyWith(
+        opponent: 'Rival',
+        config: const MatchConfig(playersOnField: 7, periodMinutes: 35),
+      ),
+      entries,
+    );
     await live.startMatch(matchId, t0);
   });
   tearDown(() => db.close());
@@ -71,17 +75,25 @@ void main() {
     });
 
     test('el goleador debe estar en el campo', () async {
-      expect(() => live.addGoal(matchId, 0 + 99999, null, at(3)),
-          liveError(LiveError.playerNotOnField));
-      expect(() async => live.addGoal(matchId, await id(9), null, at(3)),
-          liveError(LiveError.playerNotOnField)); // suplente
+      expect(
+        () => live.addGoal(matchId, 0 + 99999, null, at(3)),
+        liveError(LiveError.playerNotOnField),
+      );
+      expect(
+        () async => live.addGoal(matchId, await id(9), null, at(3)),
+        liveError(LiveError.playerNotOnField),
+      ); // suplente
     });
 
     test('el asistente debe estar en el campo y no ser el goleador', () async {
-      expect(() async => live.addGoal(matchId, await id(7), await id(7), at(3)),
-          liveError(LiveError.playerNotOnField));
-      expect(() async => live.addGoal(matchId, await id(7), await id(9), at(3)),
-          liveError(LiveError.playerNotOnField));
+      expect(
+        () async => live.addGoal(matchId, await id(7), await id(7), at(3)),
+        liveError(LiveError.playerNotOnField),
+      );
+      expect(
+        () async => live.addGoal(matchId, await id(7), await id(9), at(3)),
+        liveError(LiveError.playerNotOnField),
+      );
     });
 
     test('gol del rival y gol en propia puerta suman al rival', () async {
@@ -90,21 +102,27 @@ void main() {
       final s = await state();
       expect(s.ourScore, 0);
       expect(s.rivalScore, 2);
-      expect(s.events.map((e) => e.type),
-          [EventType.opponentGoal, EventType.ownGoal]);
+      expect(s.events.map((e) => e.type), [
+        EventType.opponentGoal,
+        EventType.ownGoal,
+      ]);
     });
 
     test('tras un cambio, marca el que ha entrado y no el que salió', () async {
       await live.substitute(matchId, await id(3), await id(8), at(10));
       await live.addGoal(matchId, await id(8), null, at(15));
-      expect(() async => live.addGoal(matchId, await id(3), null, at(16)),
-          liveError(LiveError.playerNotOnField));
+      expect(
+        () async => live.addGoal(matchId, await id(3), null, at(16)),
+        liveError(LiveError.playerNotOnField),
+      );
     });
 
     test('no se anotan goles antes de empezar ni tras terminar', () async {
       await live.finishMatch(matchId, at(30));
-      expect(() => live.addOpponentGoal(matchId, at(31)),
-          liveError(LiveError.notInProgress));
+      expect(
+        () => live.addOpponentGoal(matchId, at(31)),
+        liveError(LiveError.notInProgress),
+      );
     });
 
     test('editar el minuto de un gol: dentro y fuera de rango', () async {
@@ -112,13 +130,17 @@ void main() {
       await live.addGoal(matchId, await id(8), null, at(15));
       final ev = (await state()).events.last;
       // 8 entró a los 10': antes de entrar no puede marcar.
-      expect(() => live.editEventSecond(matchId, ev.id, 9 * 60, at(20)),
-          liveError(LiveError.invalidMinute));
+      expect(
+        () => live.editEventSecond(matchId, ev.id, 9 * 60, at(20)),
+        liveError(LiveError.invalidMinute),
+      );
       await live.editEventSecond(matchId, ev.id, 12 * 60, at(20));
       expect((await state()).events.last.second, 12 * 60);
       // No puede ser futuro.
-      expect(() => live.editEventSecond(matchId, ev.id, 40 * 60, at(20)),
-          liveError(LiveError.invalidMinute));
+      expect(
+        () => live.editEventSecond(matchId, ev.id, 40 * 60, at(20)),
+        liveError(LiveError.invalidMinute),
+      );
     });
 
     test('borrar un gol baja el marcador', () async {
@@ -137,7 +159,12 @@ void main() {
 
   group('tarjetas', () {
     test('amarilla: queda registrada y el jugador sigue en el campo', () async {
-      final out = await live.addCard(matchId, await id(4), CardType.yellow, at(20));
+      final out = await live.addCard(
+        matchId,
+        await id(4),
+        CardType.yellow,
+        at(20),
+      );
       expect(out, CardOutcome.yellow);
       final s = await state();
       expect(s.players.firstWhere((x) => x.number == 4).yellowCount, 1);
@@ -147,14 +174,22 @@ void main() {
 
     test('segunda amarilla = roja automática y expulsión', () async {
       await live.addCard(matchId, await id(4), CardType.yellow, at(20));
-      final out = await live.addCard(matchId, await id(4), CardType.yellow, at(30));
+      final out = await live.addCard(
+        matchId,
+        await id(4),
+        CardType.yellow,
+        at(30),
+      );
       expect(out, CardOutcome.secondYellowRed);
       final s = await state();
       final p4 = s.players.firstWhere((x) => x.number == 4);
       expect(p4.sentOff, isTrue);
       expect(p4.yellowCount, 2);
-      expect(s.events.map((e) => e.type),
-          [EventType.yellow, EventType.yellow, EventType.red]);
+      expect(s.events.map((e) => e.type), [
+        EventType.yellow,
+        EventType.yellow,
+        EventType.red,
+      ]);
       // Cierra su tramo en el minuto de la roja y el equipo queda con uno menos.
       expect(p4.stints.single.exit, 30 * 60);
       expect(s.onField.length, 6);
@@ -162,7 +197,12 @@ void main() {
     });
 
     test('roja directa saca al jugador y cierra el tramo', () async {
-      final out = await live.addCard(matchId, await id(2), CardType.red, at(15));
+      final out = await live.addCard(
+        matchId,
+        await id(2),
+        CardType.red,
+        at(15),
+      );
       expect(out, CardOutcome.red);
       final s = await state();
       expect(s.onField.length, 6);
@@ -170,32 +210,44 @@ void main() {
       expect(MinutesCalculator.minutes((await p(2)).playedSeconds(99999)), 15);
     });
 
-    test('un expulsado no puede volver a entrar (aunque se permita reentrada)',
-        () async {
-      await live.addCard(matchId, await id(2), CardType.red, at(15));
-      expect(() async => live.substitute(matchId, await id(3), await id(2), at(20)),
-          liveError(LiveError.playerNotAvailable));
-    });
+    test(
+      'un expulsado no puede volver a entrar (aunque se permita reentrada)',
+      () async {
+        await live.addCard(matchId, await id(2), CardType.red, at(15));
+        expect(
+          () async =>
+              live.substitute(matchId, await id(3), await id(2), at(20)),
+          liveError(LiveError.playerNotAvailable),
+        );
+      },
+    );
 
     test('un expulsado no recibe más tarjetas', () async {
       await live.addCard(matchId, await id(2), CardType.red, at(15));
-      expect(() async => live.addCard(matchId, await id(2), CardType.yellow, at(16)),
-          liveError(LiveError.playerNotAvailable));
+      expect(
+        () async => live.addCard(matchId, await id(2), CardType.yellow, at(16)),
+        liveError(LiveError.playerNotAvailable),
+      );
     });
 
-    test('tras la roja se puede cambiar a otro jugador, quedando con 6', () async {
-      await live.addCard(matchId, await id(2), CardType.red, at(15));
-      await live.substitute(matchId, await id(3), await id(8), at(20));
-      expect((await state()).onField.length, 6);
-    });
+    test(
+      'tras la roja se puede cambiar a otro jugador, quedando con 6',
+      () async {
+        await live.addCard(matchId, await id(2), CardType.red, at(15));
+        await live.substitute(matchId, await id(3), await id(8), at(20));
+        expect((await state()).onField.length, 6);
+      },
+    );
 
     test('roja a un suplente: expulsado sin tramo que cerrar', () async {
       await live.addCard(matchId, await id(9), CardType.red, at(15));
       final s = await state();
       expect(s.players.firstWhere((x) => x.number == 9).sentOff, isTrue);
       expect(s.onField.length, 7);
-      expect(() async => live.substitute(matchId, await id(3), await id(9), at(20)),
-          liveError(LiveError.playerNotAvailable));
+      expect(
+        () async => live.substitute(matchId, await id(3), await id(9), at(20)),
+        liveError(LiveError.playerNotAvailable),
+      );
     });
 
     test('un expulsado no vuelve en la 2.ª parte', () async {
@@ -220,27 +272,36 @@ void main() {
       expect(s.onField.length, 6);
     });
 
-    test('quitar una amarilla; no se puede quitar roja ni 2.ª amarilla', () async {
-      await live.addCard(matchId, await id(4), CardType.yellow, at(20));
-      final yellow = (await state()).events.single;
-      await live.deleteEvent(matchId, yellow.id, at(21));
-      expect((await p(4)).yellowCount, 0);
-      expect((await state()).events, isEmpty);
+    test(
+      'quitar una amarilla; no se puede quitar roja ni 2.ª amarilla',
+      () async {
+        await live.addCard(matchId, await id(4), CardType.yellow, at(20));
+        final yellow = (await state()).events.single;
+        await live.deleteEvent(matchId, yellow.id, at(21));
+        expect((await p(4)).yellowCount, 0);
+        expect((await state()).events, isEmpty);
 
-      await live.addCard(matchId, await id(5), CardType.red, at(22));
-      final red = (await state()).events.single;
-      expect(() => live.deleteEvent(matchId, red.id, at(23)),
-          liveError(LiveError.undoNotPossible));
-    });
+        await live.addCard(matchId, await id(5), CardType.red, at(22));
+        final red = (await state()).events.single;
+        expect(
+          () => live.deleteEvent(matchId, red.id, at(23)),
+          liveError(LiveError.undoNotPossible),
+        );
+      },
+    );
 
-    test('un gol de un jugador expulsado no se puede mover a después de la roja',
-        () async {
-      await live.addGoal(matchId, await id(2), null, at(10));
-      await live.addCard(matchId, await id(2), CardType.red, at(15));
-      final goal = (await state()).events.first;
-      expect(() => live.editEventSecond(matchId, goal.id, 20 * 60, at(30)),
-          liveError(LiveError.invalidMinute));
-      await live.editEventSecond(matchId, goal.id, 14 * 60, at(30));
-    });
+    test(
+      'un gol de un jugador expulsado no se puede mover a después de la roja',
+      () async {
+        await live.addGoal(matchId, await id(2), null, at(10));
+        await live.addCard(matchId, await id(2), CardType.red, at(15));
+        final goal = (await state()).events.first;
+        expect(
+          () => live.editEventSecond(matchId, goal.id, 20 * 60, at(30)),
+          liveError(LiveError.invalidMinute),
+        );
+        await live.editEventSecond(matchId, goal.id, 14 * 60, at(30));
+      },
+    );
   });
 }

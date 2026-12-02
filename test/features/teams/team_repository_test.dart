@@ -16,8 +16,14 @@ void main() {
 
   test('crea equipo y jugadores, edita y borra', () async {
     final teamId = await repo.saveTeam(const Team(name: 'Infantil A'));
-    final pid = await repo.savePlayer(Player(
-        teamId: teamId, firstName: 'Leo', lastName: 'Gil', defaultNumber: 9));
+    final pid = await repo.savePlayer(
+      Player(
+        teamId: teamId,
+        firstName: 'Leo',
+        lastName: 'Gil',
+        defaultNumber: 9,
+      ),
+    );
 
     var players = await repo.watchPlayers(teamId).first;
     expect(players.single.fullName, 'Leo Gil');
@@ -34,7 +40,8 @@ void main() {
   test('borrar equipo elimina su plantilla (cascada)', () async {
     final teamId = await repo.saveTeam(const Team(name: 'Juvenil'));
     await repo.savePlayer(
-        Player(teamId: teamId, firstName: 'Ana', defaultNumber: 1));
+      Player(teamId: teamId, firstName: 'Ana', defaultNumber: 1),
+    );
     await repo.deleteTeam(teamId);
     expect(await repo.watchPlayers(teamId).first, isEmpty);
   });

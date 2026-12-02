@@ -1,6 +1,7 @@
 import 'package:banquillo/app/app.dart';
 import 'package:banquillo/app/router.dart';
 import 'package:banquillo/core/database/app_database.dart';
+import 'package:banquillo/features/club/data/drift_club_repository.dart';
 import 'package:banquillo/features/teams/data/drift_team_repository.dart';
 import 'package:banquillo/features/teams/domain/team.dart' as d;
 import 'package:banquillo/features/teams/presentation/providers.dart';
@@ -33,7 +34,8 @@ void main() {
       Future<void> settle() async {
         for (var i = 0; i < 6; i++) {
           await tester.runAsync(
-              () => Future<void>.delayed(const Duration(milliseconds: 40)));
+            () => Future<void>.delayed(const Duration(milliseconds: 40)),
+          );
           await tester.pump(const Duration(milliseconds: 100));
         }
       }
@@ -42,23 +44,27 @@ void main() {
       late int teamId;
       await tester.runAsync(() async {
         db = AppDatabase.forTesting(NativeDatabase.memory());
+        await DriftClubRepository(db).setClubName('CD Prueba');
         final repo = DriftTeamRepository(db);
         teamId = await repo.saveTeam(const d.Team(name: 'Infantil A'));
         await repo.addPlayers([
           for (var i = 1; i <= 16; i++)
             d.Player(
-                teamId: teamId,
-                firstName: 'Guillermo Alejandro',
-                lastName: 'Villafranca Perez',
-                defaultNumber: i,
-                position: 'Centrocampista',
-                active: i != 2),
+              teamId: teamId,
+              firstName: 'Guillermo Alejandro',
+              lastName: 'Villafranca Perez',
+              defaultNumber: i,
+              position: 'Centrocampista',
+              active: i != 2,
+            ),
         ]);
       });
-      await tester.pumpWidget(ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
-        child: const BanquilloApp(),
-      ));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: const BanquilloApp(),
+        ),
+      );
       appRouter.go('/teams/$teamId');
       await settle();
 

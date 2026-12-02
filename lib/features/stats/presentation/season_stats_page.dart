@@ -23,11 +23,12 @@ final seasonStatsProvider = FutureProvider.autoDispose
     });
 
 class SeasonStatsPage extends ConsumerStatefulWidget {
-  const SeasonStatsPage({super.key, required this.teamId, this.backTo});
+  const SeasonStatsPage({super.key, required this.teamId, this.showBack = true});
   final int teamId;
 
-  /// Destino del botón atrás; por defecto, la plantilla del equipo.
-  final String? backTo;
+  /// Si es false (pestaña del menú inferior) no hay botón atrás; si es true
+  /// vuelve a la plantilla del equipo.
+  final bool showBack;
 
   @override
   ConsumerState<SeasonStatsPage> createState() => _SeasonStatsPageState();
@@ -65,10 +66,12 @@ class _SeasonStatsPageState extends ConsumerState<SeasonStatsPage> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: BackButton(
-          onPressed: () =>
-              context.go(widget.backTo ?? '/teams/${widget.teamId}'),
-        ),
+        automaticallyImplyLeading: false,
+        leading: widget.showBack
+            ? BackButton(
+                onPressed: () => context.go('/teams/${widget.teamId}'),
+              )
+            : null,
         title: Text('${team?.name ?? ''} · ${l.statsTitle}'),
       ),
       body: stats.when(

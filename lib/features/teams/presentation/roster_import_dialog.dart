@@ -1,27 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/import/import_source_bar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/roster_import.dart';
 import '../domain/team.dart';
 import 'providers.dart';
 
-/// Abre el diálogo para importar jugadores pegando una lista.
+/// Abre el diálogo para importar jugadores desde una lista (pegada, archivo,
+/// foto…). [initialText] precarga el texto, p. ej. al compartirlo desde otra
+/// app.
 Future<void> showRosterImport(
   BuildContext context, {
   required int teamId,
   required List<Player> roster,
+  String? initialText,
 }) {
   return showDialog<void>(
     context: context,
-    builder: (_) => _RosterImportDialog(teamId: teamId, roster: roster),
+    builder: (_) => _RosterImportDialog(
+      teamId: teamId,
+      roster: roster,
+      initialText: initialText,
+    ),
   );
 }
 
 class _RosterImportDialog extends ConsumerStatefulWidget {
-  const _RosterImportDialog({required this.teamId, required this.roster});
+  const _RosterImportDialog({
+    required this.teamId,
+    required this.roster,
+    this.initialText,
+  });
   final int teamId;
   final List<Player> roster;
+  final String? initialText;
 
   @override
   ConsumerState<_RosterImportDialog> createState() =>
@@ -32,6 +45,17 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
   final _text = TextEditingController();
   List<ImportEntry> _entries = const [];
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialText != null) _load(widget.initialText!);
+  }
+
+  void _load(String text) {
+    _text.text = text;
+    _entries = parseRoster(text, roster: widget.roster);
+  }
 
   @override
   void dispose() {
@@ -63,9 +87,10 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
             children: [
               Text(l.importHint),
               const SizedBox(height: 12),
+              ImportSourceBar(onText: (t) => setState(() => _load(t))),
+              const SizedBox(height: 12),
               TextField(
                 controller: _text,
-                autofocus: true,
                 minLines: 5,
                 maxLines: 8,
                 keyboardType: TextInputType.multiline,

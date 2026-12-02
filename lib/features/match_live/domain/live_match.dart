@@ -249,14 +249,19 @@ class LiveMatch {
       players.where((p) => !p.isOnField(clock)).toList();
 
   /// Goles a favor: los marcados por nuestros jugadores.
-  int get ourScore => events.where((e) => e.type == EventType.goal).length;
+  int get ourScore =>
+      info.importedOurScore ??
+      events.where((e) => e.type == EventType.goal).length;
 
   /// Goles del rival: los suyos más los que metemos en propia puerta.
-  int get rivalScore => events
-      .where(
-        (e) => e.type == EventType.opponentGoal || e.type == EventType.ownGoal,
-      )
-      .length;
+  int get rivalScore =>
+      info.importedRivalScore ??
+      events
+          .where(
+            (e) =>
+                e.type == EventType.opponentGoal || e.type == EventType.ownGoal,
+          )
+          .length;
 
   LivePlayer? playerById(int? matchPlayerId) =>
       players.where((p) => p.matchPlayerId == matchPlayerId).firstOrNull;

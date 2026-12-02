@@ -24,6 +24,8 @@ class DriftMatchRepository implements MatchRepository {
       periodMinutes: r.periodMinutes,
       unlimitedSubs: r.unlimitedSubs,
     ),
+    importedOurScore: r.importedOurScore,
+    importedRivalScore: r.importedRivalScore,
   );
 
   @override
@@ -163,7 +165,28 @@ class DriftMatchRepository implements MatchRepository {
   @override
   Future<void> addMatches(List<MatchInfo> matches) => _db.transaction(() async {
     for (final m in matches) {
-      await saveSetup(m, const []);
+      // Los jugados ya terminados (con su resultado) entran cerrados; los
+      // pendientes, programados y sin convocatoria.
+      final played = m.status == MatchStatus.finished;
+      await _db
+          .into(_db.matches)
+          .insert(
+            MatchesCompanion(
+              teamId: Value(m.teamId),
+              opponent: Value(m.opponent),
+              date: Value(m.date),
+              isHome: Value(m.isHome),
+              competition: Value(m.competition),
+              status: Value(m.status.name),
+              finishedAt: Value(played ? m.date : null),
+              playersOnField: Value(m.config.playersOnField),
+              numPeriods: Value(m.config.numPeriods),
+              periodMinutes: Value(m.config.periodMinutes),
+              unlimitedSubs: Value(m.config.unlimitedSubs),
+              importedOurScore: Value(m.importedOurScore),
+              importedRivalScore: Value(m.importedRivalScore),
+            ),
+          );
     }
   });
 

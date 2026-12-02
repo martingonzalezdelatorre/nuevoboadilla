@@ -1,6 +1,7 @@
 import 'package:banquillo/app/app.dart';
 import 'package:banquillo/app/router.dart';
 import 'package:banquillo/core/database/app_database.dart';
+import 'package:banquillo/features/club/data/drift_club_repository.dart';
 import 'package:banquillo/features/match_live/data/drift_live_repository.dart';
 import 'package:banquillo/features/match_live/domain/live_repository.dart';
 import 'package:banquillo/features/match_setup/data/drift_match_repository.dart';
@@ -55,19 +56,24 @@ void main() {
 
   Future<void> seed() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
+    await DriftClubRepository(db).setClubName('CD Prueba');
     final teams = DriftTeamRepository(db);
     final matches = DriftMatchRepository(db);
     final live = DriftLiveRepository(db);
     teamId = await teams.saveTeam(
-        const d.Team(name: 'Infantil A Deportivo Boadilla', category: 'Infantil'));
+      const d.Team(name: 'Infantil A Deportivo Boadilla', category: 'Infantil'),
+    );
     for (var i = 0; i < names.length; i++) {
       final parts = names[i].split(' ');
-      await teams.savePlayer(d.Player(
+      await teams.savePlayer(
+        d.Player(
           teamId: teamId,
           firstName: parts.first,
           lastName: parts.skip(1).join(' '),
           defaultNumber: i + 1,
-          position: i % 3 == 0 ? 'Delantero' : null));
+          position: i % 3 == 0 ? 'Delantero' : null,
+        ),
+      );
     }
 
     firstPlayerId = (await teams.watchPlayers(teamId).first).first.id!;
@@ -77,49 +83,80 @@ void main() {
       final entries = [
         for (var i = 0; i < setup.entries.length; i++)
           setup.entries[i].copyWith(
-              called: true,
-              role: i < starters ? PlayerRole.starter : PlayerRole.substitute),
+            called: true,
+            role: i < starters ? PlayerRole.starter : PlayerRole.substitute,
+          ),
       ];
       return matches.saveSetup(
-          setup.match.copyWith(
-              opponent: rival,
-              competition: 'Liga Regional Infantil · Jornada 12',
-              config: const MatchConfig(playersOnField: 11, periodMinutes: 35)),
-          entries);
+        setup.match.copyWith(
+          opponent: rival,
+          competition: 'Liga Regional Infantil · Jornada 12',
+          config: const MatchConfig(playersOnField: 11, periodMinutes: 35),
+        ),
+        entries,
+      );
     }
 
-    Future<int> mp(int matchId, int number) async => (await live.load(matchId))
-        .players
-        .firstWhere((p) => p.number == number)
-        .matchPlayerId;
+    Future<int> mp(int matchId, int number) async => (await live.load(
+      matchId,
+    )).players.firstWhere((p) => p.number == number).matchPlayerId;
 
     final past = DateTime.now().subtract(const Duration(days: 3));
 
     // Terminado.
     finishedId = await create('Club Deportivo Rival de Nombre Muy Largo');
     await live.startMatch(finishedId, past);
-    await live.addGoal(finishedId, await mp(finishedId, 9), await mp(finishedId, 2),
-        past.add(const Duration(minutes: 12)));
-    await live.substitute(finishedId, await mp(finishedId, 3),
-        await mp(finishedId, 13), past.add(const Duration(minutes: 22)));
-    await live.addCard(finishedId, await mp(finishedId, 4), CardType.yellow,
-        past.add(const Duration(minutes: 28)));
-    await live.addCard(finishedId, await mp(finishedId, 5), CardType.red,
-        past.add(const Duration(minutes: 30)));
+    await live.addGoal(
+      finishedId,
+      await mp(finishedId, 9),
+      await mp(finishedId, 2),
+      past.add(const Duration(minutes: 12)),
+    );
+    await live.substitute(
+      finishedId,
+      await mp(finishedId, 3),
+      await mp(finishedId, 13),
+      past.add(const Duration(minutes: 22)),
+    );
+    await live.addCard(
+      finishedId,
+      await mp(finishedId, 4),
+      CardType.yellow,
+      past.add(const Duration(minutes: 28)),
+    );
+    await live.addCard(
+      finishedId,
+      await mp(finishedId, 5),
+      CardType.red,
+      past.add(const Duration(minutes: 30)),
+    );
     await live.addOpponentGoal(
-        finishedId, past.add(const Duration(minutes: 31)));
+      finishedId,
+      past.add(const Duration(minutes: 31)),
+    );
     await live.endPeriod(finishedId, past.add(const Duration(minutes: 37)));
-    await live.startNextPeriod(finishedId, past.add(const Duration(minutes: 52)));
+    await live.startNextPeriod(
+      finishedId,
+      past.add(const Duration(minutes: 52)),
+    );
     await live.finishMatch(finishedId, past.add(const Duration(minutes: 87)));
 
     // En juego (empezado hace 10 minutos).
     liveId = await create('Rival B');
     final start = DateTime.now().subtract(const Duration(minutes: 10));
     await live.startMatch(liveId, start);
-    await live.addGoal(liveId, await mp(liveId, 7), null,
-        start.add(const Duration(minutes: 5)));
-    await live.addCard(liveId, await mp(liveId, 4), CardType.yellow,
-        start.add(const Duration(minutes: 6)));
+    await live.addGoal(
+      liveId,
+      await mp(liveId, 7),
+      null,
+      start.add(const Duration(minutes: 5)),
+    );
+    await live.addCard(
+      liveId,
+      await mp(liveId, 4),
+      CardType.yellow,
+      start.add(const Duration(minutes: 6)),
+    );
 
     // Programado.
     scheduledId = await create('Rival C');
@@ -129,7 +166,8 @@ void main() {
     // pumpAndSettle no vale: el cronómetro repinta cada segundo.
     for (var i = 0; i < 6; i++) {
       await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 40)));
+        () => Future<void>.delayed(const Duration(milliseconds: 40)),
+      );
       await tester.pump(const Duration(milliseconds: 100));
     }
   }
@@ -137,17 +175,20 @@ void main() {
   setUpAll(() => initializeDateFormatting('es'));
 
   for (final entry in sizes.entries) {
-    testWidgets('todas las pantallas sin overflow en ${entry.key}',
-        (tester) async {
+    testWidgets('todas las pantallas sin overflow en ${entry.key}', (
+      tester,
+    ) async {
       tester.view.physicalSize = entry.value;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
 
       await tester.runAsync(seed);
-      await tester.pumpWidget(ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
-        child: const BanquilloApp(),
-      ));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: const BanquilloApp(),
+        ),
+      );
       await settle(tester);
 
       final locations = [
@@ -157,6 +198,7 @@ void main() {
         '/teams',
         '/stats',
         '/settings',
+        '/settings/club',
         '/teams/$teamId',
         '/teams/$teamId/matches',
         '/teams/$teamId/matches/new',
@@ -173,12 +215,15 @@ void main() {
       FlutterError.onError = (details) {
         final deep = details.toDiagnosticsNode().toStringDeep();
         // Ubicación (archivo:línea) del widget que causa el error.
-        final m = RegExp(r'error-causing widget was:\s*\n\s*(.*)\n\s*(.*)')
-            .firstMatch(deep);
+        final m = RegExp(
+          r'error-causing widget was:\s*\n\s*(.*)\n\s*(.*)',
+        ).firstMatch(deep);
         final first = details.exceptionAsString().split('\n').first;
         final trace = details.stack.toString().split('\n').take(7).join(' / ');
         final where = first.contains('overflowed') ? '' : ' @ $trace';
-        problems.add('${entry.key} $current -> $first | ${m?.group(1)} ${m?.group(2)}$where');
+        problems.add(
+          '${entry.key} $current -> $first | ${m?.group(1)} ${m?.group(2)}$where',
+        );
       };
       addTearDown(() => FlutterError.onError = oldHandler);
       for (final loc in locations) {
@@ -188,8 +233,11 @@ void main() {
         tester.takeException();
       }
       FlutterError.onError = oldHandler;
-      expect(problems.toSet().toList(), isEmpty,
-          reason: 'Problemas de layout en ${entry.key}');
+      expect(
+        problems.toSet().toList(),
+        isEmpty,
+        reason: 'Problemas de layout en ${entry.key}',
+      );
 
       // Desmonta todo para cancelar temporizadores antes de cerrar la BBDD.
       appRouter.go('/');

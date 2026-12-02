@@ -12,11 +12,19 @@
   "newPlayer": "Nuevo jugador",
   "editPlayer": "Editar jugador",
   "importPlayers": "Importar lista",
-  "importHint": "Pega un jugador por línea: APELLIDOS, NOMBRE. Puedes poner el dorsal delante; si no, se asigna el primero libre.",
+  "importHint": "Un jugador por línea: APELLIDOS, NOMBRE. Puedes poner el dorsal delante; si no, se asigna el primero libre. Carga la lista con los botones o escríbela aquí.",
   "importSkipped": "{name}: ya está, no se importa",
-  "@importSkipped": { "placeholders": { "name": {} } },
+  "@importSkipped": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "importCount": "Importar {count}",
-  "@importCount": { "placeholders": { "count": {} } },
+  "@importCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
   "firstName": "Nombre",
   "lastName": "Apellidos",
   "number": "Dorsal",
@@ -33,13 +41,30 @@
   "required": "Campo obligatorio",
   "invalidNumber": "Introduce un número entre 0 y 99",
   "duplicateNumber": "El dorsal {number} ya lo usa {player}",
-  "@duplicateNumber": { "placeholders": { "number": {}, "player": {} } },
+  "@duplicateNumber": {
+    "placeholders": {
+      "number": {},
+      "player": {}
+    }
+  },
   "confirmDeletePlayer": "¿Borrar a {name}? Se perderá su histórico.",
-  "@confirmDeletePlayer": { "placeholders": { "name": {} } },
+  "@confirmDeletePlayer": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "confirmDeleteTeam": "¿Borrar el equipo {name} con toda su plantilla?",
-  "@confirmDeleteTeam": { "placeholders": { "name": {} } },
+  "@confirmDeleteTeam": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "playersCount": "{count} jugadores",
-  "@playersCount": { "placeholders": { "count": {} } },
+  "@playersCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
   "matches": "Partidos",
   "newMatch": "Nuevo partido",
   "prepareMatch": "Preparar partido",
@@ -56,27 +81,60 @@
   "unlimitedSubs": "Cambios ilimitados con reentrada",
   "callup": "Convocatoria",
   "calledCount": "{count}/{max} convocados",
-  "@calledCount": { "placeholders": { "count": {}, "max": {} } },
+  "@calledCount": {
+    "placeholders": {
+      "count": {},
+      "max": {}
+    }
+  },
   "callupFull": "Convocatoria completa: máximo {max} jugadores.",
-  "@callupFull": { "placeholders": { "max": {} } },
+  "@callupFull": {
+    "placeholders": {
+      "max": {}
+    }
+  },
   "issueTooManyCalled": "Hay {actual} convocados y el máximo es {needed}.",
-  "@issueTooManyCalled": { "placeholders": { "actual": {}, "needed": {} } },
+  "@issueTooManyCalled": {
+    "placeholders": {
+      "actual": {},
+      "needed": {}
+    }
+  },
   "starter": "TITULAR",
   "substitute": "SUPLENTE",
   "matchNumber": "Dorsal del partido",
   "issueNotEnoughCalled": "Hay {actual} convocados y se necesitan al menos {needed}.",
-  "@issueNotEnoughCalled": { "placeholders": { "actual": {}, "needed": {} } },
+  "@issueNotEnoughCalled": {
+    "placeholders": {
+      "actual": {},
+      "needed": {}
+    }
+  },
   "issueStartersMismatch": "Hay {actual} titulares y se juega con {needed}.",
-  "@issueStartersMismatch": { "placeholders": { "actual": {}, "needed": {} } },
+  "@issueStartersMismatch": {
+    "placeholders": {
+      "actual": {},
+      "needed": {}
+    }
+  },
   "issueDuplicateNumber": "Dorsal {number} repetido: {players}.",
-  "@issueDuplicateNumber": { "placeholders": { "number": {}, "players": {} } },
+  "@issueDuplicateNumber": {
+    "placeholders": {
+      "number": {},
+      "players": {}
+    }
+  },
   "setupReady": "Partido listo para empezar",
   "matchLocked": "Este partido ya ha empezado: la preparación no se puede editar.",
   "statusScheduled": "Programado",
   "statusInProgress": "En juego",
   "statusFinished": "Terminado",
   "confirmDeleteMatch": "¿Borrar el partido contra {opponent}?",
-  "@confirmDeleteMatch": { "placeholders": { "opponent": {} } },
+  "@confirmDeleteMatch": {
+    "placeholders": {
+      "opponent": {}
+    }
+  },
   "noCandidates": "El equipo no tiene jugadores activos. Añádelos en la plantilla.",
   "resetNumber": "Usar dorsal habitual",
   "liveStartMatch": "Empezar partido",
@@ -84,7 +142,11 @@
   "liveResume": "Reanudar",
   "liveEndPeriod": "Terminar parte",
   "liveStartPeriod": "Empezar {n}ª parte",
-  "@liveStartPeriod": { "placeholders": { "n": {} } },
+  "@liveStartPeriod": {
+    "placeholders": {
+      "n": {}
+    }
+  },
   "liveEndMatch": "Terminar partido",
   "confirmEndPeriod": "¿Terminar la parte? No se puede deshacer.",
   "confirmEndMatchLive": "¿Terminar el partido? No se puede deshacer.",
@@ -95,18 +157,35 @@
   "undoSub": "Deshacer cambio",
   "noEvents": "Todavía no hay eventos.",
   "eventSub": "Sale {out} · Entra {inn}",
-  "@eventSub": { "placeholders": { "out": {}, "inn": {} } },
+  "@eventSub": {
+    "placeholders": {
+      "out": {},
+      "inn": {}
+    }
+  },
   "editMinute": "Editar minuto",
   "minute": "Minuto",
   "periodLabel": "{n}ª parte",
-  "@periodLabel": { "placeholders": { "n": {} } },
+  "@periodLabel": {
+    "placeholders": {
+      "n": {}
+    }
+  },
   "matchFinishedLabel": "Partido terminado",
   "minutesShort": "{m} min",
-  "@minutesShort": { "placeholders": { "m": {} } },
+  "@minutesShort": {
+    "placeholders": {
+      "m": {}
+    }
+  },
   "pickIn": "Elige quién entra",
   "pickOut": "Elige quién sale",
   "selectedPlayer": "Seleccionado: {name}",
-  "@selectedPlayer": { "placeholders": { "name": {} } },
+  "@selectedPlayer": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "statePaused": "EN PAUSA",
   "stateBreak": "DESCANSO",
   "saveAndStart": "Guardar y empezar",
@@ -135,16 +214,37 @@
   "pickCardPlayer": "¿A quién?",
   "secondYellowRed": "Segunda amarilla: expulsado",
   "eventGoal": "Gol: {scorer}",
-  "@eventGoal": { "placeholders": { "scorer": {} } },
+  "@eventGoal": {
+    "placeholders": {
+      "scorer": {}
+    }
+  },
   "eventGoalAssist": "Gol: {scorer} (asist. {assist})",
-  "@eventGoalAssist": { "placeholders": { "scorer": {}, "assist": {} } },
+  "@eventGoalAssist": {
+    "placeholders": {
+      "scorer": {},
+      "assist": {}
+    }
+  },
   "eventOpponentGoal": "Gol del rival",
   "eventOwnGoal": "Propia puerta: {player}",
-  "@eventOwnGoal": { "placeholders": { "player": {} } },
+  "@eventOwnGoal": {
+    "placeholders": {
+      "player": {}
+    }
+  },
   "eventYellow": "Amarilla: {player}",
-  "@eventYellow": { "placeholders": { "player": {} } },
+  "@eventYellow": {
+    "placeholders": {
+      "player": {}
+    }
+  },
   "eventRed": "Roja: {player}",
-  "@eventRed": { "placeholders": { "player": {} } },
+  "@eventRed": {
+    "placeholders": {
+      "player": {}
+    }
+  },
   "confirmDeleteEvent": "¿Borrar este evento?",
   "summary": "Resumen",
   "viewSummary": "Ver resumen",
@@ -157,20 +257,40 @@
   "noCards": "Sin tarjetas.",
   "ownGoalShort": "p.p.",
   "stintEnter": "Entra {m}",
-  "@stintEnter": { "placeholders": { "m": {} } },
+  "@stintEnter": {
+    "placeholders": {
+      "m": {}
+    }
+  },
   "stintExit": "Sale {m}",
-  "@stintExit": { "placeholders": { "m": {} } },
+  "@stintExit": {
+    "placeholders": {
+      "m": {}
+    }
+  },
   "stintOngoing": "en juego",
   "totalMin": "{m} min",
-  "@totalMin": { "placeholders": { "m": {} } },
+  "@totalMin": {
+    "placeholders": {
+      "m": {}
+    }
+  },
   "exportPdf": "PDF",
   "exportImage": "Imagen",
   "exportCsv": "CSV de minutos",
   "savedTo": "Guardado en {path}",
-  "@savedTo": { "placeholders": { "path": {} } },
+  "@savedTo": {
+    "placeholders": {
+      "path": {}
+    }
+  },
   "savedGeneric": "Archivo guardado o compartido.",
   "exportError": "No se pudo exportar: {error}",
-  "@exportError": { "placeholders": { "error": {} } },
+  "@exportError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
   "statsTitle": "Estadísticas",
   "seasonStats": "Estadísticas de la temporada",
   "colPlayer": "Jugador",
@@ -185,7 +305,11 @@
   "statsLegend": "PC: partidos convocado · PT: titularidades · Min: minutos totales · Media: minutos por partido convocado · G: goles · A: asistencias · Am: amarillas · R: rojas",
   "noFinishedMatches": "Aún no hay partidos terminados.",
   "finishedMatchesCount": "{count} partidos terminados",
-  "@finishedMatchesCount": { "placeholders": { "count": {} } },
+  "@finishedMatchesCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
   "csvNumber": "Dorsal",
   "csvPlayer": "Jugador",
   "csvRole": "Rol",
@@ -199,6 +323,18 @@
   "eventSubShort": "Cambio",
   "matchSingle": "Partido",
   "settings": "Ajustes",
+  "navHome": "Inicio",
+  "clubNamePrompt": "Introduzca Nombre del Club",
+  "clubNameHint": "Nombre oficial del club",
+  "clubNameHelp": "Lo usaremos para identificar a tu club y filtrar partidos y equipos. Podrás cambiarlo en Ajustes.",
+  "clubNameContinue": "Continuar",
+  "club": "Club",
+  "clubNameMin": "Escribe al menos 2 caracteres",
+  "clubCrest": "Escudo",
+  "clubCrestPick": "Elegir escudo",
+  "clubCrestChange": "Cambiar escudo",
+  "clubCrestRemove": "Quitar escudo",
+  "clubCrestError": "No se pudo cargar la imagen",
   "homeSubtitle": "Tu equipo, en la banda",
   "appearance": "Apariencia",
   "themeLight": "Claro",
@@ -206,7 +342,7 @@
   "themeSystem": "Sistema",
   "noMatchesYet": "Todavía no hay partidos.",
   "noPendingMatch": "No hay ningún partido pendiente.",
-  "chooseTeam": "Elige equipo",
+  "chooseTeam": "Elegir equipo",
   "playerSheet": "Ficha del jugador",
   "statCalled": "Convocatorias",
   "statStarts": "Titularidades",
@@ -218,13 +354,64 @@
   "playedAsStarter": "Titular",
   "playedAsSub": "Suplente",
   "importCalendar": "Importar calendario",
-  "calendarHint": "Copia el calendario completo de la web y pégalo aquí. Solo se cargan los partidos pendientes de tu equipo.",
+  "calendarHint": "Carga el calendario completo (enlace, archivo, foto o texto copiado). Se importan todos los partidos de tu equipo, jugados (con su resultado) y pendientes.",
   "calendarUnreadable": "No se reconoce ningún partido en el texto.",
   "whichTeam": "Tu equipo en el calendario",
   "provisionalTime": "Hora provisional: {time}",
-  "@provisionalTime": { "placeholders": { "time": {} } },
-  "calendarSkipped": "Se omiten {played} ya jugados y {loaded} ya cargados.",
-  "@calendarSkipped": { "placeholders": { "played": {}, "loaded": {} } },
+  "@provisionalTime": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "calendarSkipped": "Se omiten {loaded} ya cargados.",
+  "@calendarSkipped": {
+    "placeholders": {
+      "loaded": {}
+    }
+  },
   "roundName": "Jornada {round}",
-  "@roundName": { "placeholders": { "round": {} } }
+  "@roundName": {
+    "placeholders": {
+      "round": {}
+    }
+  },
+  "importFrom": "Cargar desde",
+  "sourcePaste": "Pegar",
+  "sourceFile": "Archivo",
+  "sourceCamera": "Foto",
+  "sourceGallery": "Captura",
+  "sourceLink": "Enlace",
+  "linkTitle": "Enlace del calendario",
+  "linkLabel": "Dirección de la página",
+  "linkLoad": "Cargar",
+  "importReading": "Leyendo…",
+  "importErrEmptyClipboard": "No hay texto copiado.",
+  "importErrUnsupported": "No se sabe leer ese archivo. Usa texto, CSV, Excel o una imagen (si es un PDF, haz una captura).",
+  "importErrNoOcr": "Leer fotos solo funciona en el móvil o la tablet.",
+  "importErrNothing": "No se ha encontrado texto.",
+  "importErrNetwork": "No se ha podido abrir la página.",
+  "sharedTitle": "Importar lo compartido",
+  "sharedKindRoster": "Lista de jugadores",
+  "sharedKindCalendar": "Calendario",
+  "sharedWhichTeam": "¿En qué equipo?",
+  "sharedNoTeams": "Crea primero un equipo para poder importar.",
+  "sharedContinue": "Continuar",
+  "pickTeamTitle": "¿Cuál es tu equipo?",
+  "pickTeamHelp": "Solo se importarán los partidos de ese equipo; el resto del calendario se ignora.",
+  "pickTeamClub": "Equipos de {club}",
+  "@pickTeamClub": {
+    "placeholders": {
+      "club": {}
+    }
+  },
+  "showAllTeams": "Ver todos los equipos",
+  "changeTeam": "Cambiar equipo",
+  "otherCalendar": "Otro calendario",
+  "calendarOfTeam": "Calendario de {team}",
+  "@calendarOfTeam": {
+    "placeholders": {
+      "team": {}
+    }
+  },
+  "noPendingMatches": "No hay partidos nuevos que importar."
 }

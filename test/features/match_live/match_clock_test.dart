@@ -7,7 +7,11 @@ void main() {
   DateTime at(int min, [int sec = 0]) =>
       t0.add(Duration(minutes: min, seconds: sec));
 
-  const config = MatchConfig(playersOnField: 11, numPeriods: 2, periodMinutes: 35);
+  const config = MatchConfig(
+    playersOnField: 11,
+    numPeriods: 2,
+    periodMinutes: 35,
+  );
 
   MatchClock clock(List<PeriodState> periods, {bool finished = false}) =>
       MatchClock(config: config, periods: periods, finished: finished);
@@ -29,10 +33,14 @@ void main() {
 
   test('las pausas no cuentan', () {
     final c = clock([
-      PeriodState(index: 0, startedAt: t0, pauses: [
-        PauseSpan(at(10), at(15)), // 5 min pausados
-        PauseSpan(at(20), at(21)), // 1 min pausado
-      ]),
+      PeriodState(
+        index: 0,
+        startedAt: t0,
+        pauses: [
+          PauseSpan(at(10), at(15)), // 5 min pausados
+          PauseSpan(at(20), at(21)), // 1 min pausado
+        ],
+      ),
     ]);
     expect(c.phase, ClockPhase.running);
     expect(c.secondAt(at(30)), (30 - 6) * 60);
@@ -80,10 +88,11 @@ void main() {
 
   test('terminar la parte estando en pausa no cuenta la pausa', () {
     final p = PeriodState(
-        index: 0,
-        startedAt: t0,
-        endedAt: at(40),
-        pauses: [PauseSpan(at(30))]); // pausa abierta al terminar
+      index: 0,
+      startedAt: t0,
+      endedAt: at(40),
+      pauses: [PauseSpan(at(30))],
+    ); // pausa abierta al terminar
     expect(clock([p]).elapsedInPeriod(p, at(99)), 30 * 60);
   });
 
@@ -99,8 +108,10 @@ void main() {
   group('MinutesCalculator', () {
     test('suma de tramos aunque entre y salga varias veces', () {
       // Entra 0' - Sale 22' | Entra 40' - Sale 58' -> 40 min
-      final s = MinutesCalculator.playedSeconds(
-          [(0, 22 * 60), (40 * 60, 58 * 60)], 0);
+      final s = MinutesCalculator.playedSeconds([
+        (0, 22 * 60),
+        (40 * 60, 58 * 60),
+      ], 0);
       expect(MinutesCalculator.minutes(s), 40);
     });
 
@@ -111,8 +122,10 @@ void main() {
 
     test('el tiempo añadido de la 1.ª parte no se duplica con la 2.ª', () {
       // 1.ª parte de 37 min (tramo 0-2220) y 2.ª desde 35:00 hasta 70:00.
-      final s = MinutesCalculator.playedSeconds(
-          [(0, 37 * 60), (35 * 60, 70 * 60)], 0);
+      final s = MinutesCalculator.playedSeconds([
+        (0, 37 * 60),
+        (35 * 60, 70 * 60),
+      ], 0);
       expect(MinutesCalculator.minutes(s), 72); // tiempo real jugado
     });
   });

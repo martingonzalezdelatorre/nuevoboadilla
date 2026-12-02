@@ -46,7 +46,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get importHint =>
-      'Pega un jugador por línea: APELLIDOS, NOMBRE. Puedes poner el dorsal delante; si no, se asigna el primero libre.';
+      'Un jugador por línea: APELLIDOS, NOMBRE. Puedes poner el dorsal delante; si no, se asigna el primero libre. Carga la lista con los botones o escríbela aquí.';
 
   @override
   String importSkipped(Object name) {
@@ -585,6 +585,43 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settings => 'Ajustes';
 
   @override
+  String get navHome => 'Inicio';
+
+  @override
+  String get clubNamePrompt => 'Introduzca Nombre del Club';
+
+  @override
+  String get clubNameHint => 'Nombre oficial del club';
+
+  @override
+  String get clubNameHelp =>
+      'Lo usaremos para identificar a tu club y filtrar partidos y equipos. Podrás cambiarlo en Ajustes.';
+
+  @override
+  String get clubNameContinue => 'Continuar';
+
+  @override
+  String get club => 'Club';
+
+  @override
+  String get clubNameMin => 'Escribe al menos 2 caracteres';
+
+  @override
+  String get clubCrest => 'Escudo';
+
+  @override
+  String get clubCrestPick => 'Elegir escudo';
+
+  @override
+  String get clubCrestChange => 'Cambiar escudo';
+
+  @override
+  String get clubCrestRemove => 'Quitar escudo';
+
+  @override
+  String get clubCrestError => 'No se pudo cargar la imagen';
+
+  @override
   String get homeSubtitle => 'Tu equipo, en la banda';
 
   @override
@@ -606,7 +643,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noPendingMatch => 'No hay ningún partido pendiente.';
 
   @override
-  String get chooseTeam => 'Elige equipo';
+  String get chooseTeam => 'Elegir equipo';
 
   @override
   String get playerSheet => 'Ficha del jugador';
@@ -644,7 +681,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get calendarHint =>
-      'Copia el calendario completo de la web y pégalo aquí. Solo se cargan los partidos pendientes de tu equipo.';
+      'Carga el calendario completo (enlace, archivo, foto o texto copiado). Se importan todos los partidos de tu equipo, jugados (con su resultado) y pendientes.';
 
   @override
   String get calendarUnreadable => 'No se reconoce ningún partido en el texto.';
@@ -658,12 +695,106 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String calendarSkipped(Object played, Object loaded) {
-    return 'Se omiten $played ya jugados y $loaded ya cargados.';
+  String calendarSkipped(Object loaded) {
+    return 'Se omiten $loaded ya cargados.';
   }
 
   @override
   String roundName(Object round) {
     return 'Jornada $round';
   }
+
+  @override
+  String get importFrom => 'Cargar desde';
+
+  @override
+  String get sourcePaste => 'Pegar';
+
+  @override
+  String get sourceFile => 'Archivo';
+
+  @override
+  String get sourceCamera => 'Foto';
+
+  @override
+  String get sourceGallery => 'Captura';
+
+  @override
+  String get sourceLink => 'Enlace';
+
+  @override
+  String get linkTitle => 'Enlace del calendario';
+
+  @override
+  String get linkLabel => 'Dirección de la página';
+
+  @override
+  String get linkLoad => 'Cargar';
+
+  @override
+  String get importReading => 'Leyendo…';
+
+  @override
+  String get importErrEmptyClipboard => 'No hay texto copiado.';
+
+  @override
+  String get importErrUnsupported =>
+      'No se sabe leer ese archivo. Usa texto, CSV, Excel o una imagen (si es un PDF, haz una captura).';
+
+  @override
+  String get importErrNoOcr =>
+      'Leer fotos solo funciona en el móvil o la tablet.';
+
+  @override
+  String get importErrNothing => 'No se ha encontrado texto.';
+
+  @override
+  String get importErrNetwork => 'No se ha podido abrir la página.';
+
+  @override
+  String get sharedTitle => 'Importar lo compartido';
+
+  @override
+  String get sharedKindRoster => 'Lista de jugadores';
+
+  @override
+  String get sharedKindCalendar => 'Calendario';
+
+  @override
+  String get sharedWhichTeam => '¿En qué equipo?';
+
+  @override
+  String get sharedNoTeams => 'Crea primero un equipo para poder importar.';
+
+  @override
+  String get sharedContinue => 'Continuar';
+
+  @override
+  String get pickTeamTitle => '¿Cuál es tu equipo?';
+
+  @override
+  String get pickTeamHelp =>
+      'Solo se importarán los partidos de ese equipo; el resto del calendario se ignora.';
+
+  @override
+  String pickTeamClub(Object club) {
+    return 'Equipos de $club';
+  }
+
+  @override
+  String get showAllTeams => 'Ver todos los equipos';
+
+  @override
+  String get changeTeam => 'Cambiar equipo';
+
+  @override
+  String get otherCalendar => 'Otro calendario';
+
+  @override
+  String calendarOfTeam(Object team) {
+    return 'Calendario de $team';
+  }
+
+  @override
+  String get noPendingMatches => 'No hay partidos nuevos que importar.';
 }

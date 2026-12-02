@@ -2,26 +2,26 @@ import 'package:banquillo/features/match_setup/domain/match_setup.dart';
 import 'package:banquillo/features/teams/domain/team.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-CallupEntry e(int id, int number,
-        {bool called = true,
-        PlayerRole role = PlayerRole.substitute,
-        int? matchNumber}) =>
-    CallupEntry(
-      player:
-          Player(id: id, teamId: 1, firstName: 'J$id', defaultNumber: number),
-      called: called,
-      role: role,
-      matchNumber: matchNumber,
-    );
+CallupEntry e(
+  int id,
+  int number, {
+  bool called = true,
+  PlayerRole role = PlayerRole.substitute,
+  int? matchNumber,
+}) => CallupEntry(
+  player: Player(id: id, teamId: 1, firstName: 'J$id', defaultNumber: number),
+  called: called,
+  role: role,
+  matchNumber: matchNumber,
+);
 
 void main() {
   const cfg7 = MatchConfig(playersOnField: 7);
 
   List<CallupEntry> squad({int starters = 7, int total = 10}) => [
-        for (var i = 1; i <= total; i++)
-          e(i, i,
-              role: i <= starters ? PlayerRole.starter : PlayerRole.substitute),
-      ];
+    for (var i = 1; i <= total; i++)
+      e(i, i, role: i <= starters ? PlayerRole.starter : PlayerRole.substitute),
+  ];
 
   test('convocatoria correcta: sin problemas y lista', () {
     final issues = SetupValidator.validate(cfg7, squad());
@@ -46,11 +46,12 @@ void main() {
   test('pocos convocados bloquea', () {
     final issues = SetupValidator.validate(cfg7, squad(total: 5, starters: 5));
     expect(
-        issues.map((i) => i.type),
-        containsAll([
-          SetupIssueType.notEnoughCalled,
-          SetupIssueType.startersMismatch,
-        ]));
+      issues.map((i) => i.type),
+      containsAll([
+        SetupIssueType.notEnoughCalled,
+        SetupIssueType.startersMismatch,
+      ]),
+    );
   });
 
   test('los no convocados no cuentan', () {

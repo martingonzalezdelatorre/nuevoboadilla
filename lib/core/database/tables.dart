@@ -3,6 +3,16 @@ import 'package:drift/drift.dart';
 // Tablas de la base de datos (Drift). Los tiempos de partido se guardan
 // siempre en SEGUNDOS enteros del reloj global del partido.
 
+/// Ajustes de la app en formato clave-valor (p. ej. el nombre del club).
+@DataClassName('SettingRow')
+class AppSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
 /// Equipo (p. ej. infantil, juvenil).
 @DataClassName('TeamRow')
 class Teams extends Table {
@@ -45,6 +55,10 @@ class Matches extends Table {
   IntColumn get periodMinutes => integer().withDefault(const Constant(35))();
   BoolColumn get unlimitedSubs => boolean().withDefault(const Constant(true))();
   DateTimeColumn get finishedAt => dateTime().nullable()();
+  // Resultado (nuestros goles / goles del rival) de un partido ya jugado que
+  // se importó del calendario: no tiene eventos de los que sacarlo.
+  IntColumn get importedOurScore => integer().nullable()();
+  IntColumn get importedRivalScore => integer().nullable()();
 }
 
 /// Convocatoria: jugador convocado a un partido.
