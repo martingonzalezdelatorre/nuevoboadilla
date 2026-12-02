@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>
+<clipPath id="bc"><circle cx="512" cy="500" r="280"/></clipPath>
+<radialGradient id="bg" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#DCE6F2"/></radialGradient>
+<radialGradient id="shade" cx=".35" cy=".3" r=".85"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#14263B" stop-opacity=".35"/></radialGradient>
+<radialGradient id="sh"><stop offset="0" stop-color="#0B2A1E" stop-opacity=".55"/><stop offset="1" stop-color="#0B2A1E" stop-opacity="0"/></radialGradient>
+<linearGradient id="field" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FAE91"/><stop offset="1" stop-color="#2F6450"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs><rect width="1024" height="1024" fill="url(#field)"/>
+<g fill="#fff" fill-opacity=".07"><rect y="0" width="1024" height="170"/><rect y="340" width="1024" height="170"/><rect y="680" width="1024" height="170"/></g>
+<rect width="1024" height="1024" fill="url(#glow)"/>
+<g fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="12"><circle cx="512" cy="500" r="400"/><line x1="0" y1="900" x2="1024" y2="900"/></g><ellipse cx="512" cy="820" rx="230" ry="38" fill="url(#sh)"/>
+<g clip-path="url(#bc)">
+  <circle cx="512" cy="500" r="280" fill="url(#bg)"/>
+  <g fill="#14263B" ><polygon points="638.4,326.1 603.9,219.8 694.2,154.2 784.6,219.8 750.1,326.1"/><polygon points="716.5,566.4 806.8,500.8 897.2,566.4 862.7,672.7 751.0,672.7"/><polygon points="512.0,715.0 602.4,780.6 567.8,886.9 456.2,886.9 421.6,780.6"/><polygon points="307.5,566.4 273.0,672.7 161.3,672.7 126.8,566.4 217.2,500.8"/><polygon points="385.6,326.1 273.9,326.1 239.4,219.8 329.8,154.2 420.1,219.8"/></g>
+  <g stroke="#14263B" stroke-width="9" stroke-linecap="round"><line x1="512.0" y1="400.0" x2="512.0" y2="220.0"/><line x1="607.1" y1="469.1" x2="778.3" y2="413.5"/><line x1="570.8" y1="580.9" x2="676.6" y2="726.5"/><line x1="453.2" y1="580.9" x2="347.4" y2="726.5"/><line x1="416.9" y1="469.1" x2="245.7" y2="413.5"/></g>
+  <polygon points="512.0,400.0 607.1,469.1 570.8,580.9 453.2,580.9 416.9,469.1" fill="#14263B" stroke="#14263B" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="512" cy="500" r="280" fill="url(#shade)"/>
+</g>
+<circle cx="512" cy="500" r="280" fill="none" stroke="#C9974F" stroke-width="16"/></svg>

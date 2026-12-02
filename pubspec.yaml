@@ -70,11 +70,20 @@ dev_dependencies:
   drift_dev: ^2.35.3
   build_runner: ^2.15.1
   mocktail: ^1.0.5
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon/icon.png
+  remove_alpha_ios: true
+  adaptive_icon_background: "#487D64"
+  adaptive_icon_foreground: assets/icon/foreground.png
+
 flutter:
 
   # The following line ensures that the Material Icons font is
