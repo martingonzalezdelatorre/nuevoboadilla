@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/match_setup.dart';
+import 'acta_import_dialog.dart';
 import 'providers.dart';
 
 /// Preparación del partido: datos, configuración y convocatoria.
@@ -201,6 +202,26 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
           onPressed: () => context.go('/teams/${_match.teamId}/matches'),
         ),
         title: Text(widget.title),
+        actions: [
+          // Partido ya guardado y aún sin jugar: se puede rellenar con el
+          // acta, y pasa a terminado.
+          if (_match.id != null && !_locked)
+            IconButton(
+              tooltip: l.importActa,
+              icon: const Icon(Icons.fact_check_outlined),
+              onPressed: () async {
+                final imported = await showActaImport(
+                  context,
+                  match: _match.copyWith(opponent: _opponent.text.trim()),
+                );
+                if (imported && context.mounted) {
+                  context.go(
+                    '/teams/${_match.teamId}/matches/${_match.id}/summary',
+                  );
+                }
+              },
+            ),
+        ],
       ),
       body: Column(
         children: [

@@ -1,0 +1,380 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/import/import_source_bar.dart';
+import '../../../core/import/import_sources.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../club/presentation/providers.dart';
+import '../../match_live/domain/live_match.dart' show EventType;
+import '../../match_live/presentation/providers.dart';
+import '../../teams/presentation/providers.dart';
+import '../domain/acta_import.dart';
+import '../domain/match_setup.dart';
+import 'providers.dart';
+
+/// Abre el diálogo para cargar el acta de la federación de un partido
+/// (enlace, captura o foto, o texto copiado) y guardar en él los minutos,
+/// goles y tarjetas de tu equipo.
+///
+/// Devuelve `true` si se importó el acta (el partido queda terminado).
+Future<bool> showActaImport(
+  BuildContext context, {
+  required MatchInfo match,
+}) async {
+  final imported = await showDialog<bool>(
+    context: context,
+    builder: (_) => _ActaImportDialog(match: match),
+  );
+  return imported ?? false;
+}
+
+class _ActaImportDialog extends ConsumerStatefulWidget {
+  const _ActaImportDialog({required this.match});
+  final MatchInfo match;
+
+  @override
+  ConsumerState<_ActaImportDialog> createState() => _ActaImportDialogState();
+}
+
+class _ActaImportDialogState extends ConsumerState<_ActaImportDialog> {
+  Acta? _acta;
+  bool _ourIsHome = true;
+  bool _unreadable = false;
+  bool _saving = false;
+
+  /// El partido ya tiene convocatoria o eventos que el acta sustituirá.
+  bool _hasData = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkExisting();
+  }
+
+  Future<void> _checkExisting() async {
+    final live = await ref.read(liveRepositoryProvider).load(widget.match.id!);
+    if (mounted && (live.players.isNotEmpty || live.events.isNotEmpty)) {
+      setState(() => _hasData = true);
+    }
+  }
+
+  /// Lee lo cargado. Si es solo un enlace (p. ej. pegado), baja antes la página.
+  Future<void> _load(String raw) async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    var text = raw.trim();
+    if (RegExp(r'^https?://\S+$').hasMatch(text)) {
+      try {
+        text = await ImportSources.url(text);
+      } on ImportException {
+        messenger.showSnackBar(SnackBar(content: Text(l.importErrNetwork)));
+        return;
+      }
+    }
+    if (!mounted) return;
+    final acta = readActa(text);
+    setState(() {
+      _acta = acta;
+      _unreadable = acta == null;
+      if (acta != null) {
+        _ourIsHome = detectOurSideIsHome(
+          acta,
+          opponent: widget.match.opponent,
+          matchIsHome: widget.match.isHome,
+          club: ref.read(clubNameProvider).value,
+        );
+      }
+    });
+  }
+
+  Future<void> _import(ActaImportPlan plan) async {
+    setState(() => _saving = true);
+    await ref.read(matchRepositoryProvider).applyActa(widget.match.id!, plan);
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final acta = _acta;
+
+    ActaImportPlan? plan;
+    if (acta != null) {
+      final team = ref
+          .watch(teamsProvider)
+          .value
+          ?.where((t) => t.id == widget.match.teamId)
+          .firstOrNull;
+      final roster =
+          ref.watch(playersProvider(widget.match.teamId)).value ?? const [];
+      final ours = _ourIsHome ? acta.home : acta.away;
+      plan = buildActaPlan(
+        acta: acta,
+        ourIsHome: _ourIsHome,
+        teamId: widget.match.teamId,
+        roster: roster,
+        base: widget.match.config,
+        rules: ActaRules.forActa(
+          competition: acta.competition,
+          teamCategory: team?.category,
+          hasSubs: ours.subs.isNotEmpty,
+          fallback: widget.match.config,
+        ),
+      );
+    }
+
+    final Widget body = acta == null || plan == null
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.actaHint),
+              const SizedBox(height: 12),
+              ImportSourceBar(
+                allowLink: true,
+                cellSeparator: '\n',
+                linkTitle: l.actaLinkTitle,
+                onText: _load,
+              ),
+              if (_unreadable)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    l.actaUnreadable,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+            ],
+          )
+        : _Preview(
+            acta: acta,
+            plan: plan,
+            match: widget.match,
+            ourIsHome: _ourIsHome,
+            hasData: _hasData,
+            onSwap: () => setState(() => _ourIsHome = !_ourIsHome),
+            onOther: () => setState(() {
+              _acta = null;
+              _unreadable = false;
+            }),
+          );
+
+    return AlertDialog(
+      title: Text(l.importActa),
+      content: SizedBox(width: 420, child: SingleChildScrollView(child: body)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: plan == null || _saving ? null : () => _import(plan!),
+          child: Text(l.importActa),
+        ),
+      ],
+    );
+  }
+}
+
+/// Lo que se va a guardar: equipo, reglas de minutos, avisos y, por jugador,
+/// minutos, goles y tarjetas.
+class _Preview extends StatelessWidget {
+  const _Preview({
+    required this.acta,
+    required this.plan,
+    required this.match,
+    required this.ourIsHome,
+    required this.hasData,
+    required this.onSwap,
+    required this.onOther,
+  });
+
+  final Acta acta;
+  final ActaImportPlan plan;
+  final MatchInfo match;
+  final bool ourIsHome;
+  final bool hasData;
+  final VoidCallback onSwap;
+  final VoidCallback onOther;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final warning = TextStyle(color: theme.colorScheme.error);
+    final ours = ourIsHome ? acta.home : acta.away;
+    final rules = plan.rules;
+    final date = acta.date;
+    final sameDay = date == null || DateUtils.isSameDay(date, match.date);
+
+    final players = [...plan.players]
+      ..sort((a, b) {
+        // Titulares primero, luego suplentes, cada grupo por dorsal.
+        final byRole = a.role.index.compareTo(b.role.index);
+        return byRole != 0 ? byRole : a.number.compareTo(b.number);
+      });
+    final newNames = [
+      for (final p in plan.players)
+        if (p.isNew) p.player.fullName,
+    ];
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l.actaMatchTitle(
+            acta.home.team,
+            '${acta.home.score}',
+            '${acta.away.score}',
+            acta.away.team,
+          ),
+          style: theme.textTheme.titleMedium,
+        ),
+        if (acta.competition != null || date != null)
+          Text(
+            [
+              if ((acta.competition ?? '').isNotEmpty) acta.competition!,
+              if (acta.round != null) l.roundName(acta.round!),
+              if (date != null) DateFormat('d MMM yyyy', 'es').format(date),
+            ].join(' · '),
+            style: theme.textTheme.bodySmall,
+          ),
+        const SizedBox(height: 8),
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          children: [
+            Text(l.actaOurTeam(ours.team)),
+            TextButton(onPressed: onSwap, child: Text(l.actaNotThisTeam)),
+            TextButton(onPressed: onOther, child: Text(l.actaOther)),
+          ],
+        ),
+        Text(
+          rules.registeredSubs
+              ? l.actaRulesRegistered('${rules.numPeriods}', '${rules.periodMinutes}')
+              : l.actaRulesUnlisted(
+                  '${ActaRules.unlistedSubstituteMinutes}',
+                  '${rules.numPeriods}',
+                  '${rules.periodMinutes}',
+                ),
+          style: theme.textTheme.bodySmall,
+        ),
+        if (hasData)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(l.actaReplace, style: warning),
+          ),
+        if (!sameDay)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              l.actaOtherDate(DateFormat('d MMM yyyy', 'es').format(date)),
+              style: warning,
+            ),
+          ),
+        if (acta.cardsApproximate)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(l.actaCardsApprox, style: theme.textTheme.bodySmall),
+          ),
+        if (plan.unmatchedEvents > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(l.actaUnmatched('${plan.unmatchedEvents}'), style: warning),
+          ),
+        if (newNames.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              l.actaNewPlayers('${newNames.length}', newNames.join(', ')),
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        const Divider(height: 24),
+        for (final p in players)
+          _PlayerLine(
+            player: p,
+            goals: plan.count(plan.players.indexOf(p), EventType.goal),
+            yellows: plan.count(plan.players.indexOf(p), EventType.yellow),
+            reds: plan.count(plan.players.indexOf(p), EventType.red),
+          ),
+      ],
+    );
+  }
+}
+
+class _PlayerLine extends StatelessWidget {
+  const _PlayerLine({
+    required this.player,
+    required this.goals,
+    required this.yellows,
+    required this.reds,
+  });
+  final PlannedPlayer player;
+  final int goals;
+  final int yellows;
+  final int reds;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget card(Color color, int count) => Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 9, height: 13, color: color),
+          if (count > 1) Text(' $count', style: theme.textTheme.bodySmall),
+        ],
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 30,
+            child: Text(
+              '${player.number}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              player.player.fullName,
+              overflow: TextOverflow.ellipsis,
+              style: player.role == PlayerRole.starter
+                  ? const TextStyle(fontWeight: FontWeight.w600)
+                  : null,
+            ),
+          ),
+          if (player.isNew)
+            const Padding(
+              padding: EdgeInsets.only(left: 4),
+              child: Icon(Icons.person_add_alt, size: 15),
+            ),
+          if (goals > 0) ...[
+            const SizedBox(width: 6),
+            const Icon(Icons.sports_soccer, size: 15),
+            if (goals > 1) Text('$goals', style: theme.textTheme.bodySmall),
+          ],
+          if (yellows > 0) card(const Color(0xFFF9A825), yellows),
+          if (reds > 0) card(const Color(0xFFD32F2F), reds),
+          SizedBox(
+            width: 52,
+            child: Text(
+              "${player.minutes}'",
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -128,6 +128,10 @@ String _key(String name) {
   return s;
 }
 
+/// Pasa "GARCÍA DE LA O" a "García de la O" (para dar de alta jugadores leídos
+/// de un acta, que vienen en mayúsculas).
+String capitalizeName(String s) => _capitalize(s);
+
 /// Pasa "GARCÍA DE LA O" a "García de la O". Respeta lo que ya venga con
 /// mayúsculas y minúsculas mezcladas.
 String _capitalize(String s) {

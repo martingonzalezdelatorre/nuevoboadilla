@@ -1509,6 +1509,101 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No hay partidos nuevos que importar.'**
   String get noPendingMatches;
+
+  /// No description provided for @importActa.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar acta'**
+  String get importActa;
+
+  /// No description provided for @actaHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Carga el acta del partido: enlace de la federación, captura o foto, o texto copiado de la página. Se incorporan los minutos, goles y tarjetas de tu equipo.'**
+  String get actaHint;
+
+  /// No description provided for @actaLinkTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Enlace del acta'**
+  String get actaLinkTitle;
+
+  /// No description provided for @actaUnreadable.
+  ///
+  /// In es, this message translates to:
+  /// **'No se reconoce un acta en lo cargado.'**
+  String get actaUnreadable;
+
+  /// No description provided for @actaOurTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu equipo: {team}'**
+  String actaOurTeam(Object team);
+
+  /// No description provided for @actaNotThisTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'No es este equipo'**
+  String get actaNotThisTeam;
+
+  /// No description provided for @actaOther.
+  ///
+  /// In es, this message translates to:
+  /// **'Otra acta'**
+  String get actaOther;
+
+  /// No description provided for @actaMatchTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'{home} {homeGoals} - {awayGoals} {away}'**
+  String actaMatchTitle(
+    Object home,
+    Object homeGoals,
+    Object awayGoals,
+    Object away,
+  );
+
+  /// No description provided for @actaRulesRegistered.
+  ///
+  /// In es, this message translates to:
+  /// **'Minutos según los cambios del acta · {periods} × {minutes} min'**
+  String actaRulesRegistered(Object periods, Object minutes);
+
+  /// No description provided for @actaRulesUnlisted.
+  ///
+  /// In es, this message translates to:
+  /// **'El acta no anota los cambios: titulares todo el partido y suplentes {sub} min · {periods} × {minutes} min'**
+  String actaRulesUnlisted(Object sub, Object periods, Object minutes);
+
+  /// No description provided for @actaNewPlayers.
+  ///
+  /// In es, this message translates to:
+  /// **'Se darán de alta {count} jugadores que no están en la plantilla: {names}'**
+  String actaNewPlayers(Object count, Object names);
+
+  /// No description provided for @actaUnmatched.
+  ///
+  /// In es, this message translates to:
+  /// **'{count} datos del acta citan a jugadores que no se han podido identificar y se omiten.'**
+  String actaUnmatched(Object count);
+
+  /// No description provided for @actaCardsApprox.
+  ///
+  /// In es, this message translates to:
+  /// **'Con una foto o texto no se distingue la amarilla de la roja: todas las tarjetas se toman como amarillas.'**
+  String get actaCardsApprox;
+
+  /// No description provided for @actaReplace.
+  ///
+  /// In es, this message translates to:
+  /// **'Este partido ya tiene convocatoria o minutos: se sustituirán por los del acta.'**
+  String get actaReplace;
+
+  /// No description provided for @actaOtherDate.
+  ///
+  /// In es, this message translates to:
+  /// **'La fecha del acta ({date}) no coincide con la del partido. Comprueba que es el acta correcta.'**
+  String actaOtherDate(Object date);
 }
 
 class _AppLocalizationsDelegate

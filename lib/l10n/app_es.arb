@@ -413,5 +413,62 @@
       "team": {}
     }
   },
-  "noPendingMatches": "No hay partidos nuevos que importar."
+  "noPendingMatches": "No hay partidos nuevos que importar.",
+  "importActa": "Importar acta",
+  "actaHint": "Carga el acta del partido: enlace de la federación, captura o foto, o texto copiado de la página. Se incorporan los minutos, goles y tarjetas de tu equipo.",
+  "actaLinkTitle": "Enlace del acta",
+  "actaUnreadable": "No se reconoce un acta en lo cargado.",
+  "actaOurTeam": "Tu equipo: {team}",
+  "@actaOurTeam": {
+    "placeholders": {
+      "team": {}
+    }
+  },
+  "actaNotThisTeam": "No es este equipo",
+  "actaOther": "Otra acta",
+  "actaMatchTitle": "{home} {homeGoals} - {awayGoals} {away}",
+  "@actaMatchTitle": {
+    "placeholders": {
+      "home": {},
+      "homeGoals": {},
+      "awayGoals": {},
+      "away": {}
+    }
+  },
+  "actaRulesRegistered": "Minutos según los cambios del acta · {periods} × {minutes} min",
+  "@actaRulesRegistered": {
+    "placeholders": {
+      "periods": {},
+      "minutes": {}
+    }
+  },
+  "actaRulesUnlisted": "El acta no anota los cambios: titulares todo el partido y suplentes {sub} min · {periods} × {minutes} min",
+  "@actaRulesUnlisted": {
+    "placeholders": {
+      "sub": {},
+      "periods": {},
+      "minutes": {}
+    }
+  },
+  "actaNewPlayers": "Se darán de alta {count} jugadores que no están en la plantilla: {names}",
+  "@actaNewPlayers": {
+    "placeholders": {
+      "count": {},
+      "names": {}
+    }
+  },
+  "actaUnmatched": "{count} datos del acta citan a jugadores que no se han podido identificar y se omiten.",
+  "@actaUnmatched": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "actaCardsApprox": "Con una foto o texto no se distingue la amarilla de la roja: todas las tarjetas se toman como amarillas.",
+  "actaReplace": "Este partido ya tiene convocatoria o minutos: se sustituirán por los del acta.",
+  "actaOtherDate": "La fecha del acta ({date}) no coincide con la del partido. Comprueba que es el acta correcta.",
+  "@actaOtherDate": {
+    "placeholders": {
+      "date": {}
+    }
+  }
 }

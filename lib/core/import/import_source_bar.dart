@@ -17,6 +17,7 @@ class ImportSourceBar extends StatefulWidget {
     required this.onText,
     this.cellSeparator = ', ',
     this.allowLink = false,
+    this.linkTitle,
   });
 
   final ValueChanged<String> onText;
@@ -26,6 +27,9 @@ class ImportSourceBar extends StatefulWidget {
   final String cellSeparator;
   final bool allowLink;
 
+  /// Título de la ventana del enlace; por defecto, el del calendario.
+  final String? linkTitle;
+
   @override
   State<ImportSourceBar> createState() => _ImportSourceBarState();
 }
@@ -34,7 +38,8 @@ class ImportSourceBar extends StatefulWidget {
 /// campo de texto se libere con el propio diálogo: liberarlo al volver de
 /// `showDialog` rompe la animación de cierre («used after being disposed»).
 class _LinkDialog extends StatefulWidget {
-  const _LinkDialog();
+  const _LinkDialog({this.title});
+  final String? title;
 
   @override
   State<_LinkDialog> createState() => _LinkDialogState();
@@ -53,7 +58,7 @@ class _LinkDialogState extends State<_LinkDialog> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return AlertDialog(
-      title: Text(l.linkTitle),
+      title: Text(widget.title ?? l.linkTitle),
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -105,7 +110,7 @@ class _ImportSourceBarState extends State<ImportSourceBar> {
   Future<void> _link() async {
     final address = await showDialog<String>(
       context: context,
-      builder: (_) => const _LinkDialog(),
+      builder: (_) => _LinkDialog(title: widget.linkTitle),
     );
     if (address == null || address.trim().isEmpty) return;
     await _run(() => ImportSources.url(address));

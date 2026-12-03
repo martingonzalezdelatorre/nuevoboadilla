@@ -797,4 +797,71 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get noPendingMatches => 'No hay partidos nuevos que importar.';
+
+  @override
+  String get importActa => 'Importar acta';
+
+  @override
+  String get actaHint =>
+      'Carga el acta del partido: enlace de la federación, captura o foto, o texto copiado de la página. Se incorporan los minutos, goles y tarjetas de tu equipo.';
+
+  @override
+  String get actaLinkTitle => 'Enlace del acta';
+
+  @override
+  String get actaUnreadable => 'No se reconoce un acta en lo cargado.';
+
+  @override
+  String actaOurTeam(Object team) {
+    return 'Tu equipo: $team';
+  }
+
+  @override
+  String get actaNotThisTeam => 'No es este equipo';
+
+  @override
+  String get actaOther => 'Otra acta';
+
+  @override
+  String actaMatchTitle(
+    Object home,
+    Object homeGoals,
+    Object awayGoals,
+    Object away,
+  ) {
+    return '$home $homeGoals - $awayGoals $away';
+  }
+
+  @override
+  String actaRulesRegistered(Object periods, Object minutes) {
+    return 'Minutos según los cambios del acta · $periods × $minutes min';
+  }
+
+  @override
+  String actaRulesUnlisted(Object sub, Object periods, Object minutes) {
+    return 'El acta no anota los cambios: titulares todo el partido y suplentes $sub min · $periods × $minutes min';
+  }
+
+  @override
+  String actaNewPlayers(Object count, Object names) {
+    return 'Se darán de alta $count jugadores que no están en la plantilla: $names';
+  }
+
+  @override
+  String actaUnmatched(Object count) {
+    return '$count datos del acta citan a jugadores que no se han podido identificar y se omiten.';
+  }
+
+  @override
+  String get actaCardsApprox =>
+      'Con una foto o texto no se distingue la amarilla de la roja: todas las tarjetas se toman como amarillas.';
+
+  @override
+  String get actaReplace =>
+      'Este partido ya tiene convocatoria o minutos: se sustituirán por los del acta.';
+
+  @override
+  String actaOtherDate(Object date) {
+    return 'La fecha del acta ($date) no coincide con la del partido. Comprueba que es el acta correcta.';
+  }
 }

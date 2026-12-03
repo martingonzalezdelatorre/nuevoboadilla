@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../match_live/presentation/providers.dart';
+import '../../match_setup/presentation/acta_import_dialog.dart';
 import '../../teams/presentation/providers.dart' show teamsProvider;
 import '../data/export_service.dart';
 import '../domain/match_summary.dart';
@@ -142,6 +143,14 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
               onPressed: () => context.go('/teams/${widget.teamId}/matches'),
             ),
             title: Text(l.summary),
+            actions: [
+              // Incorporar al partido los minutos, goles y tarjetas del acta.
+              IconButton(
+                tooltip: l.importActa,
+                icon: const Icon(Icons.fact_check_outlined),
+                onPressed: () => showActaImport(context, match: live.info),
+              ),
+            ],
           ),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(12),

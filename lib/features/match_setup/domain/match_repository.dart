@@ -1,3 +1,4 @@
+import 'acta_import.dart';
 import 'match_setup.dart';
 
 /// Contrato de acceso a partidos y convocatorias.
@@ -14,6 +15,11 @@ abstract class MatchRepository {
 
   /// Alta en bloque de partidos programados, sin convocatoria.
   Future<void> addMatches(List<MatchInfo> matches);
+
+  /// Guarda en un partido lo leído de su acta: sustituye la convocatoria, los
+  /// tramos y los eventos que hubiera, da de alta a los jugadores que no estén
+  /// en la plantilla y deja el partido terminado, con el resultado del acta.
+  Future<void> applyActa(int matchId, ActaImportPlan plan);
 
   Future<void> deleteMatch(int id);
 }
