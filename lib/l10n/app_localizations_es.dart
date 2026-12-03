@@ -474,6 +474,31 @@ class AppLocalizationsEs extends AppLocalizations {
   String get stintOngoing => 'en juego';
 
   @override
+  String editMinutesOf(Object name) {
+    return 'Minutos de $name';
+  }
+
+  @override
+  String get stintEnterField => 'Entra (min)';
+
+  @override
+  String get stintExitField => 'Sale (min)';
+
+  @override
+  String get addStint => 'Añadir tramo';
+
+  @override
+  String get removeStint => 'Quitar tramo';
+
+  @override
+  String get tapToEditMinutes =>
+      'Toca un jugador de la tabla para corregir sus minutos.';
+
+  @override
+  String get errInvalidStints =>
+      'Minutos no válidos: la salida debe ser posterior a la entrada, dentro de la misma parte y sin solapar otro tramo.';
+
+  @override
   String totalMin(Object m) {
     return '$m min';
   }
@@ -499,6 +524,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String exportError(Object error) {
     return 'No se pudo exportar: $error';
   }
+
+  @override
+  String get statsExport => 'Exportar estadísticas';
+
+  @override
+  String get exportCsvShort => 'CSV';
+
+  @override
+  String get exportJson => 'JSON';
 
   @override
   String get statsTitle => 'Estadísticas';
@@ -855,6 +889,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get actaCardsApprox =>
       'Con una foto o texto no se distingue la amarilla de la roja: todas las tarjetas se toman como amarillas.';
+
+  @override
+  String get actaPending =>
+      'Acta cargada, pendiente de guardar. Pulsa Guardar para aplicarla o Cancelar para descartarla.';
 
   @override
   String get actaReplace =>

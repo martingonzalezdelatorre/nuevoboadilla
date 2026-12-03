@@ -11,22 +11,21 @@ import '../../match_live/presentation/providers.dart';
 import '../../teams/presentation/providers.dart';
 import '../domain/acta_import.dart';
 import '../domain/match_setup.dart';
-import 'providers.dart';
 
 /// Abre el diálogo para cargar el acta de la federación de un partido
 /// (enlace, captura o foto, o texto copiado) y guardar en él los minutos,
 /// goles y tarjetas de tu equipo.
 ///
-/// Devuelve `true` si se importó el acta (el partido queda terminado).
-Future<bool> showActaImport(
+/// No guarda nada: devuelve lo que se importaría (o `null` si se cancela) para
+/// que la pantalla lo muestre y el usuario decida con Guardar o Cancelar.
+Future<ActaImportPlan?> showActaImport(
   BuildContext context, {
   required MatchInfo match,
-}) async {
-  final imported = await showDialog<bool>(
+}) {
+  return showDialog<ActaImportPlan>(
     context: context,
     builder: (_) => _ActaImportDialog(match: match),
   );
-  return imported ?? false;
 }
 
 class _ActaImportDialog extends ConsumerStatefulWidget {
@@ -41,7 +40,6 @@ class _ActaImportDialogState extends ConsumerState<_ActaImportDialog> {
   Acta? _acta;
   bool _ourIsHome = true;
   bool _unreadable = false;
-  bool _saving = false;
 
   /// El partido ya tiene convocatoria o eventos que el acta sustituirá.
   bool _hasData = false;
@@ -86,12 +84,6 @@ class _ActaImportDialogState extends ConsumerState<_ActaImportDialog> {
         );
       }
     });
-  }
-
-  Future<void> _import(ActaImportPlan plan) async {
-    setState(() => _saving = true);
-    await ref.read(matchRepositoryProvider).applyActa(widget.match.id!, plan);
-    if (mounted) Navigator.pop(context, true);
   }
 
   @override
@@ -171,7 +163,7 @@ class _ActaImportDialogState extends ConsumerState<_ActaImportDialog> {
           child: Text(l.cancel),
         ),
         FilledButton(
-          onPressed: plan == null || _saving ? null : () => _import(plan!),
+          onPressed: plan == null ? null : () => Navigator.pop(context, plan),
           child: Text(l.importActa),
         ),
       ],
@@ -294,6 +286,39 @@ class _Preview extends StatelessWidget {
               style: theme.textTheme.bodySmall,
             ),
           ),
+        const Divider(height: 24),
+        for (final p in players)
+          _PlayerLine(
+            player: p,
+            goals: plan.count(plan.players.indexOf(p), EventType.goal),
+            yellows: plan.count(plan.players.indexOf(p), EventType.yellow),
+            reds: plan.count(plan.players.indexOf(p), EventType.red),
+          ),
+      ],
+    );
+  }
+}
+
+/// Lo que traerá un acta ya cargada y pendiente de guardar: resultado y, por
+/// jugador, minutos, goles y tarjetas.
+class ActaPlanPreview extends StatelessWidget {
+  const ActaPlanPreview({super.key, required this.plan});
+  final ActaImportPlan plan;
+
+  @override
+  Widget build(BuildContext context) {
+    final players = [...plan.players]
+      ..sort((a, b) {
+        final byRole = a.role.index.compareTo(b.role.index);
+        return byRole != 0 ? byRole : a.number.compareTo(b.number);
+      });
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${plan.ourScore} - ${plan.rivalScore}',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
         const Divider(height: 24),
         for (final p in players)
           _PlayerLine(

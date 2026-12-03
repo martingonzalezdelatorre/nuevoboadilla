@@ -1,6 +1,7 @@
 import 'package:banquillo/core/database/app_database.dart';
 import 'package:banquillo/features/match_live/data/drift_live_repository.dart';
 import 'package:banquillo/features/match_live/domain/live_match.dart';
+import 'package:banquillo/features/match_live/domain/live_repository.dart';
 import 'package:banquillo/features/match_setup/data/drift_match_repository.dart';
 import 'package:banquillo/features/match_setup/domain/match_setup.dart';
 import 'package:banquillo/features/teams/data/drift_team_repository.dart';
@@ -311,6 +312,112 @@ void main() {
     final s = await state();
     expect(s.clock.phase, ClockPhase.finished);
     expect((await p(1)).stints.single.exit, 30 * 60);
+  });
+
+  group('corregir los minutos de un jugador', () {
+    Matcher invalidStints() => throwsA(
+      isA<LiveException>().having(
+        (e) => e.error,
+        'error',
+        LiveError.invalidStints,
+      ),
+    );
+
+    /// Partido terminado en el 35' con el 3 sustituido por el 8 en el 22'.
+    Future<void> finishedMatch() async {
+      await live.startMatch(matchId, t0);
+      await sub(3, 8, at(22));
+      await live.finishMatch(matchId, at(35));
+    }
+
+    test('modifica un tramo y cambian los minutos', () async {
+      await finishedMatch();
+      final p3 = await p(3);
+      await live.setPlayerStints(matchId, p3.matchPlayerId, [
+        (id: p3.stints.single.id, period: 0, enter: 0, exit: 20 * 60),
+      ]);
+      final after = await p(3);
+      expect(after.stints.single.exit, 20 * 60);
+      expect(after.stints.single.id, p3.stints.single.id);
+      expect(MinutesCalculator.minutes(after.playedSeconds(0)), 20);
+    });
+
+    test('añade un tramo en la 2.ª parte y borra los que faltan', () async {
+      await finishedMatch();
+      final p3 = await p(3);
+      await live.setPlayerStints(matchId, p3.matchPlayerId, [
+        (id: p3.stints.single.id, period: 0, enter: 0, exit: 22 * 60),
+        (id: null, period: 1, enter: 40 * 60, exit: 50 * 60),
+      ]);
+      final two = await p(3);
+      expect(two.stints.map((s) => s.period), [0, 1]);
+      expect(MinutesCalculator.minutes(two.playedSeconds(0)), 32);
+
+      await live.setPlayerStints(matchId, p3.matchPlayerId, [
+        (id: two.stints.last.id, period: 1, enter: 40 * 60, exit: 50 * 60),
+      ]);
+      final one = await p(3);
+      expect(one.stints.single.id, two.stints.last.id);
+      expect(MinutesCalculator.minutes(one.playedSeconds(0)), 10);
+    });
+
+    test('rechaza tramos fuera de su parte, al revés o solapados', () async {
+      await finishedMatch();
+      final p3 = await p(3);
+      final id3 = p3.stints.single.id;
+      Future<void> save(List<StintEdit> edits) =>
+          live.setPlayerStints(matchId, p3.matchPlayerId, edits);
+
+      // La salida pasa del final de la 1.ª parte (35') más el tiempo añadido.
+      await expectLater(
+        save([(id: id3, period: 0, enter: 0, exit: 60 * 60)]),
+        invalidStints(),
+      );
+      // Sale antes de entrar.
+      await expectLater(
+        save([(id: id3, period: 0, enter: 30 * 60, exit: 20 * 60)]),
+        invalidStints(),
+      );
+      // Entra antes de que empiece su parte.
+      await expectLater(
+        save([(id: id3, period: 1, enter: 20 * 60, exit: 40 * 60)]),
+        invalidStints(),
+      );
+      // Dos tramos que se pisan.
+      await expectLater(
+        save([
+          (id: id3, period: 0, enter: 0, exit: 22 * 60),
+          (id: null, period: 0, enter: 20 * 60, exit: 30 * 60),
+        ]),
+        invalidStints(),
+      );
+      // Un tramo ajeno.
+      await expectLater(
+        save([
+          (id: (await p(8)).stints.single.id, period: 0, enter: 0, exit: 60),
+        ]),
+        invalidStints(),
+      );
+      // Nada de lo anterior ha cambiado los datos.
+      expect((await p(3)).stints.single.exit, 22 * 60);
+    });
+
+    test('no se puede con el partido en juego', () async {
+      await live.startMatch(matchId, t0);
+      final p3 = await p(3);
+      await expectLater(
+        live.setPlayerStints(matchId, p3.matchPlayerId, [
+          (id: p3.stints.single.id, period: 0, enter: 0, exit: 600),
+        ]),
+        throwsA(
+          isA<LiveException>().having(
+            (e) => e.error,
+            'error',
+            LiveError.invalidPhase,
+          ),
+        ),
+      );
+    });
   });
 
   test('el estado se recupera de la BBDD (como al recargar la app)', () async {

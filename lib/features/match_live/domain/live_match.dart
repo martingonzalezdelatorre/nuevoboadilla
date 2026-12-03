@@ -296,6 +296,9 @@ enum LiveError {
   nothingToUndo,
   undoNotPossible,
   invalidMinute,
+
+  /// Tramos de un jugador incorrectos (fuera de su parte, solapados...).
+  invalidStints,
 }
 
 class LiveException implements Exception {

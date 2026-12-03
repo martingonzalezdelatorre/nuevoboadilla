@@ -20,7 +20,11 @@ class PlayerMinutes {
     required this.assists,
     required this.yellows,
     required this.red,
+    this.matchPlayerId,
   });
+
+  /// Convocatoria del jugador en el partido (para poder editar sus minutos).
+  final int? matchPlayerId;
   final int number;
   final String name;
   final bool starter;
@@ -184,6 +188,7 @@ class MatchSummary {
     final rows = <PlayerMinutes>[
       for (final p in live.players)
         PlayerMinutes(
+          matchPlayerId: p.matchPlayerId,
           number: p.number,
           name: name(p),
           starter: p.role == PlayerRole.starter,

@@ -9,10 +9,14 @@ import 'package:go_router/go_router.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../match_live/presentation/providers.dart';
+import '../../match_setup/domain/acta_import.dart' show ActaImportPlan;
 import '../../match_setup/presentation/acta_import_dialog.dart';
+import '../../match_setup/presentation/providers.dart'
+    show matchRepositoryProvider;
 import '../../teams/presentation/providers.dart' show teamsProvider;
 import '../data/export_service.dart';
 import '../domain/match_summary.dart';
+import 'stints_edit_dialog.dart';
 import 'summary_text.dart';
 
 /// Resumen del partido: resultado, goleadores, tarjetas, línea de tiempo y
@@ -29,6 +33,21 @@ class SummaryPage extends ConsumerStatefulWidget {
 class _SummaryPageState extends ConsumerState<SummaryPage> {
   final _captureKey = GlobalKey();
   bool _busy = false;
+
+  /// Acta cargada pero aún no guardada: se muestra y espera Guardar/Cancelar.
+  ActaImportPlan? _pending;
+
+  Future<void> _savePending() async {
+    final plan = _pending;
+    if (plan == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(matchRepositoryProvider).applyActa(widget.matchId, plan);
+      if (mounted) setState(() => _pending = null);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   /// Ejecuta una exportación mostrando el resultado o el error.
   Future<void> _export(
@@ -148,7 +167,17 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
               IconButton(
                 tooltip: l.importActa,
                 icon: const Icon(Icons.fact_check_outlined),
-                onPressed: () => showActaImport(context, match: live.info),
+                onPressed: _pending != null || _busy
+                    ? null
+                    : () async {
+                        final plan = await showActaImport(
+                          context,
+                          match: live.info,
+                        );
+                        if (plan != null && mounted) {
+                          setState(() => _pending = plan);
+                        }
+                      },
               ),
             ],
           ),
@@ -157,25 +186,89 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 900),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    buttons,
-                    const SizedBox(height: 12),
-                    // Todo lo que queda dentro se exporta como imagen.
-                    RepaintBoundary(
-                      key: _captureKey,
-                      child: Container(
-                        color: Theme.of(context).colorScheme.surface,
-                        padding: const EdgeInsets.all(8),
-                        child: _SummaryBody(summary: s),
+                child: _pending != null
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Card(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.tertiaryContainer,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(l.actaPending),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          ActaPlanPreview(plan: _pending!),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          buttons,
+                          if (s.finished) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              l.tapToEditMinutes,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          // Todo lo que queda dentro se exporta como imagen.
+                          RepaintBoundary(
+                            key: _captureKey,
+                            child: Container(
+                              color: Theme.of(context).colorScheme.surface,
+                              padding: const EdgeInsets.all(8),
+                              child: _SummaryBody(
+                                summary: s,
+                                onEditPlayer: s.finished
+                                    ? (row) => editPlayerMinutes(
+                                        context,
+                                        ref,
+                                        live: live,
+                                        player: live.playerById(
+                                          row.matchPlayerId,
+                                        )!,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
               ),
             ),
           ),
+          bottomNavigationBar: _pending == null
+              ? null
+              : SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextButton.icon(
+                            onPressed: _busy
+                                ? null
+                                : () => setState(() => _pending = null),
+                            icon: const Icon(Icons.close),
+                            label: Text(l.cancel),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: _busy ? null : _savePending,
+                            icon: const Icon(Icons.save),
+                            label: Text(l.save),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
         );
       },
     );
@@ -183,8 +276,11 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
 }
 
 class _SummaryBody extends StatelessWidget {
-  const _SummaryBody({required this.summary});
+  const _SummaryBody({required this.summary, this.onEditPlayer});
   final MatchSummary summary;
+
+  /// Si no es null, tocar un jugador de la tabla de minutos permite editarlos.
+  final void Function(PlayerMinutes row)? onEditPlayer;
 
   @override
   Widget build(BuildContext context) {
@@ -335,7 +431,17 @@ class _SummaryBody extends StatelessWidget {
         ),
         section(
           l.minutesTable,
-          Column(children: [for (final r in s.rows) _MinutesRow(row: r)]),
+          Column(
+            children: [
+              for (final r in s.rows)
+                _MinutesRow(
+                  row: r,
+                  onTap: onEditPlayer == null || r.matchPlayerId == null
+                      ? null
+                      : () => onEditPlayer!(r),
+                ),
+            ],
+          ),
         ),
       ],
     );
@@ -343,8 +449,11 @@ class _SummaryBody extends StatelessWidget {
 }
 
 class _MinutesRow extends StatelessWidget {
-  const _MinutesRow({required this.row});
+  const _MinutesRow({required this.row, this.onTap});
   final PlayerMinutes row;
+
+  /// Corregir los minutos del jugador (solo en partidos terminados).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -356,47 +465,60 @@ class _MinutesRow extends StatelessWidget {
       if (row.yellows > 0) '🟨 ${row.yellows}',
       if (row.red) '🟥',
     ].join('  ');
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 34,
-            child: Text(
-              '${row.number}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-            ),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${row.name}${row.starter ? '  *' : ''}',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 34,
+              child: Text(
+                '${row.number}',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
                 ),
-                if (row.stints.isNotEmpty)
-                  Text(
-                    '${stintsText(l, row)}  →  ${l.totalMin(row.minutes)}',
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  )
-                else
-                  Text(
-                    l.totalMin(0),
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-              ],
+              ),
             ),
-          ),
-          if (extras.isNotEmpty) Text(extras),
-        ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${row.name}${row.starter ? '  *' : ''}',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text.rich(
+                    TextSpan(
+                      style: TextStyle(color: scheme.onSurfaceVariant),
+                      children: [
+                        if (row.stints.isNotEmpty)
+                          TextSpan(text: '${stintsText(l, row)}  →  '),
+                        // El total, más destacado que los tramos.
+                        TextSpan(
+                          text: l.totalMin(row.minutes),
+                          style: TextStyle(
+                            color: scheme.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (extras.isNotEmpty) Text(extras),
+          ],
+        ),
       ),
     );
   }

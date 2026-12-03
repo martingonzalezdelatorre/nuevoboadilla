@@ -523,6 +523,81 @@ class DriftLiveRepository implements LiveMatchRepository {
         .write(PlayerStintsCompanion(enterSecond: Value(newSecond)));
   });
 
+  /// Tiempo añadido máximo que se admite al final de una parte.
+  static const _maxAddedSeconds = 20 * 60;
+
+  @override
+  Future<void> setPlayerStints(
+    int matchId,
+    int matchPlayerId,
+    List<StintEdit> stints,
+  ) => _tx(matchId, (s) async {
+    if (s.info.status == MatchStatus.inProgress) {
+      throw const LiveException(LiveError.invalidPhase);
+    }
+    final player = s.playerById(matchPlayerId);
+    if (player == null) throw const LiveException(LiveError.invalidStints);
+    final ownIds = {for (final st in player.stints) st.id};
+
+    // Cada tramo, dentro de su parte; y sin solaparse entre sí.
+    final periodSeconds = s.clock.periodSeconds;
+    for (final st in stints) {
+      final start = s.clock.offsetOf(st.period);
+      if (st.period < 0 ||
+          st.period >= s.info.config.numPeriods ||
+          (st.id != null && !ownIds.contains(st.id)) ||
+          st.enter < start ||
+          st.exit < st.enter ||
+          st.exit > start + periodSeconds + _maxAddedSeconds) {
+        throw const LiveException(LiveError.invalidStints);
+      }
+    }
+    final ordered = [...stints]
+      ..sort((a, b) {
+        final c = a.enter.compareTo(b.enter);
+        return c != 0 ? c : a.exit.compareTo(b.exit);
+      });
+    for (var i = 1; i < ordered.length; i++) {
+      if (ordered[i].enter < ordered[i - 1].exit) {
+        throw const LiveException(LiveError.invalidStints);
+      }
+    }
+
+    final keep = {
+      for (final st in stints)
+        if (st.id != null) st.id!,
+    };
+    for (final old in player.stints.where((st) => !keep.contains(st.id))) {
+      await (_db.delete(
+        _db.playerStints,
+      )..where((t) => t.id.equals(old.id))).go();
+    }
+    for (final st in stints) {
+      if (st.id == null) {
+        await _db
+            .into(_db.playerStints)
+            .insert(
+              PlayerStintsCompanion.insert(
+                matchPlayerId: matchPlayerId,
+                enterSecond: st.enter,
+                exitSecond: Value(st.exit),
+                period: Value(st.period),
+              ),
+            );
+      } else {
+        await (_db.update(
+          _db.playerStints,
+        )..where((t) => t.id.equals(st.id!))).write(
+          PlayerStintsCompanion(
+            enterSecond: Value(st.enter),
+            exitSecond: Value(st.exit),
+            period: Value(st.period),
+          ),
+        );
+      }
+    }
+  });
+
   // ------------------------------------------------------ goles y tarjetas ---
 
   /// Parte y segundo de un evento "ahora". En el descanso se anota al final

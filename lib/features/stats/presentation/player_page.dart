@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../match_live/domain/live_match.dart';
 import '../../match_live/presentation/providers.dart';
 import '../../match_setup/domain/match_setup.dart';
 import '../../match_setup/presentation/providers.dart';
@@ -18,8 +19,20 @@ typedef PlayerKey = ({int teamId, int playerId});
 /// estuvo convocado (del más reciente al más antiguo).
 typedef PlayerReport = ({
   PlayerSeasonStats total,
-  List<({MatchInfo match, PlayerSeasonStats stats})> matches,
+  List<({MatchInfo match, PlayerSeasonStats stats, List<String> goalMinutes})>
+  matches,
 });
+
+/// Minutos ("22'", "45+2'") en los que [playerId] marcó en [m].
+List<String> _goalMinutes(LiveMatch m, int? playerId) {
+  final lp = m.players.where((p) => p.player.id == playerId).firstOrNull;
+  if (lp == null) return const [];
+  return [
+    for (final e in m.events)
+      if (e.type == EventType.goal && e.matchPlayer1Id == lp.matchPlayerId)
+        m.clock.minuteLabel(e.second, e.period),
+  ];
+}
 
 final playerReportProvider = FutureProvider.autoDispose
     .family<PlayerReport?, PlayerKey>((ref, key) async {
@@ -40,7 +53,12 @@ final playerReportProvider = FutureProvider.autoDispose
         matches: [
           for (final m in finished)
             for (final s in SeasonStatsCalculator.compute([player], [m]))
-              if (s.called > 0) (match: m.info, stats: s),
+              if (s.called > 0)
+                (
+                  match: m.info,
+                  stats: s,
+                  goalMinutes: _goalMinutes(m, player.id),
+                ),
         ],
       );
     });
@@ -132,7 +150,11 @@ class PlayerPage extends ConsumerWidget {
                       child: Text(l.noPlayerMatches),
                     ),
                   for (final m in data.matches)
-                    _MatchRow(match: m.match, stats: m.stats),
+                    _MatchRow(
+                      match: m.match,
+                      stats: m.stats,
+                      goalMinutes: m.goalMinutes,
+                    ),
                 ],
               ),
             ),
@@ -230,9 +252,16 @@ class _StatTile extends StatelessWidget {
 }
 
 class _MatchRow extends StatelessWidget {
-  const _MatchRow({required this.match, required this.stats});
+  const _MatchRow({
+    required this.match,
+    required this.stats,
+    required this.goalMinutes,
+  });
   final MatchInfo match;
   final PlayerSeasonStats stats;
+
+  /// Minutos de sus goles en este partido.
+  final List<String> goalMinutes;
 
   @override
   Widget build(BuildContext context) {
@@ -243,15 +272,30 @@ class _MatchRow extends StatelessWidget {
           match.opponent,
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
-        subtitle: Text(
-          [
-            DateFormat('d MMM yyyy', 'es').format(match.date),
-            if (stats.starts > 0) l.playedAsStarter else l.playedAsSub,
-            if (stats.goals > 0) '${l.csvGoals}: ${stats.goals}',
-            if (stats.assists > 0) '${l.csvAssists}: ${stats.assists}',
-            if (stats.yellows > 0) '${l.csvYellows}: ${stats.yellows}',
-            if (stats.reds > 0) l.csvRed,
-          ].join(' · '),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              [
+                DateFormat('d MMM yyyy', 'es').format(match.date),
+                if (stats.starts > 0) l.playedAsStarter else l.playedAsSub,
+                if (stats.assists > 0) '${l.csvAssists}: ${stats.assists}',
+                if (stats.yellows > 0) '${l.csvYellows}: ${stats.yellows}',
+                if (stats.reds > 0) l.csvRed,
+              ].join(' · '),
+            ),
+            // Cuándo ha marcado: un balón por gol y el minuto de cada uno.
+            if (stats.goals > 0)
+              Text(
+                goalMinutes.isEmpty
+                    ? '⚽ ${stats.goals}'
+                    : goalMinutes.map((m) => '⚽ $m').join('   '),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+          ],
         ),
         trailing: Text(
           l.totalMin(stats.minutes),

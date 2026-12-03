@@ -23,6 +23,7 @@ String liveErrorText(AppLocalizations l, LiveError e) => switch (e) {
   LiveError.nothingToUndo => l.errNothingToUndo,
   LiveError.undoNotPossible => l.errUndoNotPossible,
   LiveError.invalidMinute => l.errInvalidMinute,
+  LiveError.invalidStints => l.errInvalidStints,
 };
 
 /// Ejecuta una acción mostrando el error (si lo hay) en un SnackBar.

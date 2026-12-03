@@ -77,7 +77,9 @@ void main() {
     expect(find.text('Ficha del jugador'), findsOneWidget);
     expect(find.text('Rival FC'), findsOneWidget);
     expect(find.text('30 min'), findsOneWidget);
-    expect(find.textContaining('Titular · Goles: 1'), findsOneWidget);
+    expect(find.textContaining('· Titular'), findsOneWidget);
+    // El gol se indica con su minuto.
+    expect(find.text("⚽ 5'"), findsOneWidget);
 
     await tester.tap(find.byTooltip('Editar jugador'));
     await settle();

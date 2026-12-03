@@ -101,20 +101,44 @@ void main() {
     expect(find.text('Pablo Monreal Roberto'), findsOneWidget);
     expect(find.text("38'"), findsOneWidget); // Óscar, entra en el 52'
 
+    Future<int> savedPlayers() async {
+      late int n;
+      await tester.runAsync(() async {
+        n = (await DriftLiveRepository(db).load(matchId)).players.length;
+      });
+      return n;
+    }
+
     await tester.tap(find.widgetWithText(FilledButton, 'Importar acta'));
     await settle();
+    // El diálogo se ha cerrado y el acta queda pendiente: aún no se guarda.
+    expect(find.text("Tu equipo: C.D. NUEVO BOADILLA 'H'"), findsNothing);
+    expect(find.textContaining('pendiente de guardar'), findsOneWidget);
+    expect(await savedPlayers(), 0);
 
-    late int players;
+    // Cancelar la descarta sin tocar el partido.
+    await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+    await settle();
+    expect(find.textContaining('pendiente de guardar'), findsNothing);
+    expect(await savedPlayers(), 0);
+
+    // Cargarla de nuevo y Guardar la persiste.
+    await tester.tap(find.byTooltip('Importar acta'));
+    await settle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Pegar'));
+    await settle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Importar acta'));
+    await settle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+    await settle();
+
     late int goals;
     await tester.runAsync(() async {
-      final m = await DriftLiveRepository(db).load(matchId);
-      players = m.players.length;
-      goals = m.ourScore;
+      goals = (await DriftLiveRepository(db).load(matchId)).ourScore;
     });
-    expect(players, 14);
+    expect(await savedPlayers(), 14);
     expect(goals, 3);
-    // El diálogo se ha cerrado.
-    expect(find.text("Tu equipo: C.D. NUEVO BOADILLA 'H'"), findsNothing);
+    expect(find.textContaining('pendiente de guardar'), findsNothing);
 
     appRouter.go('/');
     await tester.pumpWidget(const SizedBox());

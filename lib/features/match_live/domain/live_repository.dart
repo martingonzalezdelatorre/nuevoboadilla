@@ -89,4 +89,18 @@ abstract class LiveMatchRepository {
 
   /// Borra un gol o una amarilla (las rojas y los cambios no se borran aquí).
   Future<void> deleteEvent(int matchId, int eventId, DateTime now);
+
+  /// Sustituye los tramos en el campo de un jugador (sus minutos) en un
+  /// partido que no está en juego. Los tramos con [StintEdit.id] se
+  /// modifican, los que no vienen en la lista se borran y los de id null se
+  /// crean. No toca los cambios de la línea de tiempo.
+  Future<void> setPlayerStints(
+    int matchId,
+    int matchPlayerId,
+    List<StintEdit> stints,
+  );
 }
+
+/// Tramo de un jugador a guardar: [id] null = tramo nuevo; [enter] y [exit]
+/// son segundos de partido y [period] la parte (0, 1…) a la que pertenece.
+typedef StintEdit = ({int? id, int period, int enter, int exit});

@@ -910,6 +910,48 @@ abstract class AppLocalizations {
   /// **'en juego'**
   String get stintOngoing;
 
+  /// No description provided for @editMinutesOf.
+  ///
+  /// In es, this message translates to:
+  /// **'Minutos de {name}'**
+  String editMinutesOf(Object name);
+
+  /// No description provided for @stintEnterField.
+  ///
+  /// In es, this message translates to:
+  /// **'Entra (min)'**
+  String get stintEnterField;
+
+  /// No description provided for @stintExitField.
+  ///
+  /// In es, this message translates to:
+  /// **'Sale (min)'**
+  String get stintExitField;
+
+  /// No description provided for @addStint.
+  ///
+  /// In es, this message translates to:
+  /// **'Añadir tramo'**
+  String get addStint;
+
+  /// No description provided for @removeStint.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar tramo'**
+  String get removeStint;
+
+  /// No description provided for @tapToEditMinutes.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca un jugador de la tabla para corregir sus minutos.'**
+  String get tapToEditMinutes;
+
+  /// No description provided for @errInvalidStints.
+  ///
+  /// In es, this message translates to:
+  /// **'Minutos no válidos: la salida debe ser posterior a la entrada, dentro de la misma parte y sin solapar otro tramo.'**
+  String get errInvalidStints;
+
   /// No description provided for @totalMin.
   ///
   /// In es, this message translates to:
@@ -951,6 +993,24 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No se pudo exportar: {error}'**
   String exportError(Object error);
+
+  /// No description provided for @statsExport.
+  ///
+  /// In es, this message translates to:
+  /// **'Exportar estadísticas'**
+  String get statsExport;
+
+  /// No description provided for @exportCsvShort.
+  ///
+  /// In es, this message translates to:
+  /// **'CSV'**
+  String get exportCsvShort;
+
+  /// No description provided for @exportJson.
+  ///
+  /// In es, this message translates to:
+  /// **'JSON'**
+  String get exportJson;
 
   /// No description provided for @statsTitle.
   ///
@@ -1592,6 +1652,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Con una foto o texto no se distingue la amarilla de la roja: todas las tarjetas se toman como amarillas.'**
   String get actaCardsApprox;
+
+  /// No description provided for @actaPending.
+  ///
+  /// In es, this message translates to:
+  /// **'Acta cargada, pendiente de guardar. Pulsa Guardar para aplicarla o Cancelar para descartarla.'**
+  String get actaPending;
 
   /// No description provided for @actaReplace.
   ///

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/match_setup.dart';
+import '../domain/acta_import.dart' show ActaImportPlan;
 import 'acta_import_dialog.dart';
 import 'providers.dart';
 
@@ -51,6 +52,10 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
   late final _competition = TextEditingController(
     text: _match.competition ?? '',
   );
+
+  /// Acta cargada y aún sin guardar: al guardar sustituye convocatoria y
+  /// minutos y el partido pasa a terminado.
+  ActaImportPlan? _pendingActa;
 
   bool get _locked => _match.status != MatchStatus.scheduled;
 
@@ -136,13 +141,30 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
       competition: comp,
       clearCompetition: comp.isEmpty,
     );
-    final id = await ref.read(matchRepositoryProvider).saveSetup(m, _entries);
+    final repo = ref.read(matchRepositoryProvider);
+    final id = await repo.saveSetup(m, _entries);
+    final plan = _pendingActa;
+    if (plan != null) await repo.applyActa(id, plan); // pasa a terminado
     if (!mounted) return;
     context.go(
-      goLive
+      plan != null
+          ? '/teams/${m.teamId}/matches/$id/summary'
+          : goLive
           ? '/teams/${m.teamId}/matches/$id/live'
           : '/teams/${m.teamId}/matches',
     );
+  }
+
+  /// Descarta lo editado y deja el formulario como estaba al entrar.
+  void _cancel() {
+    setState(() {
+      _match = widget.initial.match;
+      _entries = widget.initial.entries;
+      _opponent.text = _match.opponent;
+      _competition.text = _match.competition ?? '';
+      _pendingActa = null;
+    });
+    _formKey.currentState?.reset();
   }
 
   @override
@@ -210,14 +232,12 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
               tooltip: l.importActa,
               icon: const Icon(Icons.fact_check_outlined),
               onPressed: () async {
-                final imported = await showActaImport(
+                final plan = await showActaImport(
                   context,
                   match: _match.copyWith(opponent: _opponent.text.trim()),
                 );
-                if (imported && context.mounted) {
-                  context.go(
-                    '/teams/${_match.teamId}/matches/${_match.id}/summary',
-                  );
+                if (plan != null && mounted) {
+                  setState(() => _pendingActa = plan);
                 }
               },
             ),
@@ -228,6 +248,11 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
           if (_locked)
             MaterialBanner(
               content: Text(l.matchLocked),
+              actions: const [SizedBox.shrink()],
+            ),
+          if (_pendingActa != null)
+            MaterialBanner(
+              content: Text(l.actaPending),
               actions: const [SizedBox.shrink()],
             ),
           Expanded(
@@ -248,8 +273,16 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
                       icon: const Icon(Icons.save),
                       label: Text(l.save),
                     );
+                    final cancel = TextButton.icon(
+                      onPressed: _cancel,
+                      icon: const Icon(Icons.close),
+                      label: Text(l.cancel),
+                    );
                     final start = FilledButton.icon(
-                      onPressed: ready ? () => _save(goLive: true) : null,
+                      // Con un acta pendiente el partido pasa a terminado.
+                      onPressed: ready && _pendingActa == null
+                          ? () => _save(goLive: true)
+                          : null,
                       icon: const Icon(Icons.play_arrow),
                       label: Text(l.saveAndStart),
                     );
@@ -259,12 +292,20 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
                         children: [
                           SizedBox(width: double.infinity, child: start),
                           const SizedBox(height: 8),
-                          SizedBox(width: double.infinity, child: save),
+                          Row(
+                            children: [
+                              Expanded(child: save),
+                              const SizedBox(width: 8),
+                              Expanded(child: cancel),
+                            ],
+                          ),
                         ],
                       );
                     }
                     return Row(
                       children: [
+                        Expanded(child: cancel),
+                        const SizedBox(width: 12),
                         Expanded(child: save),
                         const SizedBox(width: 12),
                         Expanded(child: start),

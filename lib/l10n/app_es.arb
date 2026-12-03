@@ -269,6 +269,18 @@
     }
   },
   "stintOngoing": "en juego",
+  "editMinutesOf": "Minutos de {name}",
+  "@editMinutesOf": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "stintEnterField": "Entra (min)",
+  "stintExitField": "Sale (min)",
+  "addStint": "Añadir tramo",
+  "removeStint": "Quitar tramo",
+  "tapToEditMinutes": "Toca un jugador de la tabla para corregir sus minutos.",
+  "errInvalidStints": "Minutos no válidos: la salida debe ser posterior a la entrada, dentro de la misma parte y sin solapar otro tramo.",
   "totalMin": "{m} min",
   "@totalMin": {
     "placeholders": {
@@ -291,6 +303,9 @@
       "error": {}
     }
   },
+  "statsExport": "Exportar estadísticas",
+  "exportCsvShort": "CSV",
+  "exportJson": "JSON",
   "statsTitle": "Estadísticas",
   "seasonStats": "Estadísticas de la temporada",
   "colPlayer": "Jugador",
@@ -464,7 +479,8 @@
     }
   },
   "actaCardsApprox": "Con una foto o texto no se distingue la amarilla de la roja: todas las tarjetas se toman como amarillas.",
-  "actaReplace": "Este partido ya tiene convocatoria o minutos: se sustituirán por los del acta.",
+  "actaPending": "Acta cargada, pendiente de guardar. Pulsa Guardar para aplicarla o Cancelar para descartarla.",
+  "actaReplace":"Este partido ya tiene convocatoria o minutos: se sustituirán por los del acta.",
   "actaOtherDate": "La fecha del acta ({date}) no coincide con la del partido. Comprueba que es el acta correcta.",
   "@actaOtherDate": {
     "placeholders": {
