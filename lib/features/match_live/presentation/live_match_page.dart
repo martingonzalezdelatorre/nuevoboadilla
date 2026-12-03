@@ -216,43 +216,37 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
           );
         }
 
-        // Móvil en vertical: cronómetro y botones del reloj arriba (siempre a
-        // la vista), una fila deslizable con goles y tarjetas, el campo en
-        // medio y el banquillo como tira al pie.
+        // Móvil en vertical: cronómetro, botones y campo en una zona con
+        // scroll y el banquillo fijo como tira al pie. El campo tiene siempre
+        // la misma altura (proporciones de campo), no se encoge para dejar
+        // sitio a los botones: lo que no cabe se desliza.
         return Scaffold(
           appBar: appBar,
           endDrawer: drawer,
           body: LayoutBuilder(
             builder: (context, box) {
-              const benchHeight = 36.0 + 92.0;
-              final eventsHeight =
-                  live.clock.phase == ClockPhase.notStarted ||
-                      live.clock.phase == ClockPhase.finished
-                  ? 0.0
-                  : 56.0;
-              const minPitch = 170.0;
-              final maxHeader =
-                  (box.maxHeight - benchHeight - eventsHeight - minPitch).clamp(
-                    0.0,
-                    double.infinity,
-                  );
+              // Barra de herramientas (50) + márgenes (18) + campo ~1,35:1.
+              final pitchBlock = (box.maxWidth - 20) / 1.35 + 68;
               return Column(
                 children: [
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: maxHeader),
+                  Expanded(
                     child: SingleChildScrollView(
-                      child: headerWith(_ControlsPart.main),
+                      child: Column(
+                        children: [
+                          headerWith(_ControlsPart.main),
+                          _Controls(
+                            live: live,
+                            now: now,
+                            matchId: widget.matchId,
+                            teamId: widget.teamId,
+                            compact: true,
+                            part: _ControlsPart.events,
+                          ),
+                          SizedBox(height: pitchBlock, child: pitch),
+                        ],
+                      ),
                     ),
                   ),
-                  _Controls(
-                    live: live,
-                    now: now,
-                    matchId: widget.matchId,
-                    teamId: widget.teamId,
-                    compact: true,
-                    part: _ControlsPart.events,
-                  ),
-                  Expanded(child: pitch),
                   LiveBench(live: live, now: now, matchId: widget.matchId),
                 ],
               );
@@ -747,6 +741,10 @@ class _Controls extends ConsumerWidget {
         );
     }
 
+    // Lo de arriba son los botones del reloj; lo que sigue (deshacer, terminar
+    // antes) es secundario y, en el móvil en vertical, va con goles y tarjetas.
+    final mainCount = buttons.length;
+
     // Deshacer último cambio (solo con el partido en curso).
     final canUndo =
         clock.phase != ClockPhase.notStarted &&
@@ -808,8 +806,17 @@ class _Controls extends ConsumerWidget {
       ],
     ];
 
-    final shownEvents = part == _ControlsPart.main ? <Widget>[] : eventButtons;
-    final shownMain = part == _ControlsPart.events ? <Widget>[] : buttons;
+    final secondary = buttons.sublist(mainCount);
+    final shownEvents = switch (part) {
+      _ControlsPart.main => <Widget>[],
+      _ControlsPart.events => [...eventButtons, ...secondary],
+      _ControlsPart.all => eventButtons,
+    };
+    final shownMain = switch (part) {
+      _ControlsPart.main => buttons.sublist(0, mainCount),
+      _ControlsPart.events => <Widget>[],
+      _ControlsPart.all => buttons,
+    };
     if (shownMain.isEmpty && shownEvents.isEmpty) {
       return const SizedBox.shrink();
     }

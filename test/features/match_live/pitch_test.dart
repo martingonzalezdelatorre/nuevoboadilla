@@ -417,6 +417,9 @@ void main() {
         expect(find.text('Iniciar'), findsNothing);
 
         // Se puede cambiar la duración del descanso (5 minutos).
+        await tester.ensureVisible(
+          find.textContaining(RegExp(r'Descanso (10:00|09:5\d)')),
+        );
         await tester.tap(
           find.textContaining(RegExp(r'Descanso (10:00|09:5\d)')),
         );

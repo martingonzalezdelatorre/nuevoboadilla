@@ -172,80 +172,127 @@ class LivePitch extends ConsumerWidget {
     final pending = validPendingSubs(live, ref.watch(pendingSubsProvider));
     final stagedOut = {for (final s in pending) s.out};
 
+    // Con cambios preparados (y nadie elegido) la barra se convierte en
+    // «Cancelar» + «Realizar cambios»: ocupa el mismo sitio, así el campo no
+    // se redimensiona.
+    final applyMode = pending.isNotEmpty && selected == null;
+    final applyRow = Row(
+      key: const ValueKey('apply'),
+      children: [
+        IconButton(
+          tooltip: l.cancel,
+          onPressed: () => ref.read(pendingSubsProvider.notifier).clear(),
+          icon: const Icon(Icons.close),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: FilledButton.icon(
+            icon: const Icon(Icons.swap_horiz),
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(l.applySubs(pending.length)),
+            ),
+            onPressed: () async {
+              final pairs = [for (final s in pending) (s.out, s.inn)];
+              // Todos con el minuto de este instante.
+              final ok = await runLive(
+                context,
+                () => ref
+                    .read(liveRepositoryProvider)
+                    .substituteMany(matchId, pairs, DateTime.now()),
+              );
+              if (ok) ref.read(pendingSubsProvider.notifier).clear();
+            },
+          ),
+        ),
+      ],
+    );
+
     final toolbar = Padding(
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
-      child: Row(
-        children: [
-          ActionChip(
-            avatar: Icon(
-              Icons.grid_view_rounded,
-              size: 18,
-              color: scheme.primary,
-            ),
-            label: Text(
-              '${l.formationTitle} ${formation.name}',
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-            side: BorderSide(color: scheme.outlineVariant),
-            backgroundColor: scheme.surface,
-            onPressed: finished
-                ? null
-                : () => showFormationSheet(context, ref, live, matchId),
-          ),
-          const SizedBox(width: 8),
-          // Qué hacer ahora: recuerda a quién se ha elegido y pide al otro.
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: selected == null
-                  ? const SizedBox.shrink(key: ValueKey('none'))
-                  : Align(
-                      key: ValueKey(selected.matchPlayerId),
-                      alignment: Alignment.centerRight,
-                      child: Material(
-                        color: scheme.primary,
-                        borderRadius: BorderRadius.circular(20),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: () =>
-                              ref.read(selectionProvider.notifier).select(null),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    '${selected.number} ${_shortName(selected.player)}'
-                                    ' · ${selectedOnPitch ? l.swapHintField : l.swapHintBench}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: scheme.onPrimary,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
+      child: SizedBox(
+        height: 44,
+        child: applyMode
+            ? applyRow
+            : Row(
+                children: [
+                  ActionChip(
+                    avatar: Icon(
+                      Icons.grid_view_rounded,
+                      size: 18,
+                      color: scheme.primary,
+                    ),
+                    label: Text(
+                      '${l.formationTitle} ${formation.name}',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    side: BorderSide(color: scheme.outlineVariant),
+                    backgroundColor: scheme.surface,
+                    onPressed: finished
+                        ? null
+                        : () => showFormationSheet(context, ref, live, matchId),
+                  ),
+                  const SizedBox(width: 8),
+                  // Qué hacer ahora: recuerda a quién se ha elegido y pide al otro.
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      child: selected == null
+                          ? const SizedBox.shrink(key: ValueKey('none'))
+                          : Align(
+                              key: ValueKey(selected.matchPlayerId),
+                              alignment: Alignment.centerRight,
+                              child: Material(
+                                color: scheme.primary,
+                                borderRadius: BorderRadius.circular(20),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(20),
+                                  onTap: () => ref
+                                      .read(selectionProvider.notifier)
+                                      .select(null),
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      12,
+                                      7,
+                                      8,
+                                      7,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            '${selected.number} ${_shortName(selected.player)}'
+                                            ' · ${selectedOnPitch ? l.swapHintField : l.swapHintBench}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: scheme.onPrimary,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Icon(
+                                          Icons.close,
+                                          size: 16,
+                                          color: scheme.onPrimary,
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 4),
-                                Icon(
-                                  Icons.close,
-                                  size: 16,
-                                  color: scheme.onPrimary,
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
                     ),
-            ),
-          ),
-        ],
+                  ),
+                ],
+              ),
       ),
     );
 
-    final pitch = DecoratedBox(
+    Widget pitchBox(bool horizontal) => DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
         boxShadow: const [
@@ -262,9 +309,6 @@ class LivePitch extends ConsumerWidget {
           builder: (context, box) {
             final w = box.maxWidth;
             final h = box.maxHeight;
-            final horizontal =
-                MediaQuery.orientationOf(context) == Orientation.landscape &&
-                w > h * 1.1;
             final perLine = formation.lines.fold<int>(1, math.max);
             final rows = formation.rowCount;
 
@@ -359,44 +403,24 @@ class LivePitch extends ConsumerWidget {
       ),
     );
 
-    final applyBar = AnimatedSize(
-      duration: const Duration(milliseconds: 180),
-      alignment: Alignment.topCenter,
-      child: pending.isEmpty
-          ? const SizedBox(width: double.infinity)
-          : Padding(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-              child: Row(
-                children: [
-                  TextButton(
-                    onPressed: () =>
-                        ref.read(pendingSubsProvider.notifier).clear(),
-                    child: Text(l.cancel),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton.icon(
-                      icon: const Icon(Icons.swap_horiz),
-                      label: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(l.applySubs(pending.length)),
-                      ),
-                      onPressed: () async {
-                        final pairs = [for (final s in pending) (s.out, s.inn)];
-                        // Todos con el minuto de este instante.
-                        final ok = await runLive(
-                          context,
-                          () => ref
-                              .read(liveRepositoryProvider)
-                              .substituteMany(matchId, pairs, DateTime.now()),
-                        );
-                        if (ok) ref.read(pendingSubsProvider.notifier).clear();
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    // El campo conserva siempre unas proporciones de campo de fútbol: si el
+    // hueco es más ancho o más alto de lo razonable, se centra en vez de
+    // estirarse.
+    final pitch = LayoutBuilder(
+      builder: (context, box) {
+        final horizontal =
+            MediaQuery.orientationOf(context) == Orientation.landscape &&
+            box.maxWidth > box.maxHeight * 1.1;
+        // Ancho / alto permitidos (el campo vertical es más alto que ancho).
+        final (minAspect, maxAspect) = horizontal ? (1.2, 1.7) : (0.65, 1.25);
+        var w = box.maxWidth;
+        var h = box.maxHeight;
+        if (w / h > maxAspect) w = h * maxAspect;
+        if (w / h < minAspect) h = w / minAspect;
+        return Center(
+          child: SizedBox(width: w, height: h, child: pitchBox(horizontal)),
+        );
+      },
     );
 
     return Column(
@@ -404,11 +428,10 @@ class LivePitch extends ConsumerWidget {
         toolbar,
         Expanded(
           child: Padding(
-            padding: EdgeInsets.fromLTRB(10, 8, 10, pending.isEmpty ? 10 : 8),
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
             child: pitch,
           ),
         ),
-        applyBar,
       ],
     );
   }
