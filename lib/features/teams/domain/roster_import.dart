@@ -35,8 +35,19 @@ List<ImportEntry> parseRoster(String text, {List<Player> roster = const []}) {
   final known = {for (final p in roster) _key(p.fullName)};
   final lines = <({String first, String last, int? number, bool repeated})>[];
 
+  // Dorsal leído en una línea suelta (`7`), que vale para la línea siguiente
+  // si esta no trae el suyo: el OCR a veces separa la celda del dorsal.
+  int? pending;
+
   for (var line in text.split('\n')) {
     line = line.trim();
+
+    final alone = RegExp(r'^(\d{1,2})\s*[.)\-;,]?$').firstMatch(line);
+    if (alone != null) {
+      pending = int.parse(alone.group(1)!);
+      continue;
+    }
+
     int? number;
     final prefix = RegExp(r'^(\d+)\s*[.)\-;,\t ]\s*').firstMatch(line);
     if (prefix != null) {
@@ -44,6 +55,13 @@ List<ImportEntry> parseRoster(String text, {List<Player> roster = const []}) {
       // "1. Nombre" también puede ser numeración de lista; se toma como dorsal.
       if (n <= 99) number = n;
       line = line.substring(prefix.end);
+    } else {
+      // Dorsal al final de la fila: `APELLIDOS, NOMBRE, 7`.
+      final suffix = RegExp(r'[\s,;\t]+(\d{1,2})$').firstMatch(line);
+      if (suffix != null) {
+        number = int.parse(suffix.group(1)!);
+        line = line.substring(0, suffix.start);
+      }
     }
 
     final String first;
@@ -58,6 +76,8 @@ List<ImportEntry> parseRoster(String text, {List<Player> roster = const []}) {
       last = words.skip(1).join(' ');
     }
     if (first.isEmpty && last.isEmpty) continue;
+    number ??= pending;
+    pending = null;
 
     // El nombre es obligatorio: si solo hay un dato, se usa como nombre.
     final f = _capitalize(first.isEmpty ? last : first);

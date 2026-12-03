@@ -27,6 +27,23 @@ void main() {
     ]);
   });
 
+  test('toma el dorsal aunque el OCR lo deje en su propia línea', () {
+    final r = parseRoster('7\nGARCIA RUIZ, MARCOS\n\n10\nSANZ, MARIO');
+    expect(r.map((e) => '${e.number} ${e.fullName}'), [
+      '7 Marcos Garcia Ruiz',
+      '10 Mario Sanz',
+    ]);
+  });
+
+  test('toma el dorsal si va al final de la fila', () {
+    final r = parseRoster('GARCIA RUIZ, MARCOS, 7\nSANZ, MARIO 10\nLEO');
+    expect(r.map((e) => '${e.number} ${e.fullName}'), [
+      '7 Marcos Garcia Ruiz',
+      '10 Mario Sanz',
+      '1 Leo',
+    ]);
+  });
+
   test('marca los repetidos sin distinguir mayúsculas ni tildes', () {
     final r = parseRoster(
       'JIMENEZ, LEO\nSUAREZ, TEO\nSuarez, Teo',
