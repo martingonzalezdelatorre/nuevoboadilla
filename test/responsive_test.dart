@@ -53,6 +53,8 @@ void main() {
   late int liveId; // partido en juego
   late int finishedId; // partido terminado
   late int scheduledId; // partido programado
+  late int breakId; // en el descanso, con la cuenta atrás en marcha
+  late int breakOverId; // en el descanso, con la cuenta atrás terminada
 
   Future<void> seed() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
@@ -160,6 +162,21 @@ void main() {
 
     // Programado.
     scheduledId = await create('Rival C');
+
+    // En el descanso: a uno le quedan minutos y al otro ya se le acabaron.
+    breakId = await create('Rival D');
+    final s1 = DateTime.now().subtract(const Duration(minutes: 40));
+    await live.startMatch(breakId, s1);
+    await live.endPeriod(
+      breakId,
+      DateTime.now().subtract(const Duration(minutes: 2)),
+    );
+    breakOverId = await create('Rival E');
+    await live.startMatch(breakOverId, s1);
+    await live.endPeriod(
+      breakOverId,
+      DateTime.now().subtract(const Duration(minutes: 20)),
+    );
   }
 
   Future<void> settle(WidgetTester tester) async {
@@ -204,6 +221,9 @@ void main() {
         '/teams/$teamId/matches/new',
         '/teams/$teamId/matches/$scheduledId',
         '/teams/$teamId/matches/$liveId/live',
+        '/teams/$teamId/matches/$scheduledId/live',
+        '/teams/$teamId/matches/$breakId/live',
+        '/teams/$teamId/matches/$breakOverId/live',
         '/teams/$teamId/matches/$finishedId/live',
         '/teams/$teamId/matches/$finishedId/summary',
         '/teams/$teamId/stats',

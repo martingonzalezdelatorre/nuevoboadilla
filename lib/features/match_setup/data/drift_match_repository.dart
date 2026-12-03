@@ -24,7 +24,9 @@ class DriftMatchRepository implements MatchRepository {
       numPeriods: r.numPeriods,
       periodMinutes: r.periodMinutes,
       unlimitedSubs: r.unlimitedSubs,
+      breakMinutes: r.breakMinutes,
     ),
+    formation: r.formation,
     importedOurScore: r.importedOurScore,
     importedRivalScore: r.importedRivalScore,
   );
@@ -109,6 +111,8 @@ class DriftMatchRepository implements MatchRepository {
         numPeriods: Value(m.config.numPeriods),
         periodMinutes: Value(m.config.periodMinutes),
         unlimitedSubs: Value(m.config.unlimitedSubs),
+        breakMinutes: Value(m.config.breakMinutes),
+        formation: Value(m.formation),
       );
 
       late final int matchId;
@@ -149,6 +153,8 @@ class DriftMatchRepository implements MatchRepository {
           playerId: Value(e.player.id!),
           matchNumber: Value(e.matchNumber),
           role: Value(e.role.name),
+          // Cambió la convocatoria: las posiciones se recalculan solas.
+          fieldSlot: const Value(null),
         );
         final prev = existingByPlayer[e.player.id];
         if (prev == null) {
@@ -184,6 +190,7 @@ class DriftMatchRepository implements MatchRepository {
               numPeriods: Value(m.config.numPeriods),
               periodMinutes: Value(m.config.periodMinutes),
               unlimitedSubs: Value(m.config.unlimitedSubs),
+              breakMinutes: Value(m.config.breakMinutes),
               importedOurScore: Value(m.importedOurScore),
               importedRivalScore: Value(m.importedRivalScore),
             ),
@@ -192,105 +199,107 @@ class DriftMatchRepository implements MatchRepository {
   });
 
   @override
-  Future<void> applyActa(int matchId, ActaImportPlan plan) =>
-      _db.transaction(() async {
-        final match = await (_db.select(
-          _db.matches,
-        )..where((t) => t.id.equals(matchId))).getSingle();
-        if (MatchStatus.parse(match.status) == MatchStatus.inProgress) {
-          throw StateError('El partido está en juego: no se puede importar.');
-        }
+  Future<void> applyActa(
+    int matchId,
+    ActaImportPlan plan,
+  ) => _db.transaction(() async {
+    final match = await (_db.select(
+      _db.matches,
+    )..where((t) => t.id.equals(matchId))).getSingle();
+    if (MatchStatus.parse(match.status) == MatchStatus.inProgress) {
+      throw StateError('El partido está en juego: no se puede importar.');
+    }
 
-        // Se parte de cero: fuera la convocatoria, los tramos (en cascada) y
-        // los eventos anteriores.
-        await (_db.delete(
-          _db.matchEvents,
-        )..where((t) => t.matchId.equals(matchId))).go();
-        await (_db.delete(
-          _db.matchPlayers,
-        )..where((t) => t.matchId.equals(matchId))).go();
+    // Se parte de cero: fuera la convocatoria, los tramos (en cascada) y
+    // los eventos anteriores.
+    await (_db.delete(
+      _db.matchEvents,
+    )..where((t) => t.matchId.equals(matchId))).go();
+    await (_db.delete(
+      _db.matchPlayers,
+    )..where((t) => t.matchId.equals(matchId))).go();
 
-        // Jugador de la plantilla (o recién dado de alta) → convocatoria.
-        final matchPlayerIds = <int>[];
-        final stintIds = <PlannedStint, int>{};
-        for (final p in plan.players) {
-          final playerId =
-              p.existing?.id ??
-              await _db
-                  .into(_db.players)
-                  .insert(
-                    PlayersCompanion.insert(
-                      teamId: match.teamId,
-                      firstName: p.created!.firstName,
-                      lastName: Value(p.created!.lastName),
-                      defaultNumber: p.created!.defaultNumber,
-                    ),
-                  );
-          final mpId = await _db
-              .into(_db.matchPlayers)
-              .insert(
-                MatchPlayersCompanion.insert(
-                  matchId: matchId,
-                  playerId: playerId,
-                  // El dorsal solo se guarda si ese día fue distinto del habitual.
-                  matchNumber: Value(
-                    p.number == p.player.defaultNumber ? null : p.number,
-                  ),
-                  role: Value(p.role.name),
-                  sentOff: Value(p.sentOff),
-                  yellowCount: Value(p.yellowCount),
-                ),
-              );
-          matchPlayerIds.add(mpId);
-          for (final s in p.stints) {
-            stintIds[s] = await _db
-                .into(_db.playerStints)
-                .insert(
-                  PlayerStintsCompanion.insert(
-                    matchPlayerId: mpId,
-                    enterSecond: s.enter,
-                    exitSecond: Value(s.exit),
-                    period: Value(s.period),
-                    closedByPeriod: Value(s.closedByPeriod),
-                  ),
-                );
-          }
-        }
-
-        for (final e in plan.events) {
+    // Jugador de la plantilla (o recién dado de alta) → convocatoria.
+    final matchPlayerIds = <int>[];
+    final stintIds = <PlannedStint, int>{};
+    for (final p in plan.players) {
+      final playerId =
+          p.existing?.id ??
           await _db
-              .into(_db.matchEvents)
+              .into(_db.players)
               .insert(
-                MatchEventsCompanion.insert(
-                  matchId: matchId,
-                  type: e.type.name,
-                  second: e.second,
-                  period: Value(e.period),
-                  matchPlayer1Id: Value(
-                    e.player1 == null ? null : matchPlayerIds[e.player1!],
-                  ),
-                  matchPlayer2Id: Value(
-                    e.player2 == null ? null : matchPlayerIds[e.player2!],
-                  ),
-                  stintOutId: Value(stintIds[e.stintOut]),
-                  stintInId: Value(stintIds[e.stintIn]),
+                PlayersCompanion.insert(
+                  teamId: match.teamId,
+                  firstName: p.created!.firstName,
+                  lastName: Value(p.created!.lastName),
+                  defaultNumber: p.created!.defaultNumber,
                 ),
               );
-        }
+      final mpId = await _db
+          .into(_db.matchPlayers)
+          .insert(
+            MatchPlayersCompanion.insert(
+              matchId: matchId,
+              playerId: playerId,
+              // El dorsal solo se guarda si ese día fue distinto del habitual.
+              matchNumber: Value(
+                p.number == p.player.defaultNumber ? null : p.number,
+              ),
+              role: Value(p.role.name),
+              sentOff: Value(p.sentOff),
+              yellowCount: Value(p.yellowCount),
+            ),
+          );
+      matchPlayerIds.add(mpId);
+      for (final s in p.stints) {
+        stintIds[s] = await _db
+            .into(_db.playerStints)
+            .insert(
+              PlayerStintsCompanion.insert(
+                matchPlayerId: mpId,
+                enterSecond: s.enter,
+                exitSecond: Value(s.exit),
+                period: Value(s.period),
+                closedByPeriod: Value(s.closedByPeriod),
+              ),
+            );
+      }
+    }
 
-        await (_db.update(_db.matches)..where((t) => t.id.equals(matchId))).write(
-          MatchesCompanion(
-            status: const Value('finished'),
-            currentPeriod: const Value(0),
-            finishedAt: Value(match.finishedAt ?? match.date),
-            playersOnField: Value(plan.config.playersOnField),
-            numPeriods: Value(plan.config.numPeriods),
-            periodMinutes: Value(plan.config.periodMinutes),
-            importedOurScore: Value(plan.ourScore),
-            importedRivalScore: Value(plan.rivalScore),
-          ),
-        );
-      });
+    for (final e in plan.events) {
+      await _db
+          .into(_db.matchEvents)
+          .insert(
+            MatchEventsCompanion.insert(
+              matchId: matchId,
+              type: e.type.name,
+              second: e.second,
+              period: Value(e.period),
+              matchPlayer1Id: Value(
+                e.player1 == null ? null : matchPlayerIds[e.player1!],
+              ),
+              matchPlayer2Id: Value(
+                e.player2 == null ? null : matchPlayerIds[e.player2!],
+              ),
+              stintOutId: Value(stintIds[e.stintOut]),
+              stintInId: Value(stintIds[e.stintIn]),
+            ),
+          );
+    }
+
+    await (_db.update(_db.matches)..where((t) => t.id.equals(matchId))).write(
+      MatchesCompanion(
+        status: const Value('finished'),
+        currentPeriod: const Value(0),
+        finishedAt: Value(match.finishedAt ?? match.date),
+        playersOnField: Value(plan.config.playersOnField),
+        numPeriods: Value(plan.config.numPeriods),
+        periodMinutes: Value(plan.config.periodMinutes),
+        importedOurScore: Value(plan.ourScore),
+        importedRivalScore: Value(plan.rivalScore),
+      ),
+    );
+  });
 
   @override
   Future<void> deleteMatch(int id) =>

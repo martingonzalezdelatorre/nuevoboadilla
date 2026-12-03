@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../match_live/domain/formation.dart';
 import '../domain/match_setup.dart';
 import '../domain/acta_import.dart' show ActaImportPlan;
 import 'acta_import_dialog.dart';
@@ -66,8 +67,18 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
     super.dispose();
   }
 
-  void _setConfig(MatchConfig c) =>
-      setState(() => _match = _match.copyWith(config: c));
+  void _setConfig(MatchConfig c) => setState(() {
+    // Al cambiar el número de jugadores, la táctica elegida puede dejar de
+    // encajar: se vuelve a la de por defecto para ese formato.
+    final f = Formation.parse(_match.formation, players: c.playersOnField);
+    _match = _match.copyWith(
+      config: c,
+      formation: (f ?? Formation.defaultFor(c.playersOnField)).name,
+    );
+  });
+
+  void _setFormation(Formation f) =>
+      setState(() => _match = _match.copyWith(formation: f.name));
 
   void _updateEntry(int index, CallupEntry e) =>
       setState(() => _entries = [..._entries]..[index] = e);
@@ -131,9 +142,9 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
     }
   }
 
-  /// Guarda la preparación. Con [goLive] abre la pantalla del partido
-  /// (donde se pulsa "Empezar partido"; allí se revalida todo).
-  Future<void> _save({bool goLive = false}) async {
+  /// Guarda la preparación y abre la pantalla del campo (donde se pulsa
+  /// «Iniciar»; allí se revalida todo).
+  Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final comp = _competition.text.trim();
     final m = _match.copyWith(
@@ -146,12 +157,13 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
     final plan = _pendingActa;
     if (plan != null) await repo.applyActa(id, plan); // pasa a terminado
     if (!mounted) return;
+    // Tanto "Guardar" como "Guardar y empezar" abren la pantalla del campo
+    // (con titulares y banquillo); allí se pulsa «Iniciar». Con un acta
+    // importada el partido ya está jugado y se va a su resumen.
     context.go(
       plan != null
           ? '/teams/${m.teamId}/matches/$id/summary'
-          : goLive
-          ? '/teams/${m.teamId}/matches/$id/live'
-          : '/teams/${m.teamId}/matches',
+          : '/teams/${m.teamId}/matches/$id/live',
     );
   }
 
@@ -180,6 +192,7 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
       onHome: (v) => setState(() => _match = _match.copyWith(isHome: v)),
       onPickDate: _pickDate,
       onConfig: _setConfig,
+      onFormation: _setFormation,
     );
     final callup = _CallupSection(
       entries: _entries,
@@ -280,9 +293,7 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
                     );
                     final start = FilledButton.icon(
                       // Con un acta pendiente el partido pasa a terminado.
-                      onPressed: ready && _pendingActa == null
-                          ? () => _save(goLive: true)
-                          : null,
+                      onPressed: ready && _pendingActa == null ? _save : null,
                       icon: const Icon(Icons.play_arrow),
                       label: Text(l.saveAndStart),
                     );
@@ -328,6 +339,7 @@ class _DetailsSection extends StatelessWidget {
     required this.onHome,
     required this.onPickDate,
     required this.onConfig,
+    required this.onFormation,
   });
   final MatchInfo match;
   final TextEditingController opponent;
@@ -335,6 +347,7 @@ class _DetailsSection extends StatelessWidget {
   final ValueChanged<bool> onHome;
   final VoidCallback onPickDate;
   final ValueChanged<MatchConfig> onConfig;
+  final ValueChanged<Formation> onFormation;
 
   @override
   Widget build(BuildContext context) {
@@ -401,6 +414,30 @@ class _DetailsSection extends StatelessWidget {
           min: 5,
           max: 60,
           onChanged: (v) => onConfig(c.copyWith(periodMinutes: v)),
+        ),
+        if (c.numPeriods > 1)
+          _Stepper(
+            label: l.breakMinutesLabel,
+            value: c.breakMinutes,
+            min: 1,
+            max: 30,
+            onChanged: (v) => onConfig(c.copyWith(breakMinutes: v)),
+          ),
+        const SizedBox(height: 8),
+        Text(l.formationLabel, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final f in Formation.forPlayers(c.playersOnField))
+              ChoiceChip(
+                label: Text(f.name),
+                selected:
+                    f == Formation.resolve(match.formation, c.playersOnField),
+                onSelected: (_) => onFormation(f),
+              ),
+          ],
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

@@ -79,6 +79,8 @@
   "numPeriods": "Número de partes",
   "periodMinutes": "Minutos por parte",
   "unlimitedSubs": "Cambios ilimitados con reentrada",
+  "breakMinutesLabel": "Minutos de descanso",
+  "formationLabel": "Táctica",
   "callup": "Convocatoria",
   "calledCount": "{count}/{max} convocados",
   "@calledCount": {
@@ -137,18 +139,12 @@
   },
   "noCandidates": "El equipo no tiene jugadores activos. Añádelos en la plantilla.",
   "resetNumber": "Usar dorsal habitual",
-  "liveStartMatch": "Empezar partido",
+  "liveStartMatch": "Iniciar",
   "livePause": "Pausar",
   "liveResume": "Reanudar",
-  "liveEndPeriod": "Terminar parte",
-  "liveStartPeriod": "Empezar {n}ª parte",
-  "@liveStartPeriod": {
-    "placeholders": {
-      "n": {}
-    }
-  },
+  "liveBreak": "Descanso",
   "liveEndMatch": "Terminar partido",
-  "confirmEndPeriod": "¿Terminar la parte? No se puede deshacer.",
+  "confirmEndPeriod": "¿Empezar el descanso? El cronómetro se detiene.",
   "confirmEndMatchLive": "¿Terminar el partido? No se puede deshacer.",
   "confirm": "Confirmar",
   "zoneField": "EN EL CAMPO",
@@ -188,9 +184,31 @@
   },
   "statePaused": "EN PAUSA",
   "stateBreak": "DESCANSO",
+  "breakCountdown": "Descanso {time}",
+  "@breakCountdown": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "breakOver": "Descanso terminado",
+  "breakSkip": "Terminar descanso",
+  "breakEdit": "Duración del descanso",
+  "pickSwap": "Toca un suplente para cambiarlo o un compañero para intercambiar sus posiciones",
+  "formationTitle": "Táctica",
+  "swapHintField": "Toca un suplente para preparar el cambio",
+  "applySubs": "Realizar cambios ({n})",
+  "@applySubs": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "subOutLabel": "Sale",
+  "subInLabel": "Entra",
+  "swapHintBench": "Toca a quien sale del campo",
+  "pitchBench": "BANQUILLO",
   "saveAndStart": "Guardar y empezar",
   "sentOffLabel": "Expulsado",
-  "notStartedHint": "El partido aún no ha empezado.",
+  "notStartedHint": "Pulsa Iniciar cuando empiece el partido.",
   "errSetupNotReady": "La preparación no está lista: revisa titulares y convocados.",
   "errInvalidPhase": "Esa acción no está disponible ahora.",
   "errNotInProgress": "El partido no está en juego.",

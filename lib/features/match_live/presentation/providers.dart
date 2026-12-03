@@ -34,3 +34,34 @@ class SelectionNotifier extends Notifier<int?> {
 final selectionProvider = NotifierProvider.autoDispose<SelectionNotifier, int?>(
   SelectionNotifier.new,
 );
+
+/// Un cambio preparado: sale [out] (en el campo) y entra [inn] (del banquillo),
+/// ambos como matchPlayerId. No se aplica hasta pulsar «Realizar cambios».
+typedef PendingSub = ({int out, int inn});
+
+/// Cambios preparados y aún sin aplicar.
+class PendingSubsNotifier extends Notifier<List<PendingSub>> {
+  @override
+  List<PendingSub> build() => const [];
+
+  /// Añade el cambio; si alguno de los dos ya estaba en otro cambio preparado,
+  /// ese se sustituye.
+  void add(int out, int inn) => state = [
+    for (final s in state)
+      if (s.out != out && s.inn != inn) s,
+    (out: out, inn: inn),
+  ];
+
+  /// Quita el cambio preparado en el que interviene [matchPlayerId].
+  void removeFor(int matchPlayerId) => state = [
+    for (final s in state)
+      if (s.out != matchPlayerId && s.inn != matchPlayerId) s,
+  ];
+
+  void clear() => state = const [];
+}
+
+final pendingSubsProvider =
+    NotifierProvider.autoDispose<PendingSubsNotifier, List<PendingSub>>(
+      PendingSubsNotifier.new,
+    );

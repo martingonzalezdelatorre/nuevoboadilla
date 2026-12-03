@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../match_setup/domain/match_setup.dart';
 import '../../teams/domain/team.dart';
+import 'formation.dart';
 
 // ---------------------------------------------------------------------------
 // RELOJ DEL PARTIDO
@@ -74,6 +75,27 @@ class MatchClock {
 
   /// Hay una parte siguiente por jugar.
   bool get hasNextPeriod => periods.length < config.numPeriods;
+
+  /// Segundos que le quedan al descanso en [now] (0 cuando ya ha terminado).
+  /// Null si no se está en un descanso con otra parte por jugar. La cuenta
+  /// sale de cuándo acabó la parte, así que no depende de que la app siga
+  /// abierta.
+  int? breakRemaining(DateTime now) {
+    final p = current;
+    if (phase != ClockPhase.betweenPeriods || !hasNextPeriod || p == null) {
+      return null;
+    }
+    final end = p.endedAt!.add(Duration(minutes: config.breakMinutes));
+    final ms = end.difference(now).inMilliseconds;
+    return ms <= 0 ? 0 : (ms / 1000).ceil();
+  }
+
+  /// "09:41" para una cuenta atrás.
+  static String countdownText(int seconds) {
+    final m = (seconds ~/ 60).toString().padLeft(2, '0');
+    final s = (seconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
 
   /// Segundos jugados dentro de la parte [p] en el instante [now]
   /// (descontando las pausas).
@@ -196,6 +218,7 @@ class LivePlayer {
     required this.role,
     this.sentOff = false,
     this.yellowCount = 0,
+    this.slot,
     this.stints = const [],
   });
   final int matchPlayerId;
@@ -204,6 +227,10 @@ class LivePlayer {
   final PlayerRole role;
   final bool sentOff;
   final int yellowCount;
+
+  /// Posición fijada en la táctica (índice en [Formation.coordinates]);
+  /// null = se coloca automáticamente según su posición habitual.
+  final int? slot;
   final List<Stint> stints; // ordenados por id
 
   int get number => matchNumber ?? player.defaultNumber;
@@ -243,6 +270,24 @@ class LiveMatch {
 
   List<LivePlayer> get onField =>
       players.where((p) => p.isOnField(clock)).toList();
+
+  /// Táctica en uso (la elegida o, si no encaja, la de por defecto).
+  Formation get formation =>
+      Formation.resolve(info.formation, info.config.playersOnField);
+
+  /// ¿Está el jugador en el campo de la pantalla? Antes de empezar aún no
+  /// hay tramos: los titulares de la convocatoria ya se ven sobre el campo.
+  bool onPitch(LivePlayer p) => clock.phase == ClockPhase.notStarted
+      ? p.role == PlayerRole.starter
+      : p.isOnField(clock);
+
+  /// Jugadores sobre el campo, uno por posición de la táctica (null = hueco).
+  List<LivePlayer?> get lineup =>
+      arrangeLineup(formation, players.where(onPitch).toList());
+
+  /// Jugadores en el banquillo (incluye expulsados), por dorsal.
+  List<LivePlayer> get benchPlayers =>
+      players.where((p) => !onPitch(p)).toList();
 
   /// Banquillo: convocados que no están en el campo (incluye expulsados).
   List<LivePlayer> get bench =>

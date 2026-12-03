@@ -30,6 +30,7 @@ class MatchConfig {
     this.numPeriods = 2,
     this.periodMinutes = 35,
     this.unlimitedSubs = true,
+    this.breakMinutes = 10,
   });
 
   final int playersOnField;
@@ -39,16 +40,21 @@ class MatchConfig {
   /// Cambios ilimitados con reentrada (por defecto sí, como en fútbol base).
   final bool unlimitedSubs;
 
+  /// Duración del descanso entre partes, en minutos (la indica el árbitro).
+  final int breakMinutes;
+
   MatchConfig copyWith({
     int? playersOnField,
     int? numPeriods,
     int? periodMinutes,
     bool? unlimitedSubs,
+    int? breakMinutes,
   }) => MatchConfig(
     playersOnField: playersOnField ?? this.playersOnField,
     numPeriods: numPeriods ?? this.numPeriods,
     periodMinutes: periodMinutes ?? this.periodMinutes,
     unlimitedSubs: unlimitedSubs ?? this.unlimitedSubs,
+    breakMinutes: breakMinutes ?? this.breakMinutes,
   );
 }
 
@@ -63,6 +69,7 @@ class MatchInfo {
     this.competition,
     this.status = MatchStatus.scheduled,
     this.config = const MatchConfig(),
+    this.formation,
     this.importedOurScore,
     this.importedRivalScore,
   });
@@ -75,6 +82,9 @@ class MatchInfo {
   final String? competition;
   final MatchStatus status;
   final MatchConfig config;
+
+  /// Táctica elegida ("4-4-2"); null = la de por defecto para el formato.
+  final String? formation;
 
   /// Resultado de un partido jugado importado del calendario (nuestros goles
   /// y los del rival). Los partidos jugados con la app lo sacan de sus
@@ -89,6 +99,7 @@ class MatchInfo {
     String? competition,
     bool clearCompetition = false,
     MatchConfig? config,
+    String? formation,
   }) => MatchInfo(
     id: id,
     teamId: teamId,
@@ -98,6 +109,7 @@ class MatchInfo {
     competition: clearCompetition ? null : (competition ?? this.competition),
     status: status,
     config: config ?? this.config,
+    formation: formation ?? this.formation,
     importedOurScore: importedOurScore,
     importedRivalScore: importedRivalScore,
   );

@@ -37,6 +37,24 @@ abstract class LiveMatchRepository {
   /// Termina el partido (si hay una parte en curso, la termina antes).
   Future<void> finishMatch(int matchId, DateTime now);
 
+  /// Cambia la táctica ("4-4-2"); cada jugador conserva su orden en ella.
+  Future<void> setFormation(int matchId, String formation);
+
+  /// Cambia la duración del descanso (minutos).
+  Future<void> setBreakMinutes(int matchId, int minutes);
+
+  /// Intercambia a dos jugadores: si ambos están en el campo, sus posiciones;
+  /// si uno está en el banquillo, y solo antes de empezar, titular ↔ suplente.
+  Future<void> swapLineup(int matchId, int aMatchPlayerId, int bMatchPlayerId);
+
+  /// Varios cambios a la vez, todos con el mismo minuto: cada pareja es
+  /// (sale, entra). Es atómico: si uno no es válido, no se aplica ninguno.
+  Future<void> substituteMany(
+    int matchId,
+    List<(int out, int inn)> pairs,
+    DateTime now,
+  );
+
   /// Cambio: sale [outMatchPlayerId], entra [inMatchPlayerId], con el minuto actual.
   Future<void> substitute(
     int matchId,

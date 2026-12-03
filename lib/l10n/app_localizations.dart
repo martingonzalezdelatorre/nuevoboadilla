@@ -382,6 +382,18 @@ abstract class AppLocalizations {
   /// **'Cambios ilimitados con reentrada'**
   String get unlimitedSubs;
 
+  /// No description provided for @breakMinutesLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Minutos de descanso'**
+  String get breakMinutesLabel;
+
+  /// No description provided for @formationLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Táctica'**
+  String get formationLabel;
+
   /// No description provided for @callup.
   ///
   /// In es, this message translates to:
@@ -493,7 +505,7 @@ abstract class AppLocalizations {
   /// No description provided for @liveStartMatch.
   ///
   /// In es, this message translates to:
-  /// **'Empezar partido'**
+  /// **'Iniciar'**
   String get liveStartMatch;
 
   /// No description provided for @livePause.
@@ -508,17 +520,11 @@ abstract class AppLocalizations {
   /// **'Reanudar'**
   String get liveResume;
 
-  /// No description provided for @liveEndPeriod.
+  /// No description provided for @liveBreak.
   ///
   /// In es, this message translates to:
-  /// **'Terminar parte'**
-  String get liveEndPeriod;
-
-  /// No description provided for @liveStartPeriod.
-  ///
-  /// In es, this message translates to:
-  /// **'Empezar {n}ª parte'**
-  String liveStartPeriod(Object n);
+  /// **'Descanso'**
+  String get liveBreak;
 
   /// No description provided for @liveEndMatch.
   ///
@@ -529,7 +535,7 @@ abstract class AppLocalizations {
   /// No description provided for @confirmEndPeriod.
   ///
   /// In es, this message translates to:
-  /// **'¿Terminar la parte? No se puede deshacer.'**
+  /// **'¿Empezar el descanso? El cronómetro se detiene.'**
   String get confirmEndPeriod;
 
   /// No description provided for @confirmEndMatchLive.
@@ -640,6 +646,78 @@ abstract class AppLocalizations {
   /// **'DESCANSO'**
   String get stateBreak;
 
+  /// No description provided for @breakCountdown.
+  ///
+  /// In es, this message translates to:
+  /// **'Descanso {time}'**
+  String breakCountdown(Object time);
+
+  /// No description provided for @breakOver.
+  ///
+  /// In es, this message translates to:
+  /// **'Descanso terminado'**
+  String get breakOver;
+
+  /// No description provided for @breakSkip.
+  ///
+  /// In es, this message translates to:
+  /// **'Terminar descanso'**
+  String get breakSkip;
+
+  /// No description provided for @breakEdit.
+  ///
+  /// In es, this message translates to:
+  /// **'Duración del descanso'**
+  String get breakEdit;
+
+  /// No description provided for @pickSwap.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca un suplente para cambiarlo o un compañero para intercambiar sus posiciones'**
+  String get pickSwap;
+
+  /// No description provided for @formationTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Táctica'**
+  String get formationTitle;
+
+  /// No description provided for @swapHintField.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca un suplente para preparar el cambio'**
+  String get swapHintField;
+
+  /// No description provided for @applySubs.
+  ///
+  /// In es, this message translates to:
+  /// **'Realizar cambios ({n})'**
+  String applySubs(Object n);
+
+  /// No description provided for @subOutLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Sale'**
+  String get subOutLabel;
+
+  /// No description provided for @subInLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Entra'**
+  String get subInLabel;
+
+  /// No description provided for @swapHintBench.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca a quien sale del campo'**
+  String get swapHintBench;
+
+  /// No description provided for @pitchBench.
+  ///
+  /// In es, this message translates to:
+  /// **'BANQUILLO'**
+  String get pitchBench;
+
   /// No description provided for @saveAndStart.
   ///
   /// In es, this message translates to:
@@ -655,7 +733,7 @@ abstract class AppLocalizations {
   /// No description provided for @notStartedHint.
   ///
   /// In es, this message translates to:
-  /// **'El partido aún no ha empezado.'**
+  /// **'Pulsa Iniciar cuando empiece el partido.'**
   String get notStartedHint;
 
   /// No description provided for @errSetupNotReady.

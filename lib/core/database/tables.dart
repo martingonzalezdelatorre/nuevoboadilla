@@ -54,6 +54,9 @@ class Matches extends Table {
   IntColumn get numPeriods => integer().withDefault(const Constant(2))();
   IntColumn get periodMinutes => integer().withDefault(const Constant(35))();
   BoolColumn get unlimitedSubs => boolean().withDefault(const Constant(true))();
+  // Duración del descanso entre partes (minutos) y táctica ("4-4-2").
+  IntColumn get breakMinutes => integer().withDefault(const Constant(10))();
+  TextColumn get formation => text().nullable()();
   DateTimeColumn get finishedAt => dateTime().nullable()();
   // Resultado (nuestros goles / goles del rival) de un partido ya jugado que
   // se importó del calendario: no tiene eventos de los que sacarlo.
@@ -73,6 +76,8 @@ class MatchPlayers extends Table {
   TextColumn get role => text().withDefault(const Constant('substitute'))();
   BoolColumn get sentOff => boolean().withDefault(const Constant(false))();
   IntColumn get yellowCount => integer().withDefault(const Constant(0))();
+  // Posición fijada en la táctica (null = automática).
+  IntColumn get fieldSlot => integer().nullable()();
 
   @override
   List<Set<Column>> get uniqueKeys => [

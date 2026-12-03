@@ -166,6 +166,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get unlimitedSubs => 'Cambios ilimitados con reentrada';
 
   @override
+  String get breakMinutesLabel => 'Minutos de descanso';
+
+  @override
+  String get formationLabel => 'Táctica';
+
+  @override
   String get callup => 'Convocatoria';
 
   @override
@@ -236,7 +242,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get resetNumber => 'Usar dorsal habitual';
 
   @override
-  String get liveStartMatch => 'Empezar partido';
+  String get liveStartMatch => 'Iniciar';
 
   @override
   String get livePause => 'Pausar';
@@ -245,18 +251,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get liveResume => 'Reanudar';
 
   @override
-  String get liveEndPeriod => 'Terminar parte';
-
-  @override
-  String liveStartPeriod(Object n) {
-    return 'Empezar $nª parte';
-  }
+  String get liveBreak => 'Descanso';
 
   @override
   String get liveEndMatch => 'Terminar partido';
 
   @override
-  String get confirmEndPeriod => '¿Terminar la parte? No se puede deshacer.';
+  String get confirmEndPeriod =>
+      '¿Empezar el descanso? El cronómetro se detiene.';
 
   @override
   String get confirmEndMatchLive =>
@@ -322,13 +324,54 @@ class AppLocalizationsEs extends AppLocalizations {
   String get stateBreak => 'DESCANSO';
 
   @override
+  String breakCountdown(Object time) {
+    return 'Descanso $time';
+  }
+
+  @override
+  String get breakOver => 'Descanso terminado';
+
+  @override
+  String get breakSkip => 'Terminar descanso';
+
+  @override
+  String get breakEdit => 'Duración del descanso';
+
+  @override
+  String get pickSwap =>
+      'Toca un suplente para cambiarlo o un compañero para intercambiar sus posiciones';
+
+  @override
+  String get formationTitle => 'Táctica';
+
+  @override
+  String get swapHintField => 'Toca un suplente para preparar el cambio';
+
+  @override
+  String applySubs(Object n) {
+    return 'Realizar cambios ($n)';
+  }
+
+  @override
+  String get subOutLabel => 'Sale';
+
+  @override
+  String get subInLabel => 'Entra';
+
+  @override
+  String get swapHintBench => 'Toca a quien sale del campo';
+
+  @override
+  String get pitchBench => 'BANQUILLO';
+
+  @override
   String get saveAndStart => 'Guardar y empezar';
 
   @override
   String get sentOffLabel => 'Expulsado';
 
   @override
-  String get notStartedHint => 'El partido aún no ha empezado.';
+  String get notStartedHint => 'Pulsa Iniciar cuando empiece el partido.';
 
   @override
   String get errSetupNotReady =>

@@ -6,6 +6,7 @@ import '../../../core/database/app_database.dart';
 import '../../match_setup/data/drift_match_repository.dart';
 import '../../match_setup/domain/match_setup.dart';
 import '../../teams/domain/team.dart' as d;
+import '../domain/formation.dart';
 import '../domain/live_match.dart';
 import '../domain/live_repository.dart';
 
@@ -113,6 +114,7 @@ class DriftLiveRepository implements LiveMatchRepository {
             role: PlayerRole.parse(mp.role),
             sentOff: mp.sentOff,
             yellowCount: mp.yellowCount,
+            slot: mp.fieldSlot,
             stints: [
               for (final s in stintRows.where((s) => s.matchPlayerId == mp.id))
                 Stint(
@@ -337,7 +339,118 @@ class DriftLiveRepository implements LiveMatchRepository {
     );
   });
 
+  // -------------------------------------------------- táctica y posiciones ---
+
+  /// Fija en la BBDD la posición de cada jugador del campo según [arrangement].
+  Future<void> _persistSlots(List<LivePlayer?> arrangement) async {
+    for (var i = 0; i < arrangement.length; i++) {
+      final p = arrangement[i];
+      if (p == null) continue;
+      await (_db.update(_db.matchPlayers)
+            ..where((t) => t.id.equals(p.matchPlayerId)))
+          .write(MatchPlayersCompanion(fieldSlot: Value(i)));
+    }
+  }
+
+  Future<void> _setSlot(int matchPlayerId, int? slot) =>
+      (_db.update(_db.matchPlayers)..where((t) => t.id.equals(matchPlayerId)))
+          .write(MatchPlayersCompanion(fieldSlot: Value(slot)));
+
+  @override
+  Future<void> setFormation(int matchId, String formation) => _tx(matchId, (
+    s,
+  ) async {
+    if (s.info.status == MatchStatus.finished) {
+      throw const LiveException(LiveError.invalidPhase);
+    }
+    final f = Formation.parse(formation, players: s.info.config.playersOnField);
+    if (f == null) throw const LiveException(LiveError.invalidPhase);
+    // Cada uno conserva su orden (portero, defensas, medios, ataque) en
+    // la táctica nueva.
+    final occupants = [...s.lineup.nonNulls];
+    await (_db.update(_db.matches)..where((t) => t.id.equals(matchId))).write(
+      MatchesCompanion(formation: Value(f.name)),
+    );
+    for (var i = 0; i < occupants.length; i++) {
+      await _setSlot(occupants[i].matchPlayerId, i);
+    }
+  });
+
+  @override
+  Future<void> setBreakMinutes(int matchId, int minutes) =>
+      _tx(matchId, (s) async {
+        if (s.info.status == MatchStatus.finished || minutes < 1) {
+          throw const LiveException(LiveError.invalidPhase);
+        }
+        await (_db.update(_db.matches)..where((t) => t.id.equals(matchId)))
+            .write(MatchesCompanion(breakMinutes: Value(minutes)));
+      });
+
+  @override
+  Future<void> swapLineup(int matchId, int aId, int bId) =>
+      _tx(matchId, (s) async {
+        final a = s.playerById(aId);
+        final b = s.playerById(bId);
+        if (a == null || b == null || aId == bId) {
+          throw const LiveException(LiveError.playerNotAvailable);
+        }
+        if (s.info.status == MatchStatus.finished) {
+          throw const LiveException(LiveError.invalidPhase);
+        }
+        final arrangement = s.lineup;
+        final ia = arrangement.indexWhere((p) => p?.matchPlayerId == aId);
+        final ib = arrangement.indexWhere((p) => p?.matchPlayerId == bId);
+        if (ia != -1 && ib != -1) {
+          // Dos del campo: intercambian sus posiciones.
+          await _persistSlots(arrangement);
+          await _setSlot(aId, ib);
+          await _setSlot(bId, ia);
+          return;
+        }
+        // Uno del campo y otro del banquillo: antes de empezar, intercambian
+        // su papel (titular ↔ suplente).
+        if (s.clock.phase != ClockPhase.notStarted ||
+            s.info.status != MatchStatus.scheduled) {
+          throw const LiveException(LiveError.invalidPhase);
+        }
+        final inField = ia != -1 ? a : b;
+        final onBench = ia != -1 ? b : a;
+        if (ia == -1 && ib == -1) {
+          throw const LiveException(LiveError.invalidPhase);
+        }
+        final slot = ia != -1 ? ia : ib;
+        await _persistSlots(arrangement);
+        await (_db.update(
+          _db.matchPlayers,
+        )..where((t) => t.id.equals(inField.matchPlayerId))).write(
+          MatchPlayersCompanion(
+            role: Value(PlayerRole.substitute.name),
+            fieldSlot: const Value(null),
+          ),
+        );
+        await (_db.update(
+          _db.matchPlayers,
+        )..where((t) => t.id.equals(onBench.matchPlayerId))).write(
+          MatchPlayersCompanion(
+            role: Value(PlayerRole.starter.name),
+            fieldSlot: Value(slot),
+          ),
+        );
+      });
+
   // --------------------------------------------------------------- cambios ---
+
+  @override
+  Future<void> substituteMany(
+    int matchId,
+    List<(int out, int inn)> pairs,
+    DateTime now,
+  ) => _db.transaction(() async {
+    // Todos con el mismo minuto; si uno falla, no se aplica ninguno.
+    for (final (out, inn) in pairs) {
+      await substitute(matchId, out, inn, now);
+    }
+  });
 
   @override
   Future<void> substitute(int matchId, int outId, int inId, DateTime now) =>
@@ -411,6 +524,13 @@ class DriftLiveRepository implements LiveMatchRepository {
                 stintInId: Value(inStintId),
               ),
             );
+
+        // El que entra ocupa la posición del que sale.
+        final arrangement = s.lineup;
+        final slot = arrangement.indexWhere((p) => p?.matchPlayerId == outId);
+        await _persistSlots(arrangement);
+        await _setSlot(inId, slot == -1 ? null : slot);
+        await _setSlot(outId, null);
       });
 
   Stint? _stintById(LiveMatch s, int? id) {
@@ -460,6 +580,15 @@ class DriftLiveRepository implements LiveMatchRepository {
       _db.playerStints,
     )..where((t) => t.id.equals(stIn.id))).go();
     await (_db.delete(_db.matchEvents)..where((t) => t.id.equals(ev.id))).go();
+
+    // El que había salido recupera su posición.
+    final arrangement = s.lineup;
+    final slot = arrangement.indexWhere(
+      (p) => p?.matchPlayerId == ev.matchPlayer2Id,
+    );
+    await _persistSlots(arrangement);
+    if (ev.matchPlayer1Id != null) await _setSlot(ev.matchPlayer1Id!, slot);
+    if (ev.matchPlayer2Id != null) await _setSlot(ev.matchPlayer2Id!, null);
   });
 
   @override

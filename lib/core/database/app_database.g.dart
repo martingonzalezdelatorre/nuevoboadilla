@@ -955,6 +955,29 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _breakMinutesMeta = const VerificationMeta(
+    'breakMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> breakMinutes = GeneratedColumn<int>(
+    'break_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(10),
+  );
+  static const VerificationMeta _formationMeta = const VerificationMeta(
+    'formation',
+  );
+  @override
+  late final GeneratedColumn<String> formation = GeneratedColumn<String>(
+    'formation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _finishedAtMeta = const VerificationMeta(
     'finishedAt',
   );
@@ -1001,6 +1024,8 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
     numPeriods,
     periodMinutes,
     unlimitedSubs,
+    breakMinutes,
+    formation,
     finishedAt,
     importedOurScore,
     importedRivalScore,
@@ -1107,6 +1132,21 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
         ),
       );
     }
+    if (data.containsKey('break_minutes')) {
+      context.handle(
+        _breakMinutesMeta,
+        breakMinutes.isAcceptableOrUnknown(
+          data['break_minutes']!,
+          _breakMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('formation')) {
+      context.handle(
+        _formationMeta,
+        formation.isAcceptableOrUnknown(data['formation']!, _formationMeta),
+      );
+    }
     if (data.containsKey('finished_at')) {
       context.handle(
         _finishedAtMeta,
@@ -1188,6 +1228,14 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
         DriftSqlType.bool,
         data['${effectivePrefix}unlimited_subs'],
       )!,
+      breakMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}break_minutes'],
+      )!,
+      formation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}formation'],
+      ),
       finishedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}finished_at'],
@@ -1222,6 +1270,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
   final int numPeriods;
   final int periodMinutes;
   final bool unlimitedSubs;
+  final int breakMinutes;
+  final String? formation;
   final DateTime? finishedAt;
   final int? importedOurScore;
   final int? importedRivalScore;
@@ -1238,6 +1288,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
     required this.numPeriods,
     required this.periodMinutes,
     required this.unlimitedSubs,
+    required this.breakMinutes,
+    this.formation,
     this.finishedAt,
     this.importedOurScore,
     this.importedRivalScore,
@@ -1259,6 +1311,10 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
     map['num_periods'] = Variable<int>(numPeriods);
     map['period_minutes'] = Variable<int>(periodMinutes);
     map['unlimited_subs'] = Variable<bool>(unlimitedSubs);
+    map['break_minutes'] = Variable<int>(breakMinutes);
+    if (!nullToAbsent || formation != null) {
+      map['formation'] = Variable<String>(formation);
+    }
     if (!nullToAbsent || finishedAt != null) {
       map['finished_at'] = Variable<DateTime>(finishedAt);
     }
@@ -1287,6 +1343,10 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
       numPeriods: Value(numPeriods),
       periodMinutes: Value(periodMinutes),
       unlimitedSubs: Value(unlimitedSubs),
+      breakMinutes: Value(breakMinutes),
+      formation: formation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(formation),
       finishedAt: finishedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(finishedAt),
@@ -1317,6 +1377,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
       numPeriods: serializer.fromJson<int>(json['numPeriods']),
       periodMinutes: serializer.fromJson<int>(json['periodMinutes']),
       unlimitedSubs: serializer.fromJson<bool>(json['unlimitedSubs']),
+      breakMinutes: serializer.fromJson<int>(json['breakMinutes']),
+      formation: serializer.fromJson<String?>(json['formation']),
       finishedAt: serializer.fromJson<DateTime?>(json['finishedAt']),
       importedOurScore: serializer.fromJson<int?>(json['importedOurScore']),
       importedRivalScore: serializer.fromJson<int?>(json['importedRivalScore']),
@@ -1338,6 +1400,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
       'numPeriods': serializer.toJson<int>(numPeriods),
       'periodMinutes': serializer.toJson<int>(periodMinutes),
       'unlimitedSubs': serializer.toJson<bool>(unlimitedSubs),
+      'breakMinutes': serializer.toJson<int>(breakMinutes),
+      'formation': serializer.toJson<String?>(formation),
       'finishedAt': serializer.toJson<DateTime?>(finishedAt),
       'importedOurScore': serializer.toJson<int?>(importedOurScore),
       'importedRivalScore': serializer.toJson<int?>(importedRivalScore),
@@ -1357,6 +1421,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
     int? numPeriods,
     int? periodMinutes,
     bool? unlimitedSubs,
+    int? breakMinutes,
+    Value<String?> formation = const Value.absent(),
     Value<DateTime?> finishedAt = const Value.absent(),
     Value<int?> importedOurScore = const Value.absent(),
     Value<int?> importedRivalScore = const Value.absent(),
@@ -1373,6 +1439,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
     numPeriods: numPeriods ?? this.numPeriods,
     periodMinutes: periodMinutes ?? this.periodMinutes,
     unlimitedSubs: unlimitedSubs ?? this.unlimitedSubs,
+    breakMinutes: breakMinutes ?? this.breakMinutes,
+    formation: formation.present ? formation.value : this.formation,
     finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
     importedOurScore: importedOurScore.present
         ? importedOurScore.value
@@ -1407,6 +1475,10 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
       unlimitedSubs: data.unlimitedSubs.present
           ? data.unlimitedSubs.value
           : this.unlimitedSubs,
+      breakMinutes: data.breakMinutes.present
+          ? data.breakMinutes.value
+          : this.breakMinutes,
+      formation: data.formation.present ? data.formation.value : this.formation,
       finishedAt: data.finishedAt.present
           ? data.finishedAt.value
           : this.finishedAt,
@@ -1434,6 +1506,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
           ..write('numPeriods: $numPeriods, ')
           ..write('periodMinutes: $periodMinutes, ')
           ..write('unlimitedSubs: $unlimitedSubs, ')
+          ..write('breakMinutes: $breakMinutes, ')
+          ..write('formation: $formation, ')
           ..write('finishedAt: $finishedAt, ')
           ..write('importedOurScore: $importedOurScore, ')
           ..write('importedRivalScore: $importedRivalScore')
@@ -1455,6 +1529,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
     numPeriods,
     periodMinutes,
     unlimitedSubs,
+    breakMinutes,
+    formation,
     finishedAt,
     importedOurScore,
     importedRivalScore,
@@ -1475,6 +1551,8 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
           other.numPeriods == this.numPeriods &&
           other.periodMinutes == this.periodMinutes &&
           other.unlimitedSubs == this.unlimitedSubs &&
+          other.breakMinutes == this.breakMinutes &&
+          other.formation == this.formation &&
           other.finishedAt == this.finishedAt &&
           other.importedOurScore == this.importedOurScore &&
           other.importedRivalScore == this.importedRivalScore);
@@ -1493,6 +1571,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
   final Value<int> numPeriods;
   final Value<int> periodMinutes;
   final Value<bool> unlimitedSubs;
+  final Value<int> breakMinutes;
+  final Value<String?> formation;
   final Value<DateTime?> finishedAt;
   final Value<int?> importedOurScore;
   final Value<int?> importedRivalScore;
@@ -1509,6 +1589,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     this.numPeriods = const Value.absent(),
     this.periodMinutes = const Value.absent(),
     this.unlimitedSubs = const Value.absent(),
+    this.breakMinutes = const Value.absent(),
+    this.formation = const Value.absent(),
     this.finishedAt = const Value.absent(),
     this.importedOurScore = const Value.absent(),
     this.importedRivalScore = const Value.absent(),
@@ -1526,6 +1608,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     this.numPeriods = const Value.absent(),
     this.periodMinutes = const Value.absent(),
     this.unlimitedSubs = const Value.absent(),
+    this.breakMinutes = const Value.absent(),
+    this.formation = const Value.absent(),
     this.finishedAt = const Value.absent(),
     this.importedOurScore = const Value.absent(),
     this.importedRivalScore = const Value.absent(),
@@ -1545,6 +1629,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     Expression<int>? numPeriods,
     Expression<int>? periodMinutes,
     Expression<bool>? unlimitedSubs,
+    Expression<int>? breakMinutes,
+    Expression<String>? formation,
     Expression<DateTime>? finishedAt,
     Expression<int>? importedOurScore,
     Expression<int>? importedRivalScore,
@@ -1562,6 +1648,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
       if (numPeriods != null) 'num_periods': numPeriods,
       if (periodMinutes != null) 'period_minutes': periodMinutes,
       if (unlimitedSubs != null) 'unlimited_subs': unlimitedSubs,
+      if (breakMinutes != null) 'break_minutes': breakMinutes,
+      if (formation != null) 'formation': formation,
       if (finishedAt != null) 'finished_at': finishedAt,
       if (importedOurScore != null) 'imported_our_score': importedOurScore,
       if (importedRivalScore != null)
@@ -1582,6 +1670,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     Value<int>? numPeriods,
     Value<int>? periodMinutes,
     Value<bool>? unlimitedSubs,
+    Value<int>? breakMinutes,
+    Value<String?>? formation,
     Value<DateTime?>? finishedAt,
     Value<int?>? importedOurScore,
     Value<int?>? importedRivalScore,
@@ -1599,6 +1689,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
       numPeriods: numPeriods ?? this.numPeriods,
       periodMinutes: periodMinutes ?? this.periodMinutes,
       unlimitedSubs: unlimitedSubs ?? this.unlimitedSubs,
+      breakMinutes: breakMinutes ?? this.breakMinutes,
+      formation: formation ?? this.formation,
       finishedAt: finishedAt ?? this.finishedAt,
       importedOurScore: importedOurScore ?? this.importedOurScore,
       importedRivalScore: importedRivalScore ?? this.importedRivalScore,
@@ -1644,6 +1736,12 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     if (unlimitedSubs.present) {
       map['unlimited_subs'] = Variable<bool>(unlimitedSubs.value);
     }
+    if (breakMinutes.present) {
+      map['break_minutes'] = Variable<int>(breakMinutes.value);
+    }
+    if (formation.present) {
+      map['formation'] = Variable<String>(formation.value);
+    }
     if (finishedAt.present) {
       map['finished_at'] = Variable<DateTime>(finishedAt.value);
     }
@@ -1671,6 +1769,8 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
           ..write('numPeriods: $numPeriods, ')
           ..write('periodMinutes: $periodMinutes, ')
           ..write('unlimitedSubs: $unlimitedSubs, ')
+          ..write('breakMinutes: $breakMinutes, ')
+          ..write('formation: $formation, ')
           ..write('finishedAt: $finishedAt, ')
           ..write('importedOurScore: $importedOurScore, ')
           ..write('importedRivalScore: $importedRivalScore')
@@ -1774,6 +1874,17 @@ class $MatchPlayersTable extends MatchPlayers
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _fieldSlotMeta = const VerificationMeta(
+    'fieldSlot',
+  );
+  @override
+  late final GeneratedColumn<int> fieldSlot = GeneratedColumn<int>(
+    'field_slot',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1783,6 +1894,7 @@ class $MatchPlayersTable extends MatchPlayers
     role,
     sentOff,
     yellowCount,
+    fieldSlot,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1845,6 +1957,12 @@ class $MatchPlayersTable extends MatchPlayers
         ),
       );
     }
+    if (data.containsKey('field_slot')) {
+      context.handle(
+        _fieldSlotMeta,
+        fieldSlot.isAcceptableOrUnknown(data['field_slot']!, _fieldSlotMeta),
+      );
+    }
     return context;
   }
 
@@ -1886,6 +2004,10 @@ class $MatchPlayersTable extends MatchPlayers
         DriftSqlType.int,
         data['${effectivePrefix}yellow_count'],
       )!,
+      fieldSlot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}field_slot'],
+      ),
     );
   }
 
@@ -1903,6 +2025,7 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
   final String role;
   final bool sentOff;
   final int yellowCount;
+  final int? fieldSlot;
   const MatchPlayerRow({
     required this.id,
     required this.matchId,
@@ -1911,6 +2034,7 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
     required this.role,
     required this.sentOff,
     required this.yellowCount,
+    this.fieldSlot,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1924,6 +2048,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
     map['role'] = Variable<String>(role);
     map['sent_off'] = Variable<bool>(sentOff);
     map['yellow_count'] = Variable<int>(yellowCount);
+    if (!nullToAbsent || fieldSlot != null) {
+      map['field_slot'] = Variable<int>(fieldSlot);
+    }
     return map;
   }
 
@@ -1938,6 +2065,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
       role: Value(role),
       sentOff: Value(sentOff),
       yellowCount: Value(yellowCount),
+      fieldSlot: fieldSlot == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fieldSlot),
     );
   }
 
@@ -1954,6 +2084,7 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
       role: serializer.fromJson<String>(json['role']),
       sentOff: serializer.fromJson<bool>(json['sentOff']),
       yellowCount: serializer.fromJson<int>(json['yellowCount']),
+      fieldSlot: serializer.fromJson<int?>(json['fieldSlot']),
     );
   }
   @override
@@ -1967,6 +2098,7 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
       'role': serializer.toJson<String>(role),
       'sentOff': serializer.toJson<bool>(sentOff),
       'yellowCount': serializer.toJson<int>(yellowCount),
+      'fieldSlot': serializer.toJson<int?>(fieldSlot),
     };
   }
 
@@ -1978,6 +2110,7 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
     String? role,
     bool? sentOff,
     int? yellowCount,
+    Value<int?> fieldSlot = const Value.absent(),
   }) => MatchPlayerRow(
     id: id ?? this.id,
     matchId: matchId ?? this.matchId,
@@ -1986,6 +2119,7 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
     role: role ?? this.role,
     sentOff: sentOff ?? this.sentOff,
     yellowCount: yellowCount ?? this.yellowCount,
+    fieldSlot: fieldSlot.present ? fieldSlot.value : this.fieldSlot,
   );
   MatchPlayerRow copyWithCompanion(MatchPlayersCompanion data) {
     return MatchPlayerRow(
@@ -2000,6 +2134,7 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
       yellowCount: data.yellowCount.present
           ? data.yellowCount.value
           : this.yellowCount,
+      fieldSlot: data.fieldSlot.present ? data.fieldSlot.value : this.fieldSlot,
     );
   }
 
@@ -2012,7 +2147,8 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
           ..write('matchNumber: $matchNumber, ')
           ..write('role: $role, ')
           ..write('sentOff: $sentOff, ')
-          ..write('yellowCount: $yellowCount')
+          ..write('yellowCount: $yellowCount, ')
+          ..write('fieldSlot: $fieldSlot')
           ..write(')'))
         .toString();
   }
@@ -2026,6 +2162,7 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
     role,
     sentOff,
     yellowCount,
+    fieldSlot,
   );
   @override
   bool operator ==(Object other) =>
@@ -2037,7 +2174,8 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
           other.matchNumber == this.matchNumber &&
           other.role == this.role &&
           other.sentOff == this.sentOff &&
-          other.yellowCount == this.yellowCount);
+          other.yellowCount == this.yellowCount &&
+          other.fieldSlot == this.fieldSlot);
 }
 
 class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
@@ -2048,6 +2186,7 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
   final Value<String> role;
   final Value<bool> sentOff;
   final Value<int> yellowCount;
+  final Value<int?> fieldSlot;
   const MatchPlayersCompanion({
     this.id = const Value.absent(),
     this.matchId = const Value.absent(),
@@ -2056,6 +2195,7 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
     this.role = const Value.absent(),
     this.sentOff = const Value.absent(),
     this.yellowCount = const Value.absent(),
+    this.fieldSlot = const Value.absent(),
   });
   MatchPlayersCompanion.insert({
     this.id = const Value.absent(),
@@ -2065,6 +2205,7 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
     this.role = const Value.absent(),
     this.sentOff = const Value.absent(),
     this.yellowCount = const Value.absent(),
+    this.fieldSlot = const Value.absent(),
   }) : matchId = Value(matchId),
        playerId = Value(playerId);
   static Insertable<MatchPlayerRow> custom({
@@ -2075,6 +2216,7 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
     Expression<String>? role,
     Expression<bool>? sentOff,
     Expression<int>? yellowCount,
+    Expression<int>? fieldSlot,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2084,6 +2226,7 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
       if (role != null) 'role': role,
       if (sentOff != null) 'sent_off': sentOff,
       if (yellowCount != null) 'yellow_count': yellowCount,
+      if (fieldSlot != null) 'field_slot': fieldSlot,
     });
   }
 
@@ -2095,6 +2238,7 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
     Value<String>? role,
     Value<bool>? sentOff,
     Value<int>? yellowCount,
+    Value<int?>? fieldSlot,
   }) {
     return MatchPlayersCompanion(
       id: id ?? this.id,
@@ -2104,6 +2248,7 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
       role: role ?? this.role,
       sentOff: sentOff ?? this.sentOff,
       yellowCount: yellowCount ?? this.yellowCount,
+      fieldSlot: fieldSlot ?? this.fieldSlot,
     );
   }
 
@@ -2131,6 +2276,9 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
     if (yellowCount.present) {
       map['yellow_count'] = Variable<int>(yellowCount.value);
     }
+    if (fieldSlot.present) {
+      map['field_slot'] = Variable<int>(fieldSlot.value);
+    }
     return map;
   }
 
@@ -2143,7 +2291,8 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
           ..write('matchNumber: $matchNumber, ')
           ..write('role: $role, ')
           ..write('sentOff: $sentOff, ')
-          ..write('yellowCount: $yellowCount')
+          ..write('yellowCount: $yellowCount, ')
+          ..write('fieldSlot: $fieldSlot')
           ..write(')'))
         .toString();
   }
@@ -4930,6 +5079,8 @@ typedef $$MatchesTableCreateCompanionBuilder =
       Value<int> numPeriods,
       Value<int> periodMinutes,
       Value<bool> unlimitedSubs,
+      Value<int> breakMinutes,
+      Value<String?> formation,
       Value<DateTime?> finishedAt,
       Value<int?> importedOurScore,
       Value<int?> importedRivalScore,
@@ -4948,6 +5099,8 @@ typedef $$MatchesTableUpdateCompanionBuilder =
       Value<int> numPeriods,
       Value<int> periodMinutes,
       Value<bool> unlimitedSubs,
+      Value<int> breakMinutes,
+      Value<String?> formation,
       Value<DateTime?> finishedAt,
       Value<int?> importedOurScore,
       Value<int?> importedRivalScore,
@@ -5090,6 +5243,16 @@ class $$MatchesTableFilterComposer
 
   ColumnFilters<bool> get unlimitedSubs => $composableBuilder(
     column: $table.unlimitedSubs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get breakMinutes => $composableBuilder(
+    column: $table.breakMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get formation => $composableBuilder(
+    column: $table.formation,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5271,6 +5434,16 @@ class $$MatchesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get breakMinutes => $composableBuilder(
+    column: $table.breakMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get formation => $composableBuilder(
+    column: $table.formation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get finishedAt => $composableBuilder(
     column: $table.finishedAt,
     builder: (column) => ColumnOrderings(column),
@@ -5363,6 +5536,14 @@ class $$MatchesTableAnnotationComposer
     column: $table.unlimitedSubs,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get breakMinutes => $composableBuilder(
+    column: $table.breakMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get formation =>
+      $composableBuilder(column: $table.formation, builder: (column) => column);
 
   GeneratedColumn<DateTime> get finishedAt => $composableBuilder(
     column: $table.finishedAt,
@@ -5523,6 +5704,8 @@ class $$MatchesTableTableManager
                 Value<int> numPeriods = const Value.absent(),
                 Value<int> periodMinutes = const Value.absent(),
                 Value<bool> unlimitedSubs = const Value.absent(),
+                Value<int> breakMinutes = const Value.absent(),
+                Value<String?> formation = const Value.absent(),
                 Value<DateTime?> finishedAt = const Value.absent(),
                 Value<int?> importedOurScore = const Value.absent(),
                 Value<int?> importedRivalScore = const Value.absent(),
@@ -5539,6 +5722,8 @@ class $$MatchesTableTableManager
                 numPeriods: numPeriods,
                 periodMinutes: periodMinutes,
                 unlimitedSubs: unlimitedSubs,
+                breakMinutes: breakMinutes,
+                formation: formation,
                 finishedAt: finishedAt,
                 importedOurScore: importedOurScore,
                 importedRivalScore: importedRivalScore,
@@ -5557,6 +5742,8 @@ class $$MatchesTableTableManager
                 Value<int> numPeriods = const Value.absent(),
                 Value<int> periodMinutes = const Value.absent(),
                 Value<bool> unlimitedSubs = const Value.absent(),
+                Value<int> breakMinutes = const Value.absent(),
+                Value<String?> formation = const Value.absent(),
                 Value<DateTime?> finishedAt = const Value.absent(),
                 Value<int?> importedOurScore = const Value.absent(),
                 Value<int?> importedRivalScore = const Value.absent(),
@@ -5573,6 +5760,8 @@ class $$MatchesTableTableManager
                 numPeriods: numPeriods,
                 periodMinutes: periodMinutes,
                 unlimitedSubs: unlimitedSubs,
+                breakMinutes: breakMinutes,
+                formation: formation,
                 finishedAt: finishedAt,
                 importedOurScore: importedOurScore,
                 importedRivalScore: importedRivalScore,
@@ -5729,6 +5918,7 @@ typedef $$MatchPlayersTableCreateCompanionBuilder =
       Value<String> role,
       Value<bool> sentOff,
       Value<int> yellowCount,
+      Value<int?> fieldSlot,
     });
 typedef $$MatchPlayersTableUpdateCompanionBuilder =
     MatchPlayersCompanion Function({
@@ -5739,6 +5929,7 @@ typedef $$MatchPlayersTableUpdateCompanionBuilder =
       Value<String> role,
       Value<bool> sentOff,
       Value<int> yellowCount,
+      Value<int?> fieldSlot,
     });
 
 final class $$MatchPlayersTableReferences
@@ -5829,6 +6020,11 @@ class $$MatchPlayersTableFilterComposer
 
   ColumnFilters<int> get yellowCount => $composableBuilder(
     column: $table.yellowCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fieldSlot => $composableBuilder(
+    column: $table.fieldSlot,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5938,6 +6134,11 @@ class $$MatchPlayersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get fieldSlot => $composableBuilder(
+    column: $table.fieldSlot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$MatchesTableOrderingComposer get matchId {
     final $$MatchesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6012,6 +6213,9 @@ class $$MatchPlayersTableAnnotationComposer
     column: $table.yellowCount,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get fieldSlot =>
+      $composableBuilder(column: $table.fieldSlot, builder: (column) => column);
 
   $$MatchesTableAnnotationComposer get matchId {
     final $$MatchesTableAnnotationComposer composer = $composerBuilder(
@@ -6124,6 +6328,7 @@ class $$MatchPlayersTableTableManager
                 Value<String> role = const Value.absent(),
                 Value<bool> sentOff = const Value.absent(),
                 Value<int> yellowCount = const Value.absent(),
+                Value<int?> fieldSlot = const Value.absent(),
               }) => MatchPlayersCompanion(
                 id: id,
                 matchId: matchId,
@@ -6132,6 +6337,7 @@ class $$MatchPlayersTableTableManager
                 role: role,
                 sentOff: sentOff,
                 yellowCount: yellowCount,
+                fieldSlot: fieldSlot,
               ),
           createCompanionCallback:
               ({
@@ -6142,6 +6348,7 @@ class $$MatchPlayersTableTableManager
                 Value<String> role = const Value.absent(),
                 Value<bool> sentOff = const Value.absent(),
                 Value<int> yellowCount = const Value.absent(),
+                Value<int?> fieldSlot = const Value.absent(),
               }) => MatchPlayersCompanion.insert(
                 id: id,
                 matchId: matchId,
@@ -6150,6 +6357,7 @@ class $$MatchPlayersTableTableManager
                 role: role,
                 sentOff: sentOff,
                 yellowCount: yellowCount,
+                fieldSlot: fieldSlot,
               ),
           withReferenceMapper: (p0) => p0
               .map(
