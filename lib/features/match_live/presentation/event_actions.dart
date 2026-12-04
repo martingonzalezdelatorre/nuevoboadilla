@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../domain/live_match.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import '../domain/live_repository.dart';
 import 'live_match_page.dart' show runLive;
 import 'providers.dart';

@@ -6,8 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../match_live/domain/formation.dart';
-import '../domain/match_setup.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import '../domain/acta_import.dart' show ActaImportPlan;
 import 'acta_import_dialog.dart';
 import 'providers.dart';

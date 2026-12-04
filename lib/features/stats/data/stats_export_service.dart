@@ -6,7 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../l10n/app_localizations.dart';
-import '../domain/season_stats.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 
 /// Exportación de las estadísticas totales de la temporada: PDF, CSV y JSON.
 /// La entrega del archivo (compartir/guardar) la hace `ExportService.deliver`.

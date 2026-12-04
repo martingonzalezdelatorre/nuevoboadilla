@@ -6,7 +6,7 @@ import '../../core/import/import_sources.dart';
 import '../../core/import/text_extractors.dart';
 import '../../l10n/app_localizations.dart';
 import '../match_setup/presentation/calendar_import_dialog.dart';
-import '../teams/domain/team.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import '../teams/presentation/providers.dart';
 import '../teams/presentation/roster_import_dialog.dart';
 import 'shared_content.dart';

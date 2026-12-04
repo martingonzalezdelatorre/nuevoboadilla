@@ -6,11 +6,10 @@ import '../../../core/import/import_source_bar.dart';
 import '../../../core/import/import_sources.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../club/presentation/providers.dart';
-import '../../match_live/domain/live_match.dart' show EventType;
 import '../../match_live/presentation/providers.dart';
 import '../../teams/presentation/providers.dart';
 import '../domain/acta_import.dart';
-import '../domain/match_setup.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 
 /// Abre el diálogo para cargar el acta de la federación de un partido
 /// (enlace, captura o foto, o texto copiado) y guardar en él los minutos,

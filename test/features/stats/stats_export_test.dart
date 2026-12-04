@@ -1,8 +1,7 @@
 import 'dart:convert';
 
 import 'package:banquillo/features/stats/data/stats_export_service.dart';
-import 'package:banquillo/features/stats/domain/season_stats.dart';
-import 'package:banquillo/features/teams/domain/team.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'package:banquillo/l10n/app_localizations_es.dart';
 import 'package:flutter_test/flutter_test.dart';
 

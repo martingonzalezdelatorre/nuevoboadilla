@@ -15,7 +15,7 @@ import '../../match_setup/presentation/providers.dart'
     show matchRepositoryProvider;
 import '../../teams/presentation/providers.dart' show teamsProvider;
 import '../data/export_service.dart';
-import '../domain/match_summary.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'stints_edit_dialog.dart';
 import 'summary_text.dart';
 

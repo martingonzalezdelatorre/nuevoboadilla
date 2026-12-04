@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../domain/team.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'providers.dart';
 
 /// Vista de alta/edición de un equipo ([teamId] nulo = alta).

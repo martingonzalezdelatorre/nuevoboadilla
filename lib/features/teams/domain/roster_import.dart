@@ -1,4 +1,4 @@
-import 'team.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 
 /// Jugador leído de una lista pegada, aún sin guardar.
 class ImportEntry {

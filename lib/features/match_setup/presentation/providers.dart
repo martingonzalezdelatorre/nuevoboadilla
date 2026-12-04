@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../teams/presentation/providers.dart';
 import '../data/drift_match_repository.dart';
 import '../domain/match_repository.dart';
-import '../domain/match_setup.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 
 final matchRepositoryProvider = Provider<MatchRepository>(
   (ref) => DriftMatchRepository(ref.watch(databaseProvider)),

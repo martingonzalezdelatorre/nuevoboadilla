@@ -1,5 +1,5 @@
 import 'package:banquillo/features/teams/domain/roster_import.dart';
-import 'package:banquillo/features/teams/domain/team.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

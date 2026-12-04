@@ -7,8 +7,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../match_setup/domain/match_setup.dart';
-import '../domain/live_match.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import '../../teams/presentation/providers.dart' show teamsProvider;
 import 'event_actions.dart';
 import 'pitch_view.dart';

@@ -7,7 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../club/presentation/providers.dart';
 import '../../teams/presentation/providers.dart';
 import '../domain/calendar_import.dart';
-import '../domain/match_setup.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'providers.dart';
 
 /// Abre el diálogo para cargar en un equipo los partidos pendientes de un

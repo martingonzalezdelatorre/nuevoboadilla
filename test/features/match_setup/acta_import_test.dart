@@ -1,10 +1,7 @@
 import 'dart:io';
 
-import 'package:banquillo/features/match_live/domain/live_match.dart'
-    show EventType;
 import 'package:banquillo/features/match_setup/domain/acta_import.dart';
-import 'package:banquillo/features/match_setup/domain/match_setup.dart';
-import 'package:banquillo/features/teams/domain/team.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Actas de la RFFM (datos reales, reducidos al JSON del partido): un juvenil,

@@ -3,11 +3,9 @@ import 'dart:math' as math;
 
 import '../../../core/import/text_extractors.dart';
 import '../../club/domain/club_repository.dart' show normalizeClubName;
-import '../../match_live/domain/live_match.dart' show EventType;
 import '../../teams/domain/roster_import.dart' show capitalizeName;
-import '../../teams/domain/team.dart';
 import 'calendar_import.dart' show clubTeams;
-import 'match_setup.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 
 // ---------------------------------------------------------------------------
 // ACTA DE LA FEDERACIÓN (lo que se lee)

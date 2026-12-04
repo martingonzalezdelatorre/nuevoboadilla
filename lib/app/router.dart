@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../features/club/presentation/club_name_page.dart';
+import '../features/cloud/presentation/auth_gate.dart';
 import '../features/club/presentation/club_page.dart';
 import 'main_shell.dart';
 import '../features/home/presentation/home_page.dart';
@@ -20,13 +21,18 @@ import '../features/teams/presentation/teams_page.dart';
 
 int _id(GoRouterState s, String k) => int.parse(s.pathParameters[k]!);
 
-/// Rutas de la app. Todas cuelgan de [ClubGate]: hasta que no se introduce el
-/// nombre del club, solo se ve la pantalla que lo pide.
+/// Rutas de la app. Todas cuelgan de [AuthGate] (sesión en la nube, si está
+/// configurada) y de [ClubGate]: hasta que no se introduce el nombre del club,
+/// solo se ve la pantalla que lo pide.
 final appRouter = GoRouter(
   routes: [
     ShellRoute(
       builder: (_, state, child) =>
-          ClubGate(child: MainShell(location: state.uri.path, child: child)),
+          AuthGate(
+            child: ClubGate(
+              child: MainShell(location: state.uri.path, child: child),
+            ),
+          ),
       routes: _appRoutes,
     ),
   ],

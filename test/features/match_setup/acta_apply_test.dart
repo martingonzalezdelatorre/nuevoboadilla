@@ -2,13 +2,11 @@ import 'dart:io';
 
 import 'package:banquillo/core/database/app_database.dart';
 import 'package:banquillo/features/match_live/data/drift_live_repository.dart';
-import 'package:banquillo/features/match_live/domain/live_match.dart';
 import 'package:banquillo/features/match_setup/data/drift_match_repository.dart';
 import 'package:banquillo/features/match_setup/domain/acta_import.dart';
-import 'package:banquillo/features/match_setup/domain/match_setup.dart';
-import 'package:banquillo/features/stats/domain/season_stats.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'package:banquillo/features/teams/data/drift_team_repository.dart';
-import 'package:banquillo/features/teams/domain/team.dart' as d;
+import 'package:banquillo_core/banquillo_core.dart' as d;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 

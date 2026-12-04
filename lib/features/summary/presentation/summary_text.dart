@@ -1,8 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../../match_live/domain/live_match.dart';
-import '../domain/match_summary.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 
 /// Textos del resumen compartidos por la pantalla, el PDF y el CSV.
 

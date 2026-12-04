@@ -9,12 +9,11 @@ import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../../match_live/presentation/providers.dart';
-import '../../match_setup/domain/match_setup.dart';
 import '../../match_setup/presentation/providers.dart';
 import '../../summary/data/export_service.dart';
 import '../../teams/presentation/providers.dart';
 import '../data/stats_export_service.dart';
-import '../domain/season_stats.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 
 enum _ExportFormat { pdf, csv, json }
 

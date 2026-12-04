@@ -3,12 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../../match_setup/domain/match_setup.dart';
 import '../../match_setup/presentation/calendar_import_dialog.dart';
 import '../../match_setup/presentation/matches_page.dart' show MatchTile;
 import '../../match_setup/presentation/providers.dart';
 import '../../stats/presentation/season_stats_page.dart';
-import '../../teams/domain/team.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import '../../teams/presentation/providers.dart';
 
 /// Partidos de todos los equipos, del más reciente al más antiguo.

@@ -1,6 +1,5 @@
-import 'package:banquillo/features/match_live/domain/live_match.dart';
 import 'package:banquillo/features/summary/data/export_service.dart';
-import 'package:banquillo/features/summary/domain/match_summary.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'package:banquillo/features/summary/presentation/summary_text.dart';
 import 'package:banquillo/l10n/app_localizations_es.dart';
 import 'package:flutter_test/flutter_test.dart';

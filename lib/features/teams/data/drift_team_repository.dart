@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
-import '../domain/team.dart' as d;
+import 'package:banquillo_core/banquillo_core.dart' as d;
 import '../domain/team_repository.dart';
 
 /// Implementación Drift (SQLite) del repositorio de equipos.

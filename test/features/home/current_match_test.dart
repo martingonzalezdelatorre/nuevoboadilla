@@ -1,5 +1,5 @@
 import 'package:banquillo/features/home/presentation/menu_pages.dart';
-import 'package:banquillo/features/match_setup/domain/match_setup.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

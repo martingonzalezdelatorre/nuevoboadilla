@@ -7,7 +7,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../teams/presentation/providers.dart';
 import '../../teams/presentation/teams_page.dart' show confirmDialog;
 import '../../match_live/presentation/providers.dart';
-import '../domain/match_setup.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'calendar_import_dialog.dart';
 import 'providers.dart';
 

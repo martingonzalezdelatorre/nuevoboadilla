@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/import/import_source_bar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/roster_import.dart';
-import '../domain/team.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'providers.dart';
 
 /// Abre el diálogo para importar jugadores desde una lista (pegada, archivo,

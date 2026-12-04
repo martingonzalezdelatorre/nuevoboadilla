@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../domain/team.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'providers.dart';
 
 /// Abre el formulario de alta/edición de jugador.

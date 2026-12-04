@@ -6,6 +6,7 @@ import '../../../app/theme/theme_mode_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../club/presentation/club_crest.dart';
 import '../../club/presentation/providers.dart';
+import '../../cloud/presentation/cloud_card.dart';
 
 /// Ajustes de la app.
 class SettingsPage extends ConsumerWidget {
@@ -27,6 +28,7 @@ class SettingsPage extends ConsumerWidget {
             padding: const EdgeInsets.all(12),
             children: [
               const _ClubCard(),
+              const CloudCard(),
               const SizedBox(height: 4),
               Card(
                 child: Padding(

@@ -3,7 +3,7 @@ import 'package:banquillo/app/router.dart';
 import 'package:banquillo/core/database/app_database.dart';
 import 'package:banquillo/features/club/data/drift_club_repository.dart';
 import 'package:banquillo/features/teams/data/drift_team_repository.dart';
-import 'package:banquillo/features/teams/domain/team.dart' as d;
+import 'package:banquillo_core/banquillo_core.dart' as d;
 import 'package:banquillo/features/teams/presentation/providers.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';

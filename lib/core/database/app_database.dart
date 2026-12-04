@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:uuid/uuid.dart';
 
+import '../sync/sync_schema.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -26,10 +28,14 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+      await installSyncSchema(this);
+    },
     onUpgrade: (m, from, to) async {
       // v2: la parte (periodo) de cada tramo/evento y el marcador de
       // tramos cerrados por fin de parte.
@@ -52,6 +58,10 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(matches, matches.breakMinutes);
         await m.addColumn(matches, matches.formation);
         await m.addColumn(matchPlayers, matchPlayers.fieldSlot);
+      }
+      // v6: sincronización con la nube (uuid, dirty, rev, triggers).
+      if (from < 6) {
+        await migrateToSyncSchema(this);
       }
     },
     beforeOpen: (details) async {

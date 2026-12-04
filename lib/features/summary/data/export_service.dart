@@ -11,7 +11,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../domain/match_summary.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import '../presentation/summary_text.dart';
 
 /// Exportación del resumen: PDF, imagen y CSV, y entrega al usuario

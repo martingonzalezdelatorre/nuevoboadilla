@@ -8,6 +8,39 @@ class $TeamsTable extends Teams with TableInfo<$TeamsTable, TeamRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $TeamsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v4(),
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -59,7 +92,15 @@ class $TeamsTable extends Teams with TableInfo<$TeamsTable, TeamRow> {
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, category, createdAt];
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    dirty,
+    rev,
+    id,
+    name,
+    category,
+    createdAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -72,6 +113,24 @@ class $TeamsTable extends Teams with TableInfo<$TeamsTable, TeamRow> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
@@ -104,6 +163,18 @@ class $TeamsTable extends Teams with TableInfo<$TeamsTable, TeamRow> {
   TeamRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return TeamRow(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -130,11 +201,17 @@ class $TeamsTable extends Teams with TableInfo<$TeamsTable, TeamRow> {
 }
 
 class TeamRow extends DataClass implements Insertable<TeamRow> {
+  final String? uuid;
+  final bool dirty;
+  final int rev;
   final int id;
   final String name;
   final String category;
   final DateTime createdAt;
   const TeamRow({
+    this.uuid,
+    required this.dirty,
+    required this.rev,
     required this.id,
     required this.name,
     required this.category,
@@ -143,6 +220,11 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || uuid != null) {
+      map['uuid'] = Variable<String>(uuid);
+    }
+    map['dirty'] = Variable<bool>(dirty);
+    map['rev'] = Variable<int>(rev);
     map['id'] = Variable<int>(id);
     map['name'] = Variable<String>(name);
     map['category'] = Variable<String>(category);
@@ -152,6 +234,9 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
 
   TeamsCompanion toCompanion(bool nullToAbsent) {
     return TeamsCompanion(
+      uuid: uuid == null && nullToAbsent ? const Value.absent() : Value(uuid),
+      dirty: Value(dirty),
+      rev: Value(rev),
       id: Value(id),
       name: Value(name),
       category: Value(category),
@@ -165,6 +250,9 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return TeamRow(
+      uuid: serializer.fromJson<String?>(json['uuid']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      rev: serializer.fromJson<int>(json['rev']),
       id: serializer.fromJson<int>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       category: serializer.fromJson<String>(json['category']),
@@ -175,6 +263,9 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'uuid': serializer.toJson<String?>(uuid),
+      'dirty': serializer.toJson<bool>(dirty),
+      'rev': serializer.toJson<int>(rev),
       'id': serializer.toJson<int>(id),
       'name': serializer.toJson<String>(name),
       'category': serializer.toJson<String>(category),
@@ -183,11 +274,17 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
   }
 
   TeamRow copyWith({
+    Value<String?> uuid = const Value.absent(),
+    bool? dirty,
+    int? rev,
     int? id,
     String? name,
     String? category,
     DateTime? createdAt,
   }) => TeamRow(
+    uuid: uuid.present ? uuid.value : this.uuid,
+    dirty: dirty ?? this.dirty,
+    rev: rev ?? this.rev,
     id: id ?? this.id,
     name: name ?? this.name,
     category: category ?? this.category,
@@ -195,6 +292,9 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
   );
   TeamRow copyWithCompanion(TeamsCompanion data) {
     return TeamRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      rev: data.rev.present ? data.rev.value : this.rev,
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       category: data.category.present ? data.category.value : this.category,
@@ -205,6 +305,9 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
   @override
   String toString() {
     return (StringBuffer('TeamRow(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('category: $category, ')
@@ -214,11 +317,15 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, category, createdAt);
+  int get hashCode =>
+      Object.hash(uuid, dirty, rev, id, name, category, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is TeamRow &&
+          other.uuid == this.uuid &&
+          other.dirty == this.dirty &&
+          other.rev == this.rev &&
           other.id == this.id &&
           other.name == this.name &&
           other.category == this.category &&
@@ -226,29 +333,44 @@ class TeamRow extends DataClass implements Insertable<TeamRow> {
 }
 
 class TeamsCompanion extends UpdateCompanion<TeamRow> {
+  final Value<String?> uuid;
+  final Value<bool> dirty;
+  final Value<int> rev;
   final Value<int> id;
   final Value<String> name;
   final Value<String> category;
   final Value<DateTime> createdAt;
   const TeamsCompanion({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.category = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   TeamsCompanion.insert({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     required String name,
     this.category = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name);
   static Insertable<TeamRow> custom({
+    Expression<String>? uuid,
+    Expression<bool>? dirty,
+    Expression<int>? rev,
     Expression<int>? id,
     Expression<String>? name,
     Expression<String>? category,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (dirty != null) 'dirty': dirty,
+      if (rev != null) 'rev': rev,
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (category != null) 'category': category,
@@ -257,12 +379,18 @@ class TeamsCompanion extends UpdateCompanion<TeamRow> {
   }
 
   TeamsCompanion copyWith({
+    Value<String?>? uuid,
+    Value<bool>? dirty,
+    Value<int>? rev,
     Value<int>? id,
     Value<String>? name,
     Value<String>? category,
     Value<DateTime>? createdAt,
   }) {
     return TeamsCompanion(
+      uuid: uuid ?? this.uuid,
+      dirty: dirty ?? this.dirty,
+      rev: rev ?? this.rev,
       id: id ?? this.id,
       name: name ?? this.name,
       category: category ?? this.category,
@@ -273,6 +401,15 @@ class TeamsCompanion extends UpdateCompanion<TeamRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
@@ -291,6 +428,9 @@ class TeamsCompanion extends UpdateCompanion<TeamRow> {
   @override
   String toString() {
     return (StringBuffer('TeamsCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('category: $category, ')
@@ -305,6 +445,39 @@ class $PlayersTable extends Players with TableInfo<$PlayersTable, PlayerRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $PlayersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v4(),
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -403,6 +576,9 @@ class $PlayersTable extends Players with TableInfo<$PlayersTable, PlayerRow> {
   );
   @override
   List<GeneratedColumn> get $columns => [
+    uuid,
+    dirty,
+    rev,
     id,
     teamId,
     firstName,
@@ -424,6 +600,24 @@ class $PlayersTable extends Players with TableInfo<$PlayersTable, PlayerRow> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
@@ -487,6 +681,18 @@ class $PlayersTable extends Players with TableInfo<$PlayersTable, PlayerRow> {
   PlayerRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return PlayerRow(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -529,6 +735,9 @@ class $PlayersTable extends Players with TableInfo<$PlayersTable, PlayerRow> {
 }
 
 class PlayerRow extends DataClass implements Insertable<PlayerRow> {
+  final String? uuid;
+  final bool dirty;
+  final int rev;
   final int id;
   final int teamId;
   final String firstName;
@@ -538,6 +747,9 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
   final Uint8List? photo;
   final bool active;
   const PlayerRow({
+    this.uuid,
+    required this.dirty,
+    required this.rev,
     required this.id,
     required this.teamId,
     required this.firstName,
@@ -550,6 +762,11 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || uuid != null) {
+      map['uuid'] = Variable<String>(uuid);
+    }
+    map['dirty'] = Variable<bool>(dirty);
+    map['rev'] = Variable<int>(rev);
     map['id'] = Variable<int>(id);
     map['team_id'] = Variable<int>(teamId);
     map['first_name'] = Variable<String>(firstName);
@@ -567,6 +784,9 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
 
   PlayersCompanion toCompanion(bool nullToAbsent) {
     return PlayersCompanion(
+      uuid: uuid == null && nullToAbsent ? const Value.absent() : Value(uuid),
+      dirty: Value(dirty),
+      rev: Value(rev),
       id: Value(id),
       teamId: Value(teamId),
       firstName: Value(firstName),
@@ -588,6 +808,9 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PlayerRow(
+      uuid: serializer.fromJson<String?>(json['uuid']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      rev: serializer.fromJson<int>(json['rev']),
       id: serializer.fromJson<int>(json['id']),
       teamId: serializer.fromJson<int>(json['teamId']),
       firstName: serializer.fromJson<String>(json['firstName']),
@@ -602,6 +825,9 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'uuid': serializer.toJson<String?>(uuid),
+      'dirty': serializer.toJson<bool>(dirty),
+      'rev': serializer.toJson<int>(rev),
       'id': serializer.toJson<int>(id),
       'teamId': serializer.toJson<int>(teamId),
       'firstName': serializer.toJson<String>(firstName),
@@ -614,6 +840,9 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
   }
 
   PlayerRow copyWith({
+    Value<String?> uuid = const Value.absent(),
+    bool? dirty,
+    int? rev,
     int? id,
     int? teamId,
     String? firstName,
@@ -623,6 +852,9 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
     Value<Uint8List?> photo = const Value.absent(),
     bool? active,
   }) => PlayerRow(
+    uuid: uuid.present ? uuid.value : this.uuid,
+    dirty: dirty ?? this.dirty,
+    rev: rev ?? this.rev,
     id: id ?? this.id,
     teamId: teamId ?? this.teamId,
     firstName: firstName ?? this.firstName,
@@ -634,6 +866,9 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
   );
   PlayerRow copyWithCompanion(PlayersCompanion data) {
     return PlayerRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      rev: data.rev.present ? data.rev.value : this.rev,
       id: data.id.present ? data.id.value : this.id,
       teamId: data.teamId.present ? data.teamId.value : this.teamId,
       firstName: data.firstName.present ? data.firstName.value : this.firstName,
@@ -650,6 +885,9 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
   @override
   String toString() {
     return (StringBuffer('PlayerRow(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('teamId: $teamId, ')
           ..write('firstName: $firstName, ')
@@ -664,6 +902,9 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
 
   @override
   int get hashCode => Object.hash(
+    uuid,
+    dirty,
+    rev,
     id,
     teamId,
     firstName,
@@ -677,6 +918,9 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PlayerRow &&
+          other.uuid == this.uuid &&
+          other.dirty == this.dirty &&
+          other.rev == this.rev &&
           other.id == this.id &&
           other.teamId == this.teamId &&
           other.firstName == this.firstName &&
@@ -688,6 +932,9 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
 }
 
 class PlayersCompanion extends UpdateCompanion<PlayerRow> {
+  final Value<String?> uuid;
+  final Value<bool> dirty;
+  final Value<int> rev;
   final Value<int> id;
   final Value<int> teamId;
   final Value<String> firstName;
@@ -697,6 +944,9 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
   final Value<Uint8List?> photo;
   final Value<bool> active;
   const PlayersCompanion({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     this.teamId = const Value.absent(),
     this.firstName = const Value.absent(),
@@ -707,6 +957,9 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
     this.active = const Value.absent(),
   });
   PlayersCompanion.insert({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     required int teamId,
     required String firstName,
@@ -719,6 +972,9 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
        firstName = Value(firstName),
        defaultNumber = Value(defaultNumber);
   static Insertable<PlayerRow> custom({
+    Expression<String>? uuid,
+    Expression<bool>? dirty,
+    Expression<int>? rev,
     Expression<int>? id,
     Expression<int>? teamId,
     Expression<String>? firstName,
@@ -729,6 +985,9 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
     Expression<bool>? active,
   }) {
     return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (dirty != null) 'dirty': dirty,
+      if (rev != null) 'rev': rev,
       if (id != null) 'id': id,
       if (teamId != null) 'team_id': teamId,
       if (firstName != null) 'first_name': firstName,
@@ -741,6 +1000,9 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
   }
 
   PlayersCompanion copyWith({
+    Value<String?>? uuid,
+    Value<bool>? dirty,
+    Value<int>? rev,
     Value<int>? id,
     Value<int>? teamId,
     Value<String>? firstName,
@@ -751,6 +1013,9 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
     Value<bool>? active,
   }) {
     return PlayersCompanion(
+      uuid: uuid ?? this.uuid,
+      dirty: dirty ?? this.dirty,
+      rev: rev ?? this.rev,
       id: id ?? this.id,
       teamId: teamId ?? this.teamId,
       firstName: firstName ?? this.firstName,
@@ -765,6 +1030,15 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
@@ -795,6 +1069,9 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
   @override
   String toString() {
     return (StringBuffer('PlayersCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('teamId: $teamId, ')
           ..write('firstName: $firstName, ')
@@ -813,6 +1090,39 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $MatchesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v4(),
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -1012,6 +1322,9 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
   );
   @override
   List<GeneratedColumn> get $columns => [
+    uuid,
+    dirty,
+    rev,
     id,
     teamId,
     opponent,
@@ -1042,6 +1355,24 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
@@ -1180,6 +1511,18 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
   MatchRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return MatchRow(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -1258,6 +1601,9 @@ class $MatchesTable extends Matches with TableInfo<$MatchesTable, MatchRow> {
 }
 
 class MatchRow extends DataClass implements Insertable<MatchRow> {
+  final String? uuid;
+  final bool dirty;
+  final int rev;
   final int id;
   final int teamId;
   final String opponent;
@@ -1276,6 +1622,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
   final int? importedOurScore;
   final int? importedRivalScore;
   const MatchRow({
+    this.uuid,
+    required this.dirty,
+    required this.rev,
     required this.id,
     required this.teamId,
     required this.opponent,
@@ -1297,6 +1646,11 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || uuid != null) {
+      map['uuid'] = Variable<String>(uuid);
+    }
+    map['dirty'] = Variable<bool>(dirty);
+    map['rev'] = Variable<int>(rev);
     map['id'] = Variable<int>(id);
     map['team_id'] = Variable<int>(teamId);
     map['opponent'] = Variable<String>(opponent);
@@ -1329,6 +1683,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
 
   MatchesCompanion toCompanion(bool nullToAbsent) {
     return MatchesCompanion(
+      uuid: uuid == null && nullToAbsent ? const Value.absent() : Value(uuid),
+      dirty: Value(dirty),
+      rev: Value(rev),
       id: Value(id),
       teamId: Value(teamId),
       opponent: Value(opponent),
@@ -1365,6 +1722,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return MatchRow(
+      uuid: serializer.fromJson<String?>(json['uuid']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      rev: serializer.fromJson<int>(json['rev']),
       id: serializer.fromJson<int>(json['id']),
       teamId: serializer.fromJson<int>(json['teamId']),
       opponent: serializer.fromJson<String>(json['opponent']),
@@ -1388,6 +1748,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'uuid': serializer.toJson<String?>(uuid),
+      'dirty': serializer.toJson<bool>(dirty),
+      'rev': serializer.toJson<int>(rev),
       'id': serializer.toJson<int>(id),
       'teamId': serializer.toJson<int>(teamId),
       'opponent': serializer.toJson<String>(opponent),
@@ -1409,6 +1772,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
   }
 
   MatchRow copyWith({
+    Value<String?> uuid = const Value.absent(),
+    bool? dirty,
+    int? rev,
     int? id,
     int? teamId,
     String? opponent,
@@ -1427,6 +1793,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
     Value<int?> importedOurScore = const Value.absent(),
     Value<int?> importedRivalScore = const Value.absent(),
   }) => MatchRow(
+    uuid: uuid.present ? uuid.value : this.uuid,
+    dirty: dirty ?? this.dirty,
+    rev: rev ?? this.rev,
     id: id ?? this.id,
     teamId: teamId ?? this.teamId,
     opponent: opponent ?? this.opponent,
@@ -1451,6 +1820,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
   );
   MatchRow copyWithCompanion(MatchesCompanion data) {
     return MatchRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      rev: data.rev.present ? data.rev.value : this.rev,
       id: data.id.present ? data.id.value : this.id,
       teamId: data.teamId.present ? data.teamId.value : this.teamId,
       opponent: data.opponent.present ? data.opponent.value : this.opponent,
@@ -1494,6 +1866,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
   @override
   String toString() {
     return (StringBuffer('MatchRow(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('teamId: $teamId, ')
           ..write('opponent: $opponent, ')
@@ -1517,6 +1892,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
 
   @override
   int get hashCode => Object.hash(
+    uuid,
+    dirty,
+    rev,
     id,
     teamId,
     opponent,
@@ -1539,6 +1917,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is MatchRow &&
+          other.uuid == this.uuid &&
+          other.dirty == this.dirty &&
+          other.rev == this.rev &&
           other.id == this.id &&
           other.teamId == this.teamId &&
           other.opponent == this.opponent &&
@@ -1559,6 +1940,9 @@ class MatchRow extends DataClass implements Insertable<MatchRow> {
 }
 
 class MatchesCompanion extends UpdateCompanion<MatchRow> {
+  final Value<String?> uuid;
+  final Value<bool> dirty;
+  final Value<int> rev;
   final Value<int> id;
   final Value<int> teamId;
   final Value<String> opponent;
@@ -1577,6 +1961,9 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
   final Value<int?> importedOurScore;
   final Value<int?> importedRivalScore;
   const MatchesCompanion({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     this.teamId = const Value.absent(),
     this.opponent = const Value.absent(),
@@ -1596,6 +1983,9 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     this.importedRivalScore = const Value.absent(),
   });
   MatchesCompanion.insert({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     required int teamId,
     required String opponent,
@@ -1617,6 +2007,9 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
        opponent = Value(opponent),
        date = Value(date);
   static Insertable<MatchRow> custom({
+    Expression<String>? uuid,
+    Expression<bool>? dirty,
+    Expression<int>? rev,
     Expression<int>? id,
     Expression<int>? teamId,
     Expression<String>? opponent,
@@ -1636,6 +2029,9 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     Expression<int>? importedRivalScore,
   }) {
     return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (dirty != null) 'dirty': dirty,
+      if (rev != null) 'rev': rev,
       if (id != null) 'id': id,
       if (teamId != null) 'team_id': teamId,
       if (opponent != null) 'opponent': opponent,
@@ -1658,6 +2054,9 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
   }
 
   MatchesCompanion copyWith({
+    Value<String?>? uuid,
+    Value<bool>? dirty,
+    Value<int>? rev,
     Value<int>? id,
     Value<int>? teamId,
     Value<String>? opponent,
@@ -1677,6 +2076,9 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
     Value<int?>? importedRivalScore,
   }) {
     return MatchesCompanion(
+      uuid: uuid ?? this.uuid,
+      dirty: dirty ?? this.dirty,
+      rev: rev ?? this.rev,
       id: id ?? this.id,
       teamId: teamId ?? this.teamId,
       opponent: opponent ?? this.opponent,
@@ -1700,6 +2102,15 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
@@ -1757,6 +2168,9 @@ class MatchesCompanion extends UpdateCompanion<MatchRow> {
   @override
   String toString() {
     return (StringBuffer('MatchesCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('teamId: $teamId, ')
           ..write('opponent: $opponent, ')
@@ -1785,6 +2199,39 @@ class $MatchPlayersTable extends MatchPlayers
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $MatchPlayersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v4(),
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -1887,6 +2334,9 @@ class $MatchPlayersTable extends MatchPlayers
   );
   @override
   List<GeneratedColumn> get $columns => [
+    uuid,
+    dirty,
+    rev,
     id,
     matchId,
     playerId,
@@ -1908,6 +2358,24 @@ class $MatchPlayersTable extends MatchPlayers
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
@@ -1976,6 +2444,18 @@ class $MatchPlayersTable extends MatchPlayers
   MatchPlayerRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return MatchPlayerRow(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -2018,6 +2498,9 @@ class $MatchPlayersTable extends MatchPlayers
 }
 
 class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
+  final String? uuid;
+  final bool dirty;
+  final int rev;
   final int id;
   final int matchId;
   final int playerId;
@@ -2027,6 +2510,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
   final int yellowCount;
   final int? fieldSlot;
   const MatchPlayerRow({
+    this.uuid,
+    required this.dirty,
+    required this.rev,
     required this.id,
     required this.matchId,
     required this.playerId,
@@ -2039,6 +2525,11 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || uuid != null) {
+      map['uuid'] = Variable<String>(uuid);
+    }
+    map['dirty'] = Variable<bool>(dirty);
+    map['rev'] = Variable<int>(rev);
     map['id'] = Variable<int>(id);
     map['match_id'] = Variable<int>(matchId);
     map['player_id'] = Variable<int>(playerId);
@@ -2056,6 +2547,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
 
   MatchPlayersCompanion toCompanion(bool nullToAbsent) {
     return MatchPlayersCompanion(
+      uuid: uuid == null && nullToAbsent ? const Value.absent() : Value(uuid),
+      dirty: Value(dirty),
+      rev: Value(rev),
       id: Value(id),
       matchId: Value(matchId),
       playerId: Value(playerId),
@@ -2077,6 +2571,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return MatchPlayerRow(
+      uuid: serializer.fromJson<String?>(json['uuid']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      rev: serializer.fromJson<int>(json['rev']),
       id: serializer.fromJson<int>(json['id']),
       matchId: serializer.fromJson<int>(json['matchId']),
       playerId: serializer.fromJson<int>(json['playerId']),
@@ -2091,6 +2588,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'uuid': serializer.toJson<String?>(uuid),
+      'dirty': serializer.toJson<bool>(dirty),
+      'rev': serializer.toJson<int>(rev),
       'id': serializer.toJson<int>(id),
       'matchId': serializer.toJson<int>(matchId),
       'playerId': serializer.toJson<int>(playerId),
@@ -2103,6 +2603,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
   }
 
   MatchPlayerRow copyWith({
+    Value<String?> uuid = const Value.absent(),
+    bool? dirty,
+    int? rev,
     int? id,
     int? matchId,
     int? playerId,
@@ -2112,6 +2615,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
     int? yellowCount,
     Value<int?> fieldSlot = const Value.absent(),
   }) => MatchPlayerRow(
+    uuid: uuid.present ? uuid.value : this.uuid,
+    dirty: dirty ?? this.dirty,
+    rev: rev ?? this.rev,
     id: id ?? this.id,
     matchId: matchId ?? this.matchId,
     playerId: playerId ?? this.playerId,
@@ -2123,6 +2629,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
   );
   MatchPlayerRow copyWithCompanion(MatchPlayersCompanion data) {
     return MatchPlayerRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      rev: data.rev.present ? data.rev.value : this.rev,
       id: data.id.present ? data.id.value : this.id,
       matchId: data.matchId.present ? data.matchId.value : this.matchId,
       playerId: data.playerId.present ? data.playerId.value : this.playerId,
@@ -2141,6 +2650,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
   @override
   String toString() {
     return (StringBuffer('MatchPlayerRow(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('matchId: $matchId, ')
           ..write('playerId: $playerId, ')
@@ -2155,6 +2667,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
 
   @override
   int get hashCode => Object.hash(
+    uuid,
+    dirty,
+    rev,
     id,
     matchId,
     playerId,
@@ -2168,6 +2683,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is MatchPlayerRow &&
+          other.uuid == this.uuid &&
+          other.dirty == this.dirty &&
+          other.rev == this.rev &&
           other.id == this.id &&
           other.matchId == this.matchId &&
           other.playerId == this.playerId &&
@@ -2179,6 +2697,9 @@ class MatchPlayerRow extends DataClass implements Insertable<MatchPlayerRow> {
 }
 
 class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
+  final Value<String?> uuid;
+  final Value<bool> dirty;
+  final Value<int> rev;
   final Value<int> id;
   final Value<int> matchId;
   final Value<int> playerId;
@@ -2188,6 +2709,9 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
   final Value<int> yellowCount;
   final Value<int?> fieldSlot;
   const MatchPlayersCompanion({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     this.matchId = const Value.absent(),
     this.playerId = const Value.absent(),
@@ -2198,6 +2722,9 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
     this.fieldSlot = const Value.absent(),
   });
   MatchPlayersCompanion.insert({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     required int matchId,
     required int playerId,
@@ -2209,6 +2736,9 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
   }) : matchId = Value(matchId),
        playerId = Value(playerId);
   static Insertable<MatchPlayerRow> custom({
+    Expression<String>? uuid,
+    Expression<bool>? dirty,
+    Expression<int>? rev,
     Expression<int>? id,
     Expression<int>? matchId,
     Expression<int>? playerId,
@@ -2219,6 +2749,9 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
     Expression<int>? fieldSlot,
   }) {
     return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (dirty != null) 'dirty': dirty,
+      if (rev != null) 'rev': rev,
       if (id != null) 'id': id,
       if (matchId != null) 'match_id': matchId,
       if (playerId != null) 'player_id': playerId,
@@ -2231,6 +2764,9 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
   }
 
   MatchPlayersCompanion copyWith({
+    Value<String?>? uuid,
+    Value<bool>? dirty,
+    Value<int>? rev,
     Value<int>? id,
     Value<int>? matchId,
     Value<int>? playerId,
@@ -2241,6 +2777,9 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
     Value<int?>? fieldSlot,
   }) {
     return MatchPlayersCompanion(
+      uuid: uuid ?? this.uuid,
+      dirty: dirty ?? this.dirty,
+      rev: rev ?? this.rev,
       id: id ?? this.id,
       matchId: matchId ?? this.matchId,
       playerId: playerId ?? this.playerId,
@@ -2255,6 +2794,15 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
@@ -2285,6 +2833,9 @@ class MatchPlayersCompanion extends UpdateCompanion<MatchPlayerRow> {
   @override
   String toString() {
     return (StringBuffer('MatchPlayersCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('matchId: $matchId, ')
           ..write('playerId: $playerId, ')
@@ -2304,6 +2855,39 @@ class $MatchPeriodsTable extends MatchPeriods
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $MatchPeriodsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v4(),
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -2364,6 +2948,9 @@ class $MatchPeriodsTable extends MatchPeriods
   );
   @override
   List<GeneratedColumn> get $columns => [
+    uuid,
+    dirty,
+    rev,
     id,
     matchId,
     index,
@@ -2382,6 +2969,24 @@ class $MatchPeriodsTable extends MatchPeriods
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
@@ -2424,6 +3029,18 @@ class $MatchPeriodsTable extends MatchPeriods
   PeriodRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return PeriodRow(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -2454,12 +3071,18 @@ class $MatchPeriodsTable extends MatchPeriods
 }
 
 class PeriodRow extends DataClass implements Insertable<PeriodRow> {
+  final String? uuid;
+  final bool dirty;
+  final int rev;
   final int id;
   final int matchId;
   final int index;
   final DateTime startedAt;
   final DateTime? endedAt;
   const PeriodRow({
+    this.uuid,
+    required this.dirty,
+    required this.rev,
     required this.id,
     required this.matchId,
     required this.index,
@@ -2469,6 +3092,11 @@ class PeriodRow extends DataClass implements Insertable<PeriodRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || uuid != null) {
+      map['uuid'] = Variable<String>(uuid);
+    }
+    map['dirty'] = Variable<bool>(dirty);
+    map['rev'] = Variable<int>(rev);
     map['id'] = Variable<int>(id);
     map['match_id'] = Variable<int>(matchId);
     map['index'] = Variable<int>(index);
@@ -2481,6 +3109,9 @@ class PeriodRow extends DataClass implements Insertable<PeriodRow> {
 
   MatchPeriodsCompanion toCompanion(bool nullToAbsent) {
     return MatchPeriodsCompanion(
+      uuid: uuid == null && nullToAbsent ? const Value.absent() : Value(uuid),
+      dirty: Value(dirty),
+      rev: Value(rev),
       id: Value(id),
       matchId: Value(matchId),
       index: Value(index),
@@ -2497,6 +3128,9 @@ class PeriodRow extends DataClass implements Insertable<PeriodRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PeriodRow(
+      uuid: serializer.fromJson<String?>(json['uuid']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      rev: serializer.fromJson<int>(json['rev']),
       id: serializer.fromJson<int>(json['id']),
       matchId: serializer.fromJson<int>(json['matchId']),
       index: serializer.fromJson<int>(json['index']),
@@ -2508,6 +3142,9 @@ class PeriodRow extends DataClass implements Insertable<PeriodRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'uuid': serializer.toJson<String?>(uuid),
+      'dirty': serializer.toJson<bool>(dirty),
+      'rev': serializer.toJson<int>(rev),
       'id': serializer.toJson<int>(id),
       'matchId': serializer.toJson<int>(matchId),
       'index': serializer.toJson<int>(index),
@@ -2517,12 +3154,18 @@ class PeriodRow extends DataClass implements Insertable<PeriodRow> {
   }
 
   PeriodRow copyWith({
+    Value<String?> uuid = const Value.absent(),
+    bool? dirty,
+    int? rev,
     int? id,
     int? matchId,
     int? index,
     DateTime? startedAt,
     Value<DateTime?> endedAt = const Value.absent(),
   }) => PeriodRow(
+    uuid: uuid.present ? uuid.value : this.uuid,
+    dirty: dirty ?? this.dirty,
+    rev: rev ?? this.rev,
     id: id ?? this.id,
     matchId: matchId ?? this.matchId,
     index: index ?? this.index,
@@ -2531,6 +3174,9 @@ class PeriodRow extends DataClass implements Insertable<PeriodRow> {
   );
   PeriodRow copyWithCompanion(MatchPeriodsCompanion data) {
     return PeriodRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      rev: data.rev.present ? data.rev.value : this.rev,
       id: data.id.present ? data.id.value : this.id,
       matchId: data.matchId.present ? data.matchId.value : this.matchId,
       index: data.index.present ? data.index.value : this.index,
@@ -2542,6 +3188,9 @@ class PeriodRow extends DataClass implements Insertable<PeriodRow> {
   @override
   String toString() {
     return (StringBuffer('PeriodRow(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('matchId: $matchId, ')
           ..write('index: $index, ')
@@ -2552,11 +3201,15 @@ class PeriodRow extends DataClass implements Insertable<PeriodRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, matchId, index, startedAt, endedAt);
+  int get hashCode =>
+      Object.hash(uuid, dirty, rev, id, matchId, index, startedAt, endedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PeriodRow &&
+          other.uuid == this.uuid &&
+          other.dirty == this.dirty &&
+          other.rev == this.rev &&
           other.id == this.id &&
           other.matchId == this.matchId &&
           other.index == this.index &&
@@ -2565,12 +3218,18 @@ class PeriodRow extends DataClass implements Insertable<PeriodRow> {
 }
 
 class MatchPeriodsCompanion extends UpdateCompanion<PeriodRow> {
+  final Value<String?> uuid;
+  final Value<bool> dirty;
+  final Value<int> rev;
   final Value<int> id;
   final Value<int> matchId;
   final Value<int> index;
   final Value<DateTime> startedAt;
   final Value<DateTime?> endedAt;
   const MatchPeriodsCompanion({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     this.matchId = const Value.absent(),
     this.index = const Value.absent(),
@@ -2578,6 +3237,9 @@ class MatchPeriodsCompanion extends UpdateCompanion<PeriodRow> {
     this.endedAt = const Value.absent(),
   });
   MatchPeriodsCompanion.insert({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     required int matchId,
     required int index,
@@ -2587,6 +3249,9 @@ class MatchPeriodsCompanion extends UpdateCompanion<PeriodRow> {
        index = Value(index),
        startedAt = Value(startedAt);
   static Insertable<PeriodRow> custom({
+    Expression<String>? uuid,
+    Expression<bool>? dirty,
+    Expression<int>? rev,
     Expression<int>? id,
     Expression<int>? matchId,
     Expression<int>? index,
@@ -2594,6 +3259,9 @@ class MatchPeriodsCompanion extends UpdateCompanion<PeriodRow> {
     Expression<DateTime>? endedAt,
   }) {
     return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (dirty != null) 'dirty': dirty,
+      if (rev != null) 'rev': rev,
       if (id != null) 'id': id,
       if (matchId != null) 'match_id': matchId,
       if (index != null) 'index': index,
@@ -2603,6 +3271,9 @@ class MatchPeriodsCompanion extends UpdateCompanion<PeriodRow> {
   }
 
   MatchPeriodsCompanion copyWith({
+    Value<String?>? uuid,
+    Value<bool>? dirty,
+    Value<int>? rev,
     Value<int>? id,
     Value<int>? matchId,
     Value<int>? index,
@@ -2610,6 +3281,9 @@ class MatchPeriodsCompanion extends UpdateCompanion<PeriodRow> {
     Value<DateTime?>? endedAt,
   }) {
     return MatchPeriodsCompanion(
+      uuid: uuid ?? this.uuid,
+      dirty: dirty ?? this.dirty,
+      rev: rev ?? this.rev,
       id: id ?? this.id,
       matchId: matchId ?? this.matchId,
       index: index ?? this.index,
@@ -2621,6 +3295,15 @@ class MatchPeriodsCompanion extends UpdateCompanion<PeriodRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
@@ -2642,6 +3325,9 @@ class MatchPeriodsCompanion extends UpdateCompanion<PeriodRow> {
   @override
   String toString() {
     return (StringBuffer('MatchPeriodsCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('matchId: $matchId, ')
           ..write('index: $index, ')
@@ -2658,6 +3344,39 @@ class $PeriodPausesTable extends PeriodPauses
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $PeriodPausesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v4(),
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -2708,7 +3427,15 @@ class $PeriodPausesTable extends PeriodPauses
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, periodId, pausedAt, resumedAt];
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    dirty,
+    rev,
+    id,
+    periodId,
+    pausedAt,
+    resumedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2721,6 +3448,24 @@ class $PeriodPausesTable extends PeriodPauses
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
@@ -2755,6 +3500,18 @@ class $PeriodPausesTable extends PeriodPauses
   PauseRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return PauseRow(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -2781,11 +3538,17 @@ class $PeriodPausesTable extends PeriodPauses
 }
 
 class PauseRow extends DataClass implements Insertable<PauseRow> {
+  final String? uuid;
+  final bool dirty;
+  final int rev;
   final int id;
   final int periodId;
   final DateTime pausedAt;
   final DateTime? resumedAt;
   const PauseRow({
+    this.uuid,
+    required this.dirty,
+    required this.rev,
     required this.id,
     required this.periodId,
     required this.pausedAt,
@@ -2794,6 +3557,11 @@ class PauseRow extends DataClass implements Insertable<PauseRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || uuid != null) {
+      map['uuid'] = Variable<String>(uuid);
+    }
+    map['dirty'] = Variable<bool>(dirty);
+    map['rev'] = Variable<int>(rev);
     map['id'] = Variable<int>(id);
     map['period_id'] = Variable<int>(periodId);
     map['paused_at'] = Variable<DateTime>(pausedAt);
@@ -2805,6 +3573,9 @@ class PauseRow extends DataClass implements Insertable<PauseRow> {
 
   PeriodPausesCompanion toCompanion(bool nullToAbsent) {
     return PeriodPausesCompanion(
+      uuid: uuid == null && nullToAbsent ? const Value.absent() : Value(uuid),
+      dirty: Value(dirty),
+      rev: Value(rev),
       id: Value(id),
       periodId: Value(periodId),
       pausedAt: Value(pausedAt),
@@ -2820,6 +3591,9 @@ class PauseRow extends DataClass implements Insertable<PauseRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return PauseRow(
+      uuid: serializer.fromJson<String?>(json['uuid']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      rev: serializer.fromJson<int>(json['rev']),
       id: serializer.fromJson<int>(json['id']),
       periodId: serializer.fromJson<int>(json['periodId']),
       pausedAt: serializer.fromJson<DateTime>(json['pausedAt']),
@@ -2830,6 +3604,9 @@ class PauseRow extends DataClass implements Insertable<PauseRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'uuid': serializer.toJson<String?>(uuid),
+      'dirty': serializer.toJson<bool>(dirty),
+      'rev': serializer.toJson<int>(rev),
       'id': serializer.toJson<int>(id),
       'periodId': serializer.toJson<int>(periodId),
       'pausedAt': serializer.toJson<DateTime>(pausedAt),
@@ -2838,11 +3615,17 @@ class PauseRow extends DataClass implements Insertable<PauseRow> {
   }
 
   PauseRow copyWith({
+    Value<String?> uuid = const Value.absent(),
+    bool? dirty,
+    int? rev,
     int? id,
     int? periodId,
     DateTime? pausedAt,
     Value<DateTime?> resumedAt = const Value.absent(),
   }) => PauseRow(
+    uuid: uuid.present ? uuid.value : this.uuid,
+    dirty: dirty ?? this.dirty,
+    rev: rev ?? this.rev,
     id: id ?? this.id,
     periodId: periodId ?? this.periodId,
     pausedAt: pausedAt ?? this.pausedAt,
@@ -2850,6 +3633,9 @@ class PauseRow extends DataClass implements Insertable<PauseRow> {
   );
   PauseRow copyWithCompanion(PeriodPausesCompanion data) {
     return PauseRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      rev: data.rev.present ? data.rev.value : this.rev,
       id: data.id.present ? data.id.value : this.id,
       periodId: data.periodId.present ? data.periodId.value : this.periodId,
       pausedAt: data.pausedAt.present ? data.pausedAt.value : this.pausedAt,
@@ -2860,6 +3646,9 @@ class PauseRow extends DataClass implements Insertable<PauseRow> {
   @override
   String toString() {
     return (StringBuffer('PauseRow(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('periodId: $periodId, ')
           ..write('pausedAt: $pausedAt, ')
@@ -2869,11 +3658,15 @@ class PauseRow extends DataClass implements Insertable<PauseRow> {
   }
 
   @override
-  int get hashCode => Object.hash(id, periodId, pausedAt, resumedAt);
+  int get hashCode =>
+      Object.hash(uuid, dirty, rev, id, periodId, pausedAt, resumedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is PauseRow &&
+          other.uuid == this.uuid &&
+          other.dirty == this.dirty &&
+          other.rev == this.rev &&
           other.id == this.id &&
           other.periodId == this.periodId &&
           other.pausedAt == this.pausedAt &&
@@ -2881,17 +3674,26 @@ class PauseRow extends DataClass implements Insertable<PauseRow> {
 }
 
 class PeriodPausesCompanion extends UpdateCompanion<PauseRow> {
+  final Value<String?> uuid;
+  final Value<bool> dirty;
+  final Value<int> rev;
   final Value<int> id;
   final Value<int> periodId;
   final Value<DateTime> pausedAt;
   final Value<DateTime?> resumedAt;
   const PeriodPausesCompanion({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     this.periodId = const Value.absent(),
     this.pausedAt = const Value.absent(),
     this.resumedAt = const Value.absent(),
   });
   PeriodPausesCompanion.insert({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     required int periodId,
     required DateTime pausedAt,
@@ -2899,12 +3701,18 @@ class PeriodPausesCompanion extends UpdateCompanion<PauseRow> {
   }) : periodId = Value(periodId),
        pausedAt = Value(pausedAt);
   static Insertable<PauseRow> custom({
+    Expression<String>? uuid,
+    Expression<bool>? dirty,
+    Expression<int>? rev,
     Expression<int>? id,
     Expression<int>? periodId,
     Expression<DateTime>? pausedAt,
     Expression<DateTime>? resumedAt,
   }) {
     return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (dirty != null) 'dirty': dirty,
+      if (rev != null) 'rev': rev,
       if (id != null) 'id': id,
       if (periodId != null) 'period_id': periodId,
       if (pausedAt != null) 'paused_at': pausedAt,
@@ -2913,12 +3721,18 @@ class PeriodPausesCompanion extends UpdateCompanion<PauseRow> {
   }
 
   PeriodPausesCompanion copyWith({
+    Value<String?>? uuid,
+    Value<bool>? dirty,
+    Value<int>? rev,
     Value<int>? id,
     Value<int>? periodId,
     Value<DateTime>? pausedAt,
     Value<DateTime?>? resumedAt,
   }) {
     return PeriodPausesCompanion(
+      uuid: uuid ?? this.uuid,
+      dirty: dirty ?? this.dirty,
+      rev: rev ?? this.rev,
       id: id ?? this.id,
       periodId: periodId ?? this.periodId,
       pausedAt: pausedAt ?? this.pausedAt,
@@ -2929,6 +3743,15 @@ class PeriodPausesCompanion extends UpdateCompanion<PauseRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
@@ -2947,6 +3770,9 @@ class PeriodPausesCompanion extends UpdateCompanion<PauseRow> {
   @override
   String toString() {
     return (StringBuffer('PeriodPausesCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('periodId: $periodId, ')
           ..write('pausedAt: $pausedAt, ')
@@ -2962,6 +3788,39 @@ class $PlayerStintsTable extends PlayerStints
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $PlayerStintsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v4(),
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -3038,6 +3897,9 @@ class $PlayerStintsTable extends PlayerStints
   );
   @override
   List<GeneratedColumn> get $columns => [
+    uuid,
+    dirty,
+    rev,
     id,
     matchPlayerId,
     enterSecond,
@@ -3057,6 +3919,24 @@ class $PlayerStintsTable extends PlayerStints
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
@@ -3112,6 +3992,18 @@ class $PlayerStintsTable extends PlayerStints
   StintRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return StintRow(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -3146,6 +4038,9 @@ class $PlayerStintsTable extends PlayerStints
 }
 
 class StintRow extends DataClass implements Insertable<StintRow> {
+  final String? uuid;
+  final bool dirty;
+  final int rev;
   final int id;
   final int matchPlayerId;
   final int enterSecond;
@@ -3153,6 +4048,9 @@ class StintRow extends DataClass implements Insertable<StintRow> {
   final int period;
   final bool closedByPeriod;
   const StintRow({
+    this.uuid,
+    required this.dirty,
+    required this.rev,
     required this.id,
     required this.matchPlayerId,
     required this.enterSecond,
@@ -3163,6 +4061,11 @@ class StintRow extends DataClass implements Insertable<StintRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || uuid != null) {
+      map['uuid'] = Variable<String>(uuid);
+    }
+    map['dirty'] = Variable<bool>(dirty);
+    map['rev'] = Variable<int>(rev);
     map['id'] = Variable<int>(id);
     map['match_player_id'] = Variable<int>(matchPlayerId);
     map['enter_second'] = Variable<int>(enterSecond);
@@ -3176,6 +4079,9 @@ class StintRow extends DataClass implements Insertable<StintRow> {
 
   PlayerStintsCompanion toCompanion(bool nullToAbsent) {
     return PlayerStintsCompanion(
+      uuid: uuid == null && nullToAbsent ? const Value.absent() : Value(uuid),
+      dirty: Value(dirty),
+      rev: Value(rev),
       id: Value(id),
       matchPlayerId: Value(matchPlayerId),
       enterSecond: Value(enterSecond),
@@ -3193,6 +4099,9 @@ class StintRow extends DataClass implements Insertable<StintRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return StintRow(
+      uuid: serializer.fromJson<String?>(json['uuid']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      rev: serializer.fromJson<int>(json['rev']),
       id: serializer.fromJson<int>(json['id']),
       matchPlayerId: serializer.fromJson<int>(json['matchPlayerId']),
       enterSecond: serializer.fromJson<int>(json['enterSecond']),
@@ -3205,6 +4114,9 @@ class StintRow extends DataClass implements Insertable<StintRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'uuid': serializer.toJson<String?>(uuid),
+      'dirty': serializer.toJson<bool>(dirty),
+      'rev': serializer.toJson<int>(rev),
       'id': serializer.toJson<int>(id),
       'matchPlayerId': serializer.toJson<int>(matchPlayerId),
       'enterSecond': serializer.toJson<int>(enterSecond),
@@ -3215,6 +4127,9 @@ class StintRow extends DataClass implements Insertable<StintRow> {
   }
 
   StintRow copyWith({
+    Value<String?> uuid = const Value.absent(),
+    bool? dirty,
+    int? rev,
     int? id,
     int? matchPlayerId,
     int? enterSecond,
@@ -3222,6 +4137,9 @@ class StintRow extends DataClass implements Insertable<StintRow> {
     int? period,
     bool? closedByPeriod,
   }) => StintRow(
+    uuid: uuid.present ? uuid.value : this.uuid,
+    dirty: dirty ?? this.dirty,
+    rev: rev ?? this.rev,
     id: id ?? this.id,
     matchPlayerId: matchPlayerId ?? this.matchPlayerId,
     enterSecond: enterSecond ?? this.enterSecond,
@@ -3231,6 +4149,9 @@ class StintRow extends DataClass implements Insertable<StintRow> {
   );
   StintRow copyWithCompanion(PlayerStintsCompanion data) {
     return StintRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      rev: data.rev.present ? data.rev.value : this.rev,
       id: data.id.present ? data.id.value : this.id,
       matchPlayerId: data.matchPlayerId.present
           ? data.matchPlayerId.value
@@ -3251,6 +4172,9 @@ class StintRow extends DataClass implements Insertable<StintRow> {
   @override
   String toString() {
     return (StringBuffer('StintRow(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('matchPlayerId: $matchPlayerId, ')
           ..write('enterSecond: $enterSecond, ')
@@ -3263,6 +4187,9 @@ class StintRow extends DataClass implements Insertable<StintRow> {
 
   @override
   int get hashCode => Object.hash(
+    uuid,
+    dirty,
+    rev,
     id,
     matchPlayerId,
     enterSecond,
@@ -3274,6 +4201,9 @@ class StintRow extends DataClass implements Insertable<StintRow> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is StintRow &&
+          other.uuid == this.uuid &&
+          other.dirty == this.dirty &&
+          other.rev == this.rev &&
           other.id == this.id &&
           other.matchPlayerId == this.matchPlayerId &&
           other.enterSecond == this.enterSecond &&
@@ -3283,6 +4213,9 @@ class StintRow extends DataClass implements Insertable<StintRow> {
 }
 
 class PlayerStintsCompanion extends UpdateCompanion<StintRow> {
+  final Value<String?> uuid;
+  final Value<bool> dirty;
+  final Value<int> rev;
   final Value<int> id;
   final Value<int> matchPlayerId;
   final Value<int> enterSecond;
@@ -3290,6 +4223,9 @@ class PlayerStintsCompanion extends UpdateCompanion<StintRow> {
   final Value<int> period;
   final Value<bool> closedByPeriod;
   const PlayerStintsCompanion({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     this.matchPlayerId = const Value.absent(),
     this.enterSecond = const Value.absent(),
@@ -3298,6 +4234,9 @@ class PlayerStintsCompanion extends UpdateCompanion<StintRow> {
     this.closedByPeriod = const Value.absent(),
   });
   PlayerStintsCompanion.insert({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     required int matchPlayerId,
     required int enterSecond,
@@ -3307,6 +4246,9 @@ class PlayerStintsCompanion extends UpdateCompanion<StintRow> {
   }) : matchPlayerId = Value(matchPlayerId),
        enterSecond = Value(enterSecond);
   static Insertable<StintRow> custom({
+    Expression<String>? uuid,
+    Expression<bool>? dirty,
+    Expression<int>? rev,
     Expression<int>? id,
     Expression<int>? matchPlayerId,
     Expression<int>? enterSecond,
@@ -3315,6 +4257,9 @@ class PlayerStintsCompanion extends UpdateCompanion<StintRow> {
     Expression<bool>? closedByPeriod,
   }) {
     return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (dirty != null) 'dirty': dirty,
+      if (rev != null) 'rev': rev,
       if (id != null) 'id': id,
       if (matchPlayerId != null) 'match_player_id': matchPlayerId,
       if (enterSecond != null) 'enter_second': enterSecond,
@@ -3325,6 +4270,9 @@ class PlayerStintsCompanion extends UpdateCompanion<StintRow> {
   }
 
   PlayerStintsCompanion copyWith({
+    Value<String?>? uuid,
+    Value<bool>? dirty,
+    Value<int>? rev,
     Value<int>? id,
     Value<int>? matchPlayerId,
     Value<int>? enterSecond,
@@ -3333,6 +4281,9 @@ class PlayerStintsCompanion extends UpdateCompanion<StintRow> {
     Value<bool>? closedByPeriod,
   }) {
     return PlayerStintsCompanion(
+      uuid: uuid ?? this.uuid,
+      dirty: dirty ?? this.dirty,
+      rev: rev ?? this.rev,
       id: id ?? this.id,
       matchPlayerId: matchPlayerId ?? this.matchPlayerId,
       enterSecond: enterSecond ?? this.enterSecond,
@@ -3345,6 +4296,15 @@ class PlayerStintsCompanion extends UpdateCompanion<StintRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
@@ -3369,6 +4329,9 @@ class PlayerStintsCompanion extends UpdateCompanion<StintRow> {
   @override
   String toString() {
     return (StringBuffer('PlayerStintsCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('matchPlayerId: $matchPlayerId, ')
           ..write('enterSecond: $enterSecond, ')
@@ -3386,6 +4349,39 @@ class $MatchEventsTable extends MatchEvents
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $MatchEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    clientDefault: () => const Uuid().v4(),
+  );
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -3487,6 +4483,9 @@ class $MatchEventsTable extends MatchEvents
   );
   @override
   List<GeneratedColumn> get $columns => [
+    uuid,
+    dirty,
+    rev,
     id,
     matchId,
     type,
@@ -3509,6 +4508,24 @@ class $MatchEventsTable extends MatchEvents
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    }
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
@@ -3584,6 +4601,18 @@ class $MatchEventsTable extends MatchEvents
   EventRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return EventRow(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      ),
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -3630,6 +4659,9 @@ class $MatchEventsTable extends MatchEvents
 }
 
 class EventRow extends DataClass implements Insertable<EventRow> {
+  final String? uuid;
+  final bool dirty;
+  final int rev;
   final int id;
   final int matchId;
   final String type;
@@ -3640,6 +4672,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
   final int? stintOutId;
   final int? stintInId;
   const EventRow({
+    this.uuid,
+    required this.dirty,
+    required this.rev,
     required this.id,
     required this.matchId,
     required this.type,
@@ -3653,6 +4688,11 @@ class EventRow extends DataClass implements Insertable<EventRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (!nullToAbsent || uuid != null) {
+      map['uuid'] = Variable<String>(uuid);
+    }
+    map['dirty'] = Variable<bool>(dirty);
+    map['rev'] = Variable<int>(rev);
     map['id'] = Variable<int>(id);
     map['match_id'] = Variable<int>(matchId);
     map['type'] = Variable<String>(type);
@@ -3675,6 +4715,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
 
   MatchEventsCompanion toCompanion(bool nullToAbsent) {
     return MatchEventsCompanion(
+      uuid: uuid == null && nullToAbsent ? const Value.absent() : Value(uuid),
+      dirty: Value(dirty),
+      rev: Value(rev),
       id: Value(id),
       matchId: Value(matchId),
       type: Value(type),
@@ -3701,6 +4744,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return EventRow(
+      uuid: serializer.fromJson<String?>(json['uuid']),
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      rev: serializer.fromJson<int>(json['rev']),
       id: serializer.fromJson<int>(json['id']),
       matchId: serializer.fromJson<int>(json['matchId']),
       type: serializer.fromJson<String>(json['type']),
@@ -3716,6 +4762,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'uuid': serializer.toJson<String?>(uuid),
+      'dirty': serializer.toJson<bool>(dirty),
+      'rev': serializer.toJson<int>(rev),
       'id': serializer.toJson<int>(id),
       'matchId': serializer.toJson<int>(matchId),
       'type': serializer.toJson<String>(type),
@@ -3729,6 +4778,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
   }
 
   EventRow copyWith({
+    Value<String?> uuid = const Value.absent(),
+    bool? dirty,
+    int? rev,
     int? id,
     int? matchId,
     String? type,
@@ -3739,6 +4791,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     Value<int?> stintOutId = const Value.absent(),
     Value<int?> stintInId = const Value.absent(),
   }) => EventRow(
+    uuid: uuid.present ? uuid.value : this.uuid,
+    dirty: dirty ?? this.dirty,
+    rev: rev ?? this.rev,
     id: id ?? this.id,
     matchId: matchId ?? this.matchId,
     type: type ?? this.type,
@@ -3755,6 +4810,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
   );
   EventRow copyWithCompanion(MatchEventsCompanion data) {
     return EventRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      rev: data.rev.present ? data.rev.value : this.rev,
       id: data.id.present ? data.id.value : this.id,
       matchId: data.matchId.present ? data.matchId.value : this.matchId,
       type: data.type.present ? data.type.value : this.type,
@@ -3776,6 +4834,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
   @override
   String toString() {
     return (StringBuffer('EventRow(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('matchId: $matchId, ')
           ..write('type: $type, ')
@@ -3791,6 +4852,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
 
   @override
   int get hashCode => Object.hash(
+    uuid,
+    dirty,
+    rev,
     id,
     matchId,
     type,
@@ -3805,6 +4869,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is EventRow &&
+          other.uuid == this.uuid &&
+          other.dirty == this.dirty &&
+          other.rev == this.rev &&
           other.id == this.id &&
           other.matchId == this.matchId &&
           other.type == this.type &&
@@ -3817,6 +4884,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
 }
 
 class MatchEventsCompanion extends UpdateCompanion<EventRow> {
+  final Value<String?> uuid;
+  final Value<bool> dirty;
+  final Value<int> rev;
   final Value<int> id;
   final Value<int> matchId;
   final Value<String> type;
@@ -3827,6 +4897,9 @@ class MatchEventsCompanion extends UpdateCompanion<EventRow> {
   final Value<int?> stintOutId;
   final Value<int?> stintInId;
   const MatchEventsCompanion({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     this.matchId = const Value.absent(),
     this.type = const Value.absent(),
@@ -3838,6 +4911,9 @@ class MatchEventsCompanion extends UpdateCompanion<EventRow> {
     this.stintInId = const Value.absent(),
   });
   MatchEventsCompanion.insert({
+    this.uuid = const Value.absent(),
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.id = const Value.absent(),
     required int matchId,
     required String type,
@@ -3851,6 +4927,9 @@ class MatchEventsCompanion extends UpdateCompanion<EventRow> {
        type = Value(type),
        second = Value(second);
   static Insertable<EventRow> custom({
+    Expression<String>? uuid,
+    Expression<bool>? dirty,
+    Expression<int>? rev,
     Expression<int>? id,
     Expression<int>? matchId,
     Expression<String>? type,
@@ -3862,6 +4941,9 @@ class MatchEventsCompanion extends UpdateCompanion<EventRow> {
     Expression<int>? stintInId,
   }) {
     return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (dirty != null) 'dirty': dirty,
+      if (rev != null) 'rev': rev,
       if (id != null) 'id': id,
       if (matchId != null) 'match_id': matchId,
       if (type != null) 'type': type,
@@ -3875,6 +4957,9 @@ class MatchEventsCompanion extends UpdateCompanion<EventRow> {
   }
 
   MatchEventsCompanion copyWith({
+    Value<String?>? uuid,
+    Value<bool>? dirty,
+    Value<int>? rev,
     Value<int>? id,
     Value<int>? matchId,
     Value<String>? type,
@@ -3886,6 +4971,9 @@ class MatchEventsCompanion extends UpdateCompanion<EventRow> {
     Value<int?>? stintInId,
   }) {
     return MatchEventsCompanion(
+      uuid: uuid ?? this.uuid,
+      dirty: dirty ?? this.dirty,
+      rev: rev ?? this.rev,
       id: id ?? this.id,
       matchId: matchId ?? this.matchId,
       type: type ?? this.type,
@@ -3901,6 +4989,15 @@ class MatchEventsCompanion extends UpdateCompanion<EventRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
@@ -3934,6 +5031,9 @@ class MatchEventsCompanion extends UpdateCompanion<EventRow> {
   @override
   String toString() {
     return (StringBuffer('MatchEventsCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('id: $id, ')
           ..write('matchId: $matchId, ')
           ..write('type: $type, ')
@@ -3954,6 +5054,29 @@ class $AppSettingsTable extends AppSettings
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $AppSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dirtyMeta = const VerificationMeta('dirty');
+  @override
+  late final GeneratedColumn<bool> dirty = GeneratedColumn<bool>(
+    'dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _revMeta = const VerificationMeta('rev');
+  @override
+  late final GeneratedColumn<int> rev = GeneratedColumn<int>(
+    'rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _keyMeta = const VerificationMeta('key');
   @override
   late final GeneratedColumn<String> key = GeneratedColumn<String>(
@@ -3973,7 +5096,7 @@ class $AppSettingsTable extends AppSettings
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [key, value];
+  List<GeneratedColumn> get $columns => [dirty, rev, key, value];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3986,6 +5109,18 @@ class $AppSettingsTable extends AppSettings
   }) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
+    if (data.containsKey('dirty')) {
+      context.handle(
+        _dirtyMeta,
+        dirty.isAcceptableOrUnknown(data['dirty']!, _dirtyMeta),
+      );
+    }
+    if (data.containsKey('rev')) {
+      context.handle(
+        _revMeta,
+        rev.isAcceptableOrUnknown(data['rev']!, _revMeta),
+      );
+    }
     if (data.containsKey('key')) {
       context.handle(
         _keyMeta,
@@ -4011,6 +5146,14 @@ class $AppSettingsTable extends AppSettings
   SettingRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SettingRow(
+      dirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}dirty'],
+      )!,
+      rev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rev'],
+      )!,
       key: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}key'],
@@ -4029,19 +5172,33 @@ class $AppSettingsTable extends AppSettings
 }
 
 class SettingRow extends DataClass implements Insertable<SettingRow> {
+  final bool dirty;
+  final int rev;
   final String key;
   final String value;
-  const SettingRow({required this.key, required this.value});
+  const SettingRow({
+    required this.dirty,
+    required this.rev,
+    required this.key,
+    required this.value,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    map['dirty'] = Variable<bool>(dirty);
+    map['rev'] = Variable<int>(rev);
     map['key'] = Variable<String>(key);
     map['value'] = Variable<String>(value);
     return map;
   }
 
   AppSettingsCompanion toCompanion(bool nullToAbsent) {
-    return AppSettingsCompanion(key: Value(key), value: Value(value));
+    return AppSettingsCompanion(
+      dirty: Value(dirty),
+      rev: Value(rev),
+      key: Value(key),
+      value: Value(value),
+    );
   }
 
   factory SettingRow.fromJson(
@@ -4050,6 +5207,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SettingRow(
+      dirty: serializer.fromJson<bool>(json['dirty']),
+      rev: serializer.fromJson<int>(json['rev']),
       key: serializer.fromJson<String>(json['key']),
       value: serializer.fromJson<String>(json['value']),
     );
@@ -4058,15 +5217,24 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
+      'dirty': serializer.toJson<bool>(dirty),
+      'rev': serializer.toJson<int>(rev),
       'key': serializer.toJson<String>(key),
       'value': serializer.toJson<String>(value),
     };
   }
 
-  SettingRow copyWith({String? key, String? value}) =>
-      SettingRow(key: key ?? this.key, value: value ?? this.value);
+  SettingRow copyWith({bool? dirty, int? rev, String? key, String? value}) =>
+      SettingRow(
+        dirty: dirty ?? this.dirty,
+        rev: rev ?? this.rev,
+        key: key ?? this.key,
+        value: value ?? this.value,
+      );
   SettingRow copyWithCompanion(AppSettingsCompanion data) {
     return SettingRow(
+      dirty: data.dirty.present ? data.dirty.value : this.dirty,
+      rev: data.rev.present ? data.rev.value : this.rev,
       key: data.key.present ? data.key.value : this.key,
       value: data.value.present ? data.value.value : this.value,
     );
@@ -4075,6 +5243,8 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
   @override
   String toString() {
     return (StringBuffer('SettingRow(')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('key: $key, ')
           ..write('value: $value')
           ..write(')'))
@@ -4082,36 +5252,48 @@ class SettingRow extends DataClass implements Insertable<SettingRow> {
   }
 
   @override
-  int get hashCode => Object.hash(key, value);
+  int get hashCode => Object.hash(dirty, rev, key, value);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SettingRow &&
+          other.dirty == this.dirty &&
+          other.rev == this.rev &&
           other.key == this.key &&
           other.value == this.value);
 }
 
 class AppSettingsCompanion extends UpdateCompanion<SettingRow> {
+  final Value<bool> dirty;
+  final Value<int> rev;
   final Value<String> key;
   final Value<String> value;
   final Value<int> rowid;
   const AppSettingsCompanion({
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     this.key = const Value.absent(),
     this.value = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AppSettingsCompanion.insert({
+    this.dirty = const Value.absent(),
+    this.rev = const Value.absent(),
     required String key,
     required String value,
     this.rowid = const Value.absent(),
   }) : key = Value(key),
        value = Value(value);
   static Insertable<SettingRow> custom({
+    Expression<bool>? dirty,
+    Expression<int>? rev,
     Expression<String>? key,
     Expression<String>? value,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
+      if (dirty != null) 'dirty': dirty,
+      if (rev != null) 'rev': rev,
       if (key != null) 'key': key,
       if (value != null) 'value': value,
       if (rowid != null) 'rowid': rowid,
@@ -4119,11 +5301,15 @@ class AppSettingsCompanion extends UpdateCompanion<SettingRow> {
   }
 
   AppSettingsCompanion copyWith({
+    Value<bool>? dirty,
+    Value<int>? rev,
     Value<String>? key,
     Value<String>? value,
     Value<int>? rowid,
   }) {
     return AppSettingsCompanion(
+      dirty: dirty ?? this.dirty,
+      rev: rev ?? this.rev,
       key: key ?? this.key,
       value: value ?? this.value,
       rowid: rowid ?? this.rowid,
@@ -4133,6 +5319,12 @@ class AppSettingsCompanion extends UpdateCompanion<SettingRow> {
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
+    if (dirty.present) {
+      map['dirty'] = Variable<bool>(dirty.value);
+    }
+    if (rev.present) {
+      map['rev'] = Variable<int>(rev.value);
+    }
     if (key.present) {
       map['key'] = Variable<String>(key.value);
     }
@@ -4148,6 +5340,8 @@ class AppSettingsCompanion extends UpdateCompanion<SettingRow> {
   @override
   String toString() {
     return (StringBuffer('AppSettingsCompanion(')
+          ..write('dirty: $dirty, ')
+          ..write('rev: $rev, ')
           ..write('key: $key, ')
           ..write('value: $value, ')
           ..write('rowid: $rowid')
@@ -4246,6 +5440,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 
 typedef $$TeamsTableCreateCompanionBuilder =
     TeamsCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       required String name,
       Value<String> category,
@@ -4253,6 +5450,9 @@ typedef $$TeamsTableCreateCompanionBuilder =
     });
 typedef $$TeamsTableUpdateCompanionBuilder =
     TeamsCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       Value<String> name,
       Value<String> category,
@@ -4310,6 +5510,21 @@ class $$TeamsTableFilterComposer extends Composer<_$AppDatabase, $TeamsTable> {
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -4390,6 +5605,21 @@ class $$TeamsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -4420,6 +5650,15 @@ class $$TeamsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -4511,11 +5750,17 @@ class $$TeamsTableTableManager
               $$TeamsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> category = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TeamsCompanion(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 name: name,
                 category: category,
@@ -4523,11 +5768,17 @@ class $$TeamsTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 required String name,
                 Value<String> category = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TeamsCompanion.insert(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 name: name,
                 category: category,
@@ -4609,6 +5860,9 @@ typedef $$TeamsTableProcessedTableManager =
     >;
 typedef $$PlayersTableCreateCompanionBuilder =
     PlayersCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       required int teamId,
       required String firstName,
@@ -4620,6 +5874,9 @@ typedef $$PlayersTableCreateCompanionBuilder =
     });
 typedef $$PlayersTableUpdateCompanionBuilder =
     PlayersCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       Value<int> teamId,
       Value<String> firstName,
@@ -4679,6 +5936,21 @@ class $$PlayersTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -4772,6 +6044,21 @@ class $$PlayersTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -4840,6 +6127,15 @@ class $$PlayersTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -4940,6 +6236,9 @@ class $$PlayersTableTableManager
               $$PlayersTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int> teamId = const Value.absent(),
                 Value<String> firstName = const Value.absent(),
@@ -4949,6 +6248,9 @@ class $$PlayersTableTableManager
                 Value<Uint8List?> photo = const Value.absent(),
                 Value<bool> active = const Value.absent(),
               }) => PlayersCompanion(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 teamId: teamId,
                 firstName: firstName,
@@ -4960,6 +6262,9 @@ class $$PlayersTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 required int teamId,
                 required String firstName,
@@ -4969,6 +6274,9 @@ class $$PlayersTableTableManager
                 Value<Uint8List?> photo = const Value.absent(),
                 Value<bool> active = const Value.absent(),
               }) => PlayersCompanion.insert(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 teamId: teamId,
                 firstName: firstName,
@@ -5067,6 +6375,9 @@ typedef $$PlayersTableProcessedTableManager =
     >;
 typedef $$MatchesTableCreateCompanionBuilder =
     MatchesCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       required int teamId,
       required String opponent,
@@ -5087,6 +6398,9 @@ typedef $$MatchesTableCreateCompanionBuilder =
     });
 typedef $$MatchesTableUpdateCompanionBuilder =
     MatchesCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       Value<int> teamId,
       Value<String> opponent,
@@ -5191,6 +6505,21 @@ class $$MatchesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -5379,6 +6708,21 @@ class $$MatchesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -5492,6 +6836,15 @@ class $$MatchesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -5692,6 +7045,9 @@ class $$MatchesTableTableManager
               $$MatchesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int> teamId = const Value.absent(),
                 Value<String> opponent = const Value.absent(),
@@ -5710,6 +7066,9 @@ class $$MatchesTableTableManager
                 Value<int?> importedOurScore = const Value.absent(),
                 Value<int?> importedRivalScore = const Value.absent(),
               }) => MatchesCompanion(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 teamId: teamId,
                 opponent: opponent,
@@ -5730,6 +7089,9 @@ class $$MatchesTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 required int teamId,
                 required String opponent,
@@ -5748,6 +7110,9 @@ class $$MatchesTableTableManager
                 Value<int?> importedOurScore = const Value.absent(),
                 Value<int?> importedRivalScore = const Value.absent(),
               }) => MatchesCompanion.insert(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 teamId: teamId,
                 opponent: opponent,
@@ -5911,6 +7276,9 @@ typedef $$MatchesTableProcessedTableManager =
     >;
 typedef $$MatchPlayersTableCreateCompanionBuilder =
     MatchPlayersCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       required int matchId,
       required int playerId,
@@ -5922,6 +7290,9 @@ typedef $$MatchPlayersTableCreateCompanionBuilder =
     });
 typedef $$MatchPlayersTableUpdateCompanionBuilder =
     MatchPlayersCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       Value<int> matchId,
       Value<int> playerId,
@@ -5998,6 +7369,21 @@ class $$MatchPlayersTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -6109,6 +7495,21 @@ class $$MatchPlayersTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -6195,6 +7596,15 @@ class $$MatchPlayersTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -6321,6 +7731,9 @@ class $$MatchPlayersTableTableManager
               $$MatchPlayersTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int> matchId = const Value.absent(),
                 Value<int> playerId = const Value.absent(),
@@ -6330,6 +7743,9 @@ class $$MatchPlayersTableTableManager
                 Value<int> yellowCount = const Value.absent(),
                 Value<int?> fieldSlot = const Value.absent(),
               }) => MatchPlayersCompanion(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 matchId: matchId,
                 playerId: playerId,
@@ -6341,6 +7757,9 @@ class $$MatchPlayersTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 required int matchId,
                 required int playerId,
@@ -6350,6 +7769,9 @@ class $$MatchPlayersTableTableManager
                 Value<int> yellowCount = const Value.absent(),
                 Value<int?> fieldSlot = const Value.absent(),
               }) => MatchPlayersCompanion.insert(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 matchId: matchId,
                 playerId: playerId,
@@ -6473,6 +7895,9 @@ typedef $$MatchPlayersTableProcessedTableManager =
     >;
 typedef $$MatchPeriodsTableCreateCompanionBuilder =
     MatchPeriodsCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       required int matchId,
       required int index,
@@ -6481,6 +7906,9 @@ typedef $$MatchPeriodsTableCreateCompanionBuilder =
     });
 typedef $$MatchPeriodsTableUpdateCompanionBuilder =
     MatchPeriodsCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       Value<int> matchId,
       Value<int> index,
@@ -6537,6 +7965,21 @@ class $$MatchPeriodsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -6615,6 +8058,21 @@ class $$MatchPeriodsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -6668,6 +8126,15 @@ class $$MatchPeriodsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -6757,12 +8224,18 @@ class $$MatchPeriodsTableTableManager
               $$MatchPeriodsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int> matchId = const Value.absent(),
                 Value<int> index = const Value.absent(),
                 Value<DateTime> startedAt = const Value.absent(),
                 Value<DateTime?> endedAt = const Value.absent(),
               }) => MatchPeriodsCompanion(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 matchId: matchId,
                 index: index,
@@ -6771,12 +8244,18 @@ class $$MatchPeriodsTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 required int matchId,
                 required int index,
                 required DateTime startedAt,
                 Value<DateTime?> endedAt = const Value.absent(),
               }) => MatchPeriodsCompanion.insert(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 matchId: matchId,
                 index: index,
@@ -6873,6 +8352,9 @@ typedef $$MatchPeriodsTableProcessedTableManager =
     >;
 typedef $$PeriodPausesTableCreateCompanionBuilder =
     PeriodPausesCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       required int periodId,
       required DateTime pausedAt,
@@ -6880,6 +8362,9 @@ typedef $$PeriodPausesTableCreateCompanionBuilder =
     });
 typedef $$PeriodPausesTableUpdateCompanionBuilder =
     PeriodPausesCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       Value<int> periodId,
       Value<DateTime> pausedAt,
@@ -6917,6 +8402,21 @@ class $$PeriodPausesTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -6965,6 +8465,21 @@ class $$PeriodPausesTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -7013,6 +8528,15 @@ class $$PeriodPausesTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -7074,11 +8598,17 @@ class $$PeriodPausesTableTableManager
               $$PeriodPausesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int> periodId = const Value.absent(),
                 Value<DateTime> pausedAt = const Value.absent(),
                 Value<DateTime?> resumedAt = const Value.absent(),
               }) => PeriodPausesCompanion(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 periodId: periodId,
                 pausedAt: pausedAt,
@@ -7086,11 +8616,17 @@ class $$PeriodPausesTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 required int periodId,
                 required DateTime pausedAt,
                 Value<DateTime?> resumedAt = const Value.absent(),
               }) => PeriodPausesCompanion.insert(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 periodId: periodId,
                 pausedAt: pausedAt,
@@ -7165,6 +8701,9 @@ typedef $$PeriodPausesTableProcessedTableManager =
     >;
 typedef $$PlayerStintsTableCreateCompanionBuilder =
     PlayerStintsCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       required int matchPlayerId,
       required int enterSecond,
@@ -7174,6 +8713,9 @@ typedef $$PlayerStintsTableCreateCompanionBuilder =
     });
 typedef $$PlayerStintsTableUpdateCompanionBuilder =
     PlayerStintsCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       Value<int> matchPlayerId,
       Value<int> enterSecond,
@@ -7214,6 +8756,21 @@ class $$PlayerStintsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -7272,6 +8829,21 @@ class $$PlayerStintsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -7330,6 +8902,15 @@ class $$PlayerStintsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -7403,6 +8984,9 @@ class $$PlayerStintsTableTableManager
               $$PlayerStintsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int> matchPlayerId = const Value.absent(),
                 Value<int> enterSecond = const Value.absent(),
@@ -7410,6 +8994,9 @@ class $$PlayerStintsTableTableManager
                 Value<int> period = const Value.absent(),
                 Value<bool> closedByPeriod = const Value.absent(),
               }) => PlayerStintsCompanion(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 matchPlayerId: matchPlayerId,
                 enterSecond: enterSecond,
@@ -7419,6 +9006,9 @@ class $$PlayerStintsTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 required int matchPlayerId,
                 required int enterSecond,
@@ -7426,6 +9016,9 @@ class $$PlayerStintsTableTableManager
                 Value<int> period = const Value.absent(),
                 Value<bool> closedByPeriod = const Value.absent(),
               }) => PlayerStintsCompanion.insert(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 matchPlayerId: matchPlayerId,
                 enterSecond: enterSecond,
@@ -7502,6 +9095,9 @@ typedef $$PlayerStintsTableProcessedTableManager =
     >;
 typedef $$MatchEventsTableCreateCompanionBuilder =
     MatchEventsCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       required int matchId,
       required String type,
@@ -7514,6 +9110,9 @@ typedef $$MatchEventsTableCreateCompanionBuilder =
     });
 typedef $$MatchEventsTableUpdateCompanionBuilder =
     MatchEventsCompanion Function({
+      Value<String?> uuid,
+      Value<bool> dirty,
+      Value<int> rev,
       Value<int> id,
       Value<int> matchId,
       Value<String> type,
@@ -7556,6 +9155,21 @@ class $$MatchEventsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnFilters(column),
@@ -7629,6 +9243,21 @@ class $$MatchEventsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get id => $composableBuilder(
     column: $table.id,
     builder: (column) => ColumnOrderings(column),
@@ -7702,6 +9331,15 @@ class $$MatchEventsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
@@ -7784,6 +9422,9 @@ class $$MatchEventsTableTableManager
               $$MatchEventsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 Value<int> matchId = const Value.absent(),
                 Value<String> type = const Value.absent(),
@@ -7794,6 +9435,9 @@ class $$MatchEventsTableTableManager
                 Value<int?> stintOutId = const Value.absent(),
                 Value<int?> stintInId = const Value.absent(),
               }) => MatchEventsCompanion(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 matchId: matchId,
                 type: type,
@@ -7806,6 +9450,9 @@ class $$MatchEventsTableTableManager
               ),
           createCompanionCallback:
               ({
+                Value<String?> uuid = const Value.absent(),
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<int> id = const Value.absent(),
                 required int matchId,
                 required String type,
@@ -7816,6 +9463,9 @@ class $$MatchEventsTableTableManager
                 Value<int?> stintOutId = const Value.absent(),
                 Value<int?> stintInId = const Value.absent(),
               }) => MatchEventsCompanion.insert(
+                uuid: uuid,
+                dirty: dirty,
+                rev: rev,
                 id: id,
                 matchId: matchId,
                 type: type,
@@ -7895,12 +9545,16 @@ typedef $$MatchEventsTableProcessedTableManager =
     >;
 typedef $$AppSettingsTableCreateCompanionBuilder =
     AppSettingsCompanion Function({
+      Value<bool> dirty,
+      Value<int> rev,
       required String key,
       required String value,
       Value<int> rowid,
     });
 typedef $$AppSettingsTableUpdateCompanionBuilder =
     AppSettingsCompanion Function({
+      Value<bool> dirty,
+      Value<int> rev,
       Value<String> key,
       Value<String> value,
       Value<int> rowid,
@@ -7915,6 +9569,16 @@ class $$AppSettingsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get key => $composableBuilder(
     column: $table.key,
     builder: (column) => ColumnFilters(column),
@@ -7935,6 +9599,16 @@ class $$AppSettingsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<bool> get dirty => $composableBuilder(
+    column: $table.dirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rev => $composableBuilder(
+    column: $table.rev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get key => $composableBuilder(
     column: $table.key,
     builder: (column) => ColumnOrderings(column),
@@ -7955,6 +9629,12 @@ class $$AppSettingsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<bool> get dirty =>
+      $composableBuilder(column: $table.dirty, builder: (column) => column);
+
+  GeneratedColumn<int> get rev =>
+      $composableBuilder(column: $table.rev, builder: (column) => column);
+
   GeneratedColumn<String> get key =>
       $composableBuilder(column: $table.key, builder: (column) => column);
 
@@ -7993,16 +9673,28 @@ class $$AppSettingsTableTableManager
               $$AppSettingsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback:
               ({
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 Value<String> key = const Value.absent(),
                 Value<String> value = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
-              }) => AppSettingsCompanion(key: key, value: value, rowid: rowid),
+              }) => AppSettingsCompanion(
+                dirty: dirty,
+                rev: rev,
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
           createCompanionCallback:
               ({
+                Value<bool> dirty = const Value.absent(),
+                Value<int> rev = const Value.absent(),
                 required String key,
                 required String value,
                 Value<int> rowid = const Value.absent(),
               }) => AppSettingsCompanion.insert(
+                dirty: dirty,
+                rev: rev,
                 key: key,
                 value: value,
                 rowid: rowid,

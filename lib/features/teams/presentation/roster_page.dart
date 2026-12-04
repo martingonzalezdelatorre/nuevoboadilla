@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
-import '../domain/team.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'player_form_dialog.dart';
 import 'providers.dart';
 import 'roster_import_dialog.dart';

@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../data/drift_team_repository.dart';
-import '../domain/team.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import '../domain/team_repository.dart';
 
 /// Base de datos única de la app (se cierra al destruir el contenedor).

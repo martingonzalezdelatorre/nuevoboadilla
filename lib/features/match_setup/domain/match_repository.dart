@@ -1,5 +1,5 @@
 import 'acta_import.dart';
-import 'match_setup.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 
 /// Contrato de acceso a partidos y convocatorias.
 abstract class MatchRepository {

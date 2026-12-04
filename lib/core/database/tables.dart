@@ -1,11 +1,29 @@
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 // Tablas de la base de datos (Drift). Los tiempos de partido se guardan
 // siempre en SEGUNDOS enteros del reloj global del partido.
 
+/// Columnas de sincronización con la nube. Las rellenan los triggers que
+/// crea `installSyncSchema` (ver `lib/core/sync/sync_schema.dart`): `dirty`
+/// marca los cambios pendientes de subir y `rev` evita perder ediciones
+/// hechas mientras se sube.
+mixin SyncColumns on Table {
+  TextColumn get uuid =>
+      text().nullable().clientDefault(() => const Uuid().v4())();
+  BoolColumn get dirty => boolean().withDefault(const Constant(true))();
+  IntColumn get rev => integer().withDefault(const Constant(0))();
+}
+
+/// Como [SyncColumns] pero para tablas sin identificador propio (ajustes).
+mixin SyncFlags on Table {
+  BoolColumn get dirty => boolean().withDefault(const Constant(true))();
+  IntColumn get rev => integer().withDefault(const Constant(0))();
+}
+
 /// Ajustes de la app en formato clave-valor (p. ej. el nombre del club).
 @DataClassName('SettingRow')
-class AppSettings extends Table {
+class AppSettings extends Table with SyncFlags {
   TextColumn get key => text()();
   TextColumn get value => text()();
 
@@ -15,7 +33,7 @@ class AppSettings extends Table {
 
 /// Equipo (p. ej. infantil, juvenil).
 @DataClassName('TeamRow')
-class Teams extends Table {
+class Teams extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text().withLength(min: 1, max: 80)();
   TextColumn get category => text().withDefault(const Constant(''))();
@@ -24,7 +42,7 @@ class Teams extends Table {
 
 /// Jugador de la plantilla de un equipo.
 @DataClassName('PlayerRow')
-class Players extends Table {
+class Players extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get teamId =>
       integer().references(Teams, #id, onDelete: KeyAction.cascade)();
@@ -38,7 +56,7 @@ class Players extends Table {
 
 /// Partido. La configuración (MatchConfig) va embebida en estas columnas.
 @DataClassName('MatchRow')
-class Matches extends Table {
+class Matches extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get teamId =>
       integer().references(Teams, #id, onDelete: KeyAction.cascade)();
@@ -66,7 +84,7 @@ class Matches extends Table {
 
 /// Convocatoria: jugador convocado a un partido.
 @DataClassName('MatchPlayerRow')
-class MatchPlayers extends Table {
+class MatchPlayers extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get matchId =>
       integer().references(Matches, #id, onDelete: KeyAction.cascade)();
@@ -87,7 +105,7 @@ class MatchPlayers extends Table {
 
 /// Parte del partido (1.ª, 2.ª…). Guarda marcas de tiempo reales.
 @DataClassName('PeriodRow')
-class MatchPeriods extends Table {
+class MatchPeriods extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get matchId =>
       integer().references(Matches, #id, onDelete: KeyAction.cascade)();
@@ -98,7 +116,7 @@ class MatchPeriods extends Table {
 
 /// Pausa dentro de una parte.
 @DataClassName('PauseRow')
-class PeriodPauses extends Table {
+class PeriodPauses extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get periodId =>
       integer().references(MatchPeriods, #id, onDelete: KeyAction.cascade)();
@@ -108,7 +126,7 @@ class PeriodPauses extends Table {
 
 /// Tramo de un jugador en el campo. exitSecond == null => tramo abierto.
 @DataClassName('StintRow')
-class PlayerStints extends Table {
+class PlayerStints extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get matchPlayerId =>
       integer().references(MatchPlayers, #id, onDelete: KeyAction.cascade)();
@@ -123,7 +141,7 @@ class PlayerStints extends Table {
 /// Evento del partido.
 /// type: substitution | goal | opponentGoal | ownGoal | yellow | red
 @DataClassName('EventRow')
-class MatchEvents extends Table {
+class MatchEvents extends Table with SyncColumns {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get matchId =>
       integer().references(Matches, #id, onDelete: KeyAction.cascade)();

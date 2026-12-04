@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
-import '../../match_live/domain/live_match.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import '../../match_live/domain/live_repository.dart';
 import '../../match_live/presentation/live_match_page.dart' show runLive;
 import '../../match_live/presentation/providers.dart';

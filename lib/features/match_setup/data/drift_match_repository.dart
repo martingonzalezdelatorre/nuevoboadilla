@@ -1,10 +1,10 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
-import '../../teams/domain/team.dart' as d;
+import 'package:banquillo_core/banquillo_core.dart' as d;
 import '../domain/acta_import.dart';
 import '../domain/match_repository.dart';
-import '../domain/match_setup.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 
 /// Implementación Drift del repositorio de partidos.
 class DriftMatchRepository implements MatchRepository {

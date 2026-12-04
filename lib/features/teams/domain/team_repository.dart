@@ -1,4 +1,4 @@
-import 'team.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 
 /// Contrato de acceso a equipos y plantilla.
 /// Hoy lo implementa Drift; mañana podría implementarlo Supabase.

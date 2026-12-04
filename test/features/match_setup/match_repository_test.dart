@@ -1,8 +1,8 @@
 import 'package:banquillo/core/database/app_database.dart';
 import 'package:banquillo/features/match_setup/data/drift_match_repository.dart';
-import 'package:banquillo/features/match_setup/domain/match_setup.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 import 'package:banquillo/features/teams/data/drift_team_repository.dart';
-import 'package:banquillo/features/teams/domain/team.dart' as d;
+import 'package:banquillo_core/banquillo_core.dart' as d;
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';

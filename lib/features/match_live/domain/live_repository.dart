@@ -1,4 +1,4 @@
-import 'live_match.dart';
+import 'package:banquillo_core/banquillo_core.dart';
 
 enum CardType { yellow, red }
 

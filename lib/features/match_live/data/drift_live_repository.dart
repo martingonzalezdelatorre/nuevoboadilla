@@ -4,10 +4,8 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../match_setup/data/drift_match_repository.dart';
-import '../../match_setup/domain/match_setup.dart';
-import '../../teams/domain/team.dart' as d;
-import '../domain/formation.dart';
-import '../domain/live_match.dart';
+import 'package:banquillo_core/banquillo_core.dart' as d;
+import 'package:banquillo_core/banquillo_core.dart';
 import '../domain/live_repository.dart';
 
 /// Implementación Drift del partido en curso.
