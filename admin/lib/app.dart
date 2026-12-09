@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'data/providers.dart';
+import 'ui/admin_page.dart';
+import 'ui/dashboard_page.dart';
+import 'ui/login_page.dart';
+import 'ui/matches_page.dart';
+import 'ui/players_page.dart';
+import 'ui/register_page.dart';
+import 'ui/reports_page.dart';
+import 'ui/settings_page.dart';
+import 'ui/shell.dart';
+import 'ui/stats_page.dart';
+import 'ui/teams_page.dart';
+
+const _green = Color(0xFF1B7A43);
+
+ThemeData adminTheme() => ThemeData(
+  useMaterial3: true,
+  colorScheme: ColorScheme.fromSeed(seedColor: _green),
+  cardTheme: CardThemeData(
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: const BorderSide(color: Color(0x1F000000)),
+    ),
+  ),
+);
+
+/// Aviso cuando se arranca sin la dirección de la API.
+class MissingConfigApp extends StatelessWidget {
+  const MissingConfigApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    theme: adminTheme(),
+    home: const Scaffold(
+      body: Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: SelectableText(
+            'Falta la dirección de la API.\n\n'
+            'Ejecuta con:\n'
+            'flutter run -d chrome --dart-define=API_URL=https://tu-api',
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class AdminApp extends ConsumerStatefulWidget {
+  const AdminApp({super.key});
+
+  @override
+  ConsumerState<AdminApp> createState() => _AdminAppState();
+}
+
+class _AdminAppState extends ConsumerState<AdminApp> {
+  final _refresh = ValueNotifier<int>(0);
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = buildRouter(
+      refresh: _refresh,
+      signedIn: () => ref.read(signedInProvider).value ?? false,
+    );
+  }
+
+  @override
+  void dispose() {
+    _refresh.dispose();
+    _router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Cada cambio de sesión vuelve a evaluar la redirección.
+    ref.listen(signedInProvider, (_, _) => _refresh.value++);
+    return MaterialApp.router(
+      title: 'Banquillo · Administración',
+      debugShowCheckedModeBanner: false,
+      theme: adminTheme(),
+      routerConfig: _router,
+    );
+  }
+}
+
+GoRouter buildRouter({
+  required Listenable refresh,
+  required bool Function() signedIn,
+  String initialLocation = '/',
+}) {
+  return GoRouter(
+    initialLocation: initialLocation,
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      // Las únicas pantallas sin sesión.
+      final public = const [
+        '/login',
+        '/registro',
+      ].contains(state.matchedLocation);
+      final ok = signedIn();
+      if (!ok && !public) return '/login';
+      if (ok && public) return '/';
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+      GoRoute(path: '/registro', builder: (_, _) => const RegisterPage()),
+      ShellRoute(
+        builder: (_, state, child) =>
+            AdminShell(location: state.uri.path, child: child),
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const DashboardPage()),
+          GoRoute(path: '/teams', builder: (_, _) => const TeamsPage()),
+          GoRoute(path: '/matches', builder: (_, _) => const MatchesPage()),
+          GoRoute(path: '/stats', builder: (_, _) => const StatsPage()),
+          GoRoute(path: '/reports', builder: (_, _) => const ReportsPage()),
+          GoRoute(path: '/admin', builder: (_, _) => const AdminPage()),
+          GoRoute(
+            path: '/admin/team/:id',
+            builder: (_, state) =>
+                PlayersPage(teamId: state.pathParameters['id']!),
+          ),
+          GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
+        ],
+      ),
+    ],
+  );
+}

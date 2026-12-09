@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/theme/app_colors.dart';
+import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/team.dart';
 import 'providers.dart';
+import 'teams_layout.dart';
+
+enum _TeamAction { edit, delete }
 
 /// Lista de equipos con alta, edición y borrado.
 class TeamsPage extends ConsumerWidget {
@@ -14,84 +19,80 @@ class TeamsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final teams = ref.watch(teamsProvider);
+    final categories = ref.watch(categoriesProvider).value ?? defaultCategories;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: () => context.go('/')),
-        title: Text(l.teams),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/teams/new'),
-        icon: const Icon(Icons.add),
-        label: Text(l.newTeam),
-      ),
+      // En móvil se llega desde Inicio; con menú lateral no hace falta volver.
+      appBar: isWide(context)
+          ? null
+          : AppBar(leading: BackButton(onPressed: () => context.go('/'))),
       body: teams.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
-        data: (list) => list.isEmpty
-            ? Center(child: Text(l.noTeams))
-            : Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 700),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 96),
-                    itemCount: list.length,
-                    itemBuilder: (_, i) => _TeamTile(team: list[i]),
-                  ),
-                ),
+        error: (_, _) => Center(
+          child: OutlinedButton(
+            onPressed: () => ref.invalidate(teamsProvider),
+            child: const Text('No se pudieron cargar. Reintentar'),
+          ),
+        ),
+        data: (list) => TeamsLayout(
+          emptyMessage: l.noTeams,
+          action: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.greenStrong,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(64, 48),
+            ),
+            onPressed: () => context.go('/teams/new'),
+            icon: const Icon(Icons.add),
+            label: Text(l.newTeam),
+          ),
+          teams: [
+            for (final team in list)
+              TeamItem(
+                name: team.name,
+                category: team.category,
+                football: footballFor(team.category, categories),
+                detail:
+                    '${l.roster} '
+                    '(${ref.watch(playersProvider(team.id!)).value?.length ?? 0})',
+                onTap: () => context.go('/teams/${team.id}'),
+                menu: _menu(context, ref, team),
               ),
-      ),
-    );
-  }
-}
-
-class _TeamTile extends ConsumerWidget {
-  const _TeamTile({required this.team});
-  final Team team;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppLocalizations.of(context);
-    final count = ref.watch(playersProvider(team.id!)).value?.length ?? 0;
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        title: Text(
-          team.name,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-        ),
-        subtitle: Text(
-          [
-            if (team.category.isNotEmpty) team.category,
-            l.playersCount(count),
-          ].join(' · '),
-        ),
-        onTap: () => context.go('/teams/${team.id}'),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: l.editTeam,
-              icon: const Icon(Icons.edit),
-              onPressed: () => context.go('/teams/${team.id}/edit'),
-            ),
-            IconButton(
-              tooltip: l.delete,
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () async {
-                final ok = await confirmDialog(
-                  context,
-                  l.confirmDeleteTeam(team.name),
-                );
-                if (ok) {
-                  await ref.read(teamRepositoryProvider).deleteTeam(team.id!);
-                }
-              },
-            ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _menu(BuildContext context, WidgetRef ref, Team team) {
+    final l = AppLocalizations.of(context);
+    return PopupMenuButton<_TeamAction>(
+      tooltip: 'Acciones de ${team.name}',
+      onSelected: (action) async {
+        if (action == _TeamAction.edit) {
+          context.go('/teams/${team.id}/edit');
+          return;
+        }
+        final repo = ref.read(teamRepositoryProvider);
+        final ok = await confirmDialog(context, l.confirmDeleteTeam(team.name));
+        if (ok) await repo.deleteTeam(team.id!);
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: _TeamAction.edit,
+          child: ListTile(
+            leading: const Icon(Icons.edit_outlined),
+            title: Text(l.editTeam),
+          ),
+        ),
+        PopupMenuItem(
+          value: _TeamAction.delete,
+          child: ListTile(
+            leading: const Icon(Icons.delete_outline),
+            title: Text(l.delete),
+          ),
+        ),
+      ],
     );
   }
 }

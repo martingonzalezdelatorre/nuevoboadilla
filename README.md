@@ -47,7 +47,7 @@ lib/
 ```
 
 Cada feature accede a los datos mediante una interfaz de repositorio
-(`domain/*_repository.dart`). Para añadir Supabase más adelante basta con
+(`domain/*_repository.dart`). Para leer de la API (`server/`) más adelante basta con
 implementar esas interfaces y cambiar el provider que las crea.
 
 ### Diseño del tiempo de partido

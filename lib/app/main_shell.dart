@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/responsive/breakpoints.dart';
 import '../l10n/app_localizations.dart';
+import 'widgets/side_menu.dart';
 
 /// Pestañas del menú inferior, en orden. Cada una apunta a una ruta raíz.
 const mainTabPaths = ['/', '/match', '/stats', '/settings'];
@@ -25,6 +27,33 @@ int tabIndexFor(String location) {
   return 0;
 }
 
+/// Entradas del menú lateral (tablet y escritorio), en orden.
+const sideMenuPaths = [
+  '/',
+  '/club',
+  '/teams',
+  '/matches',
+  '/match',
+  '/stats',
+  '/reports',
+  '/settings',
+];
+
+/// Entrada del menú lateral que corresponde a una ruta.
+int sideIndexFor(String location) {
+  final segments = location.split('/').where((s) => s.isNotEmpty).toList();
+  if (segments.isEmpty) return 0;
+  if (segments.first == 'club') return 1;
+  if (location.startsWith('/settings/club')) return 1;
+  if (segments.first == 'reports') return 6;
+  if (segments.first == 'settings') return 7;
+  if (segments.first == 'stats' || segments.last == 'stats') return 5;
+  if (segments.last == 'live' || segments.first == 'match') return 4;
+  if (segments.contains('matches')) return 3;
+  if (segments.first == 'teams') return 2;
+  return 0;
+}
+
 /// Marco de la app con el menú inferior (Inicio, Partido, Estadísticas y
 /// Ajustes), siempre visible.
 class MainShell extends StatelessWidget {
@@ -37,6 +66,72 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final media = MediaQuery.of(context);
+    if (useSideMenu(media.size)) {
+      final extended = media.size.width >= kExtendedMenuWidth;
+      return Scaffold(
+        body: Row(
+          children: [
+            SideMenu(
+              extended: extended,
+              selectedIndex: sideIndexFor(location),
+              onSelected: (i) => context.go(sideMenuPaths[i]),
+              destinations: [
+                (
+                  label: l.navHome,
+                  icon: Icons.home_outlined,
+                  selected: Icons.home,
+                ),
+                (
+                  label: 'Mi club',
+                  icon: Icons.shield_outlined,
+                  selected: Icons.shield,
+                ),
+                (
+                  label: l.teams,
+                  icon: Icons.groups_outlined,
+                  selected: Icons.groups,
+                ),
+                (
+                  label: l.matches,
+                  icon: Icons.calendar_month_outlined,
+                  selected: Icons.calendar_month,
+                ),
+                (
+                  label: l.matchSingle,
+                  icon: Icons.sports_soccer_outlined,
+                  selected: Icons.sports_soccer,
+                ),
+                (
+                  label: l.statsTitle,
+                  icon: Icons.leaderboard_outlined,
+                  selected: Icons.leaderboard,
+                ),
+                (
+                  label: 'Informes',
+                  icon: Icons.description_outlined,
+                  selected: Icons.description,
+                ),
+                (
+                  label: l.settings,
+                  icon: Icons.settings_outlined,
+                  selected: Icons.settings,
+                ),
+              ],
+            ),
+            Expanded(
+              // Las pantallas miden el sitio que les queda, no la ventana.
+              child: LayoutBuilder(
+                builder: (_, box) => MediaQuery(
+                  data: media.copyWith(size: box.biggest),
+                  child: child,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       body: child,
       bottomNavigationBar: NavigationBar(

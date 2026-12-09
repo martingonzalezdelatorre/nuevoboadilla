@@ -15,10 +15,12 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final items = [
+      ('Mi club', Icons.shield, '/club', AppTheme.slate),
       (l.matches, Icons.calendar_month, '/matches', const Color(0xFF4A78A8)),
       (l.matchSingle, Icons.sports_soccer, '/match', AppTheme.pitchDark),
       (l.teams, Icons.groups, '/teams', const Color(0xFFC08A4A)),
       (l.statsTitle, Icons.leaderboard, '/stats', const Color(0xFF7B6BA8)),
+      ('Informes', Icons.description, '/reports', const Color(0xFFB5555A)),
       (l.settings, Icons.settings, '/settings', const Color(0xFF6B7785)),
     ];
 

@@ -1,22 +1,17 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
-import 'package:file_saver/file_saver.dart' show MimeType;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../club/domain/club_summary.dart';
 import '../../match_live/presentation/providers.dart';
 import '../../match_setup/domain/match_setup.dart';
 import '../../match_setup/presentation/providers.dart';
-import '../../summary/data/export_service.dart';
 import '../../teams/presentation/providers.dart';
-import '../data/stats_export_service.dart';
 import '../domain/season_stats.dart';
-
-enum _ExportFormat { pdf, csv, json }
+import 'export_season.dart';
+import 'stats_overview.dart';
 
 /// Estadísticas acumuladas de la temporada (todos los partidos terminados).
 final seasonStatsProvider = FutureProvider.autoDispose
@@ -31,13 +26,30 @@ final seasonStatsProvider = FutureProvider.autoDispose
       return SeasonStatsCalculator.compute(roster, finished);
     });
 
+/// Marcadores de los partidos terminados de un equipo.
+final teamResultsProvider = FutureProvider.autoDispose
+    .family<List<ClubResult>, int>((ref, teamId) async {
+      final matches = await ref.watch(matchesProvider(teamId).future);
+      final repo = ref.read(liveRepositoryProvider);
+      final results = <ClubResult>[];
+      for (final m in matches.where((m) => m.status == MatchStatus.finished)) {
+        final live = await repo.load(m.id!);
+        results.add(ClubResult(m.date, live.ourScore, live.rivalScore));
+      }
+      return results;
+    });
+
 class SeasonStatsPage extends ConsumerStatefulWidget {
   const SeasonStatsPage({
     super.key,
     required this.teamId,
     this.showBack = true,
+    this.selector,
   });
   final int teamId;
+
+  /// Selector de equipo, cuando se entra desde el menú.
+  final Widget? selector;
 
   /// Si es false (pestaña del menú inferior) no hay botón atrás; si es true
   /// vuelve a la plantilla del equipo.
@@ -67,77 +79,21 @@ class _SeasonStatsPageState extends ConsumerState<SeasonStatsPage> {
 
   /// Exporta la tabla completa (sin depender del orden elegido en pantalla).
   Future<void> _export(
-    _ExportFormat format,
-    List<PlayerSeasonStats> stats,
-    AppLocalizations l, {
+    SeasonExportFormat format,
+    List<PlayerSeasonStats> stats, {
     required String teamName,
     required int totalMatches,
   }) async {
-    final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
-    try {
-      final base = 'estadisticas_${_slug(teamName)}_${_today()}';
-      final Uint8List bytes;
-      final String ext;
-      final MimeType mime;
-      final String mimeString;
-      switch (format) {
-        case _ExportFormat.pdf:
-          bytes = await StatsExportService.buildPdf(
-            stats,
-            l,
-            teamName: teamName,
-            totalMatches: totalMatches,
-          );
-          (ext, mime, mimeString) = ('pdf', MimeType.pdf, 'application/pdf');
-        case _ExportFormat.csv:
-          // El codec de Excel ya antepone el BOM UTF-8.
-          bytes = Uint8List.fromList(
-            utf8.encode(StatsExportService.buildCsv(stats, l)),
-          );
-          (ext, mime, mimeString) = ('csv', MimeType.csv, 'text/csv');
-        case _ExportFormat.json:
-          bytes = Uint8List.fromList(
-            utf8.encode(
-              StatsExportService.buildJson(stats, totalMatches: totalMatches),
-            ),
-          );
-          (ext, mime, mimeString) = ('json', MimeType.json, 'application/json');
-      }
-      final path = await ExportService.deliver(
-        bytes,
-        baseName: base,
-        ext: ext,
-        mime: mime,
-        mimeString: mimeString,
-      );
-      messenger
-        ..clearSnackBars()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              path == null || path.isEmpty ? l.savedGeneric : l.savedTo(path),
-            ),
-          ),
-        );
-    } catch (e) {
-      messenger
-        ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(l.exportError('$e'))));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await exportSeasonStats(
+      context,
+      format,
+      stats,
+      teamName: teamName,
+      totalMatches: totalMatches,
+    );
+    if (mounted) setState(() => _busy = false);
   }
-
-  static String _slug(String s) {
-    final slug = s
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
-        .replaceAll(RegExp(r'^_+|_+$'), '');
-    return slug.isEmpty ? 'equipo' : slug;
-  }
-
-  static String _today() => DateFormat('yyyyMMdd').format(DateTime.now());
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +110,11 @@ class _SeasonStatsPageState extends ConsumerState<SeasonStatsPage> {
         .firstOrNull;
 
     return Scaffold(
+      backgroundColor: Theme.of(context).brightness == Brightness.light
+          ? AppColors.mist
+          : null,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         automaticallyImplyLeading: false,
         leading: widget.showBack
             ? BackButton(onPressed: () => context.go('/teams/${widget.teamId}'))
@@ -162,7 +122,7 @@ class _SeasonStatsPageState extends ConsumerState<SeasonStatsPage> {
         title: Text('${team?.name ?? ''} · ${l.statsTitle}'),
         actions: [
           if (stats.hasValue && finishedCount > 0)
-            PopupMenuButton<_ExportFormat>(
+            PopupMenuButton<SeasonExportFormat>(
               tooltip: l.statsExport,
               icon: _busy
                   ? const SizedBox(
@@ -175,27 +135,26 @@ class _SeasonStatsPageState extends ConsumerState<SeasonStatsPage> {
               onSelected: (f) => _export(
                 f,
                 stats.requireValue,
-                l,
                 teamName: team?.name ?? '',
                 totalMatches: finishedCount,
               ),
               itemBuilder: (_) => [
                 PopupMenuItem(
-                  value: _ExportFormat.pdf,
+                  value: SeasonExportFormat.pdf,
                   child: ListTile(
                     leading: const Icon(Icons.picture_as_pdf),
                     title: Text(l.exportPdf),
                   ),
                 ),
                 PopupMenuItem(
-                  value: _ExportFormat.csv,
+                  value: SeasonExportFormat.csv,
                   child: ListTile(
                     leading: const Icon(Icons.table_chart),
                     title: Text(l.exportCsvShort),
                   ),
                 ),
                 PopupMenuItem(
-                  value: _ExportFormat.json,
+                  value: SeasonExportFormat.json,
                   child: ListTile(
                     leading: const Icon(Icons.data_object),
                     title: Text(l.exportJson),
@@ -211,7 +170,16 @@ class _SeasonStatsPageState extends ConsumerState<SeasonStatsPage> {
         error: (e, _) => Center(child: Text('$e')),
         data: (list) {
           if (finishedCount == 0) {
-            return Center(child: Text(l.noFinishedMatches));
+            return Column(
+              children: [
+                if (widget.selector != null)
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: widget.selector,
+                  ),
+                Expanded(child: Center(child: Text(l.noFinishedMatches))),
+              ],
+            );
           }
           final rows = [...list]
             ..sort((a, b) {
@@ -323,27 +291,56 @@ class _SeasonStatsPageState extends ConsumerState<SeasonStatsPage> {
               ],
             );
           } else {
-            table = SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                sortColumnIndex: _sortColumn,
-                sortAscending: _ascending,
-                columnSpacing: 22,
-                dataRowMinHeight: 48,
-                columns: cols(0),
-                rows: [
-                  for (final s in rows)
-                    DataRow(cells: [nameCell(s), ...statCells(s)]),
-                ],
+            // La tabla llena el ancho; si no cabe, se desplaza.
+            table = LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minWidth: box.maxWidth),
+                  child: DataTable(
+                    sortColumnIndex: _sortColumn,
+                    sortAscending: _ascending,
+                    columnSpacing: 22,
+                    dataRowMinHeight: 48,
+                    columns: cols(0),
+                    rows: [
+                      for (final s in rows)
+                        DataRow(cells: [nameCell(s), ...statCells(s)]),
+                    ],
+                  ),
+                ),
               ),
             );
           }
+
+          // Quienes más destacan en cada apartado.
+          List<(String, int)> top(int Function(PlayerSeasonStats) value) => [
+            for (final s in [...list]..sort((a, b) => value(b) - value(a)))
+              if (value(s) > 0) (s.player.fullName, value(s)),
+          ];
+          final results = ref.watch(teamResultsProvider(widget.teamId)).value;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (widget.selector != null) ...[
+                  widget.selector!,
+                  const SizedBox(height: 12),
+                ],
+                if (results != null) ...[
+                  ResultsOverview(results),
+                  const SizedBox(height: 12),
+                ],
+                Leaders(
+                  groups: [
+                    ('Goleadores', top((s) => s.goals)),
+                    ('Asistentes', top((s) => s.assists)),
+                    ('Más minutos', top((s) => s.minutes)),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 Text(
                   l.finishedMatchesCount(finishedCount),
                   style: const TextStyle(
@@ -352,7 +349,11 @@ class _SeasonStatsPageState extends ConsumerState<SeasonStatsPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                table,
+                Card(
+                  margin: EdgeInsets.zero,
+                  clipBehavior: Clip.antiAlias,
+                  child: table,
+                ),
                 const SizedBox(height: 12),
                 Text(
                   l.statsLegend,

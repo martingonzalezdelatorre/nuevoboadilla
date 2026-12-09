@@ -6,12 +6,7 @@ import 'package:flutter/material.dart';
 /// genérico. La imagen se ajusta entera (sin recortar) porque los escudos no
 /// suelen ser cuadrados ni redondos.
 class ClubCrest extends StatelessWidget {
-  const ClubCrest({
-    super.key,
-    required this.bytes,
-    this.size = 48,
-    this.color,
-  });
+  const ClubCrest({super.key, required this.bytes, this.size = 48, this.color});
 
   final Uint8List? bytes;
   final double size;

@@ -55,7 +55,10 @@ class DriftClubRepository implements ClubRepository {
     await _db
         .into(_db.appSettings)
         .insertOnConflictUpdate(
-          AppSettingsCompanion.insert(key: _crestKey, value: base64Encode(bytes)),
+          AppSettingsCompanion.insert(
+            key: _crestKey,
+            value: base64Encode(bytes),
+          ),
         );
   }
 }

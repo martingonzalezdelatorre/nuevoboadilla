@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "banquillo-app",
+      "runtimeExecutable": "flutter",
+      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "5092", "--dart-define=API_URL=http://localhost:5080"],
+      "port": 5092
+    },
+    {
+      "name": "banquillo-api",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "export Jwt__Key=\"${Jwt__Key:-$(openssl rand -base64 48)}\"; cd server/Banquillo.Api && ASPNETCORE_ENVIRONMENT=Development exec dotnet run --urls http://localhost:5080"
+      ],
+      "port": 5080
+    },
+    {
+      "name": "banquillo-admin",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd admin && exec flutter run -d web-server --web-port 5090 --dart-define=API_URL=http://localhost:5080"
+      ],
+      "port": 5090
+    }
+  ]
+}

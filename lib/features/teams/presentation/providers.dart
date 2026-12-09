@@ -20,6 +20,14 @@ final teamsProvider = StreamProvider<List<Team>>(
   (ref) => ref.watch(teamRepositoryProvider).watchTeams(),
 );
 
+/// Categorías con su tipo de fútbol: las del panel si ya se descargaron.
+final categoriesProvider = StreamProvider<List<TeamCategory>>((ref) {
+  final db = ref.watch(databaseProvider);
+  final query = db.select(db.appSettings)
+    ..where((s) => s.key.equals(categoriesSettingKey));
+  return query.watchSingleOrNull().map((r) => decodeCategories(r?.value));
+});
+
 final playersProvider = StreamProvider.family<List<Player>, int>(
   (ref, teamId) => ref.watch(teamRepositoryProvider).watchPlayers(teamId),
 );

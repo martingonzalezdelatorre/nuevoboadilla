@@ -25,6 +25,7 @@ void main() {
     'móvil pequeño': Size(360, 640),
     'móvil horizontal': Size(844, 390),
     'tablet vertical': Size(820, 1180),
+    'tablet pequeña horizontal': Size(1024, 600),
     'escritorio': Size(1366, 768),
   };
 
@@ -193,10 +194,12 @@ void main() {
 
       final locations = [
         '/',
+        '/club',
         '/matches',
         '/match',
         '/teams',
         '/stats',
+        '/reports',
         '/settings',
         '/settings/club',
         '/teams/$teamId',

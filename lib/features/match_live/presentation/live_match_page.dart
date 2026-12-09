@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../match_setup/domain/match_setup.dart';
@@ -250,7 +251,6 @@ class _ClockHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final clock = live.clock;
     final p = clock.current;
 
@@ -265,24 +265,28 @@ class _ClockHeader extends StatelessWidget {
 
     return Container(
       width: double.infinity,
+      // Marcador oscuro de alto contraste; en pausa cambia a ámbar.
       color: clock.phase == ClockPhase.paused
-          ? scheme.tertiaryContainer
-          : scheme.surfaceContainerHigh,
+          ? const Color(0xFF6B4A0B)
+          : AppColors.night,
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Column(
-        children: [
-          // Marcador en tiempo real: el equipo local va a la izquierda.
-          _Scoreboard(live: live, teamName: teamName, compact: compact),
-          Text(
-            clock.clockText(now),
-            style: TextStyle(
-              fontSize: compact ? 44 : 64,
-              fontWeight: FontWeight.w900,
-              fontFeatures: [FontFeature.tabularFigures()],
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: Colors.white),
+        child: Column(
+          children: [
+            // Marcador en tiempo real: el equipo local va a la izquierda.
+            _Scoreboard(live: live, teamName: teamName, compact: compact),
+            Text(
+              clock.clockText(now),
+              style: TextStyle(
+                fontSize: compact ? 44 : 64,
+                fontWeight: FontWeight.w900,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
             ),
-          ),
-          Text(sub, style: const TextStyle(fontSize: 16)),
-        ],
+            Text(sub, style: const TextStyle(fontSize: 16)),
+          ],
+        ),
       ),
     );
   }

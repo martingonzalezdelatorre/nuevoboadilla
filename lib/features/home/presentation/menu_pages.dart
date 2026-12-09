@@ -2,40 +2,66 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../match_setup/domain/match_setup.dart';
 import '../../match_setup/presentation/calendar_import_dialog.dart';
-import '../../match_setup/presentation/matches_page.dart' show MatchTile;
+import '../../match_setup/presentation/matches_layout.dart';
+import '../../match_setup/presentation/matches_page.dart';
 import '../../match_setup/presentation/providers.dart';
 import '../../stats/presentation/season_stats_page.dart';
+import '../../stats/presentation/stats_overview.dart';
 import '../../teams/domain/team.dart';
 import '../../teams/presentation/providers.dart';
 
-/// Partidos de todos los equipos, del más reciente al más antiguo.
+/// Partidos de todos los equipos.
 class AllMatchesPage extends ConsumerWidget {
   const AllMatchesPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    return _MenuScaffold(
-      title: l.matches,
-      calendarImport: true,
-      builder: (teams) {
-        final matches = _allMatches(ref, teams);
-        if (matches == null) return const _Loading();
-        if (matches.isEmpty) return _Empty(message: l.noMatchesYet);
-        // De la primera jornada a la última.
-        matches.sort((a, b) => a.date.compareTo(b.date));
-        final names = {for (final t in teams) t.id: t.name};
-        return ListView(
-          padding: const EdgeInsets.only(bottom: 96),
-          children: [
-            for (final m in matches)
-              MatchTile(match: m, teamName: names[m.teamId]),
-          ],
-        );
-      },
+    final teams = ref.watch(teamsProvider);
+    return Scaffold(
+      // En móvil se llega desde Inicio; con menú lateral no hace falta volver.
+      appBar: isWide(context)
+          ? null
+          : AppBar(leading: BackButton(onPressed: () => context.go('/'))),
+      body: teams.when(
+        loading: () => const _Loading(),
+        error: (e, _) => Center(child: Text('$e')),
+        data: (list) {
+          if (list.isEmpty) {
+            return _Empty(
+              message: l.noTeams,
+              action: FilledButton(
+                onPressed: () => context.go('/teams'),
+                child: Text(l.teams),
+              ),
+            );
+          }
+          final matches = _allMatches(ref, list);
+          if (matches == null) return const _Loading();
+          final names = {for (final t in list) t.id: t.name};
+          return MatchesLayout(
+            emptyMessage: l.noMatchesYet,
+            actions: matchActions(
+              context,
+              onImport: () async {
+                final id = await _chooseTeam(context, list);
+                if (id != null && context.mounted) {
+                  await showCalendarImport(context, teamId: id);
+                }
+              },
+              onNew: () => _newMatch(context, list),
+            ),
+            matches: [
+              for (final m in matches)
+                matchItem(context, ref, m, names[m.teamId] ?? ''),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -79,36 +105,44 @@ MatchInfo? pickCurrentMatch(List<MatchInfo> matches, DateTime now) {
       scheduled.lastOrNull;
 }
 
-/// Estadísticas: con un solo equipo se muestran directamente; con varios,
-/// primero se elige.
-class StatsMenuPage extends ConsumerWidget {
+/// Estadísticas: se ve un equipo y, si hay varios, se elige arriba.
+class StatsMenuPage extends ConsumerStatefulWidget {
   const StatsMenuPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StatsMenuPage> createState() => _StatsMenuPageState();
+}
+
+class _StatsMenuPageState extends ConsumerState<StatsMenuPage> {
+  int? _teamId;
+
+  @override
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final single = ref.watch(teamsProvider).value;
-    if (single != null && single.length == 1) {
-      return SeasonStatsPage(teamId: single.first.id!, showBack: false);
+    final teams = ref.watch(teamsProvider).value ?? const <Team>[];
+    if (teams.isEmpty) {
+      // Cargando o sin equipos: lo resuelve el marco común.
+      return _MenuScaffold(
+        title: l.statsTitle,
+        showBack: false,
+        newMatchButton: false,
+        builder: (_) => const _Loading(),
+      );
     }
-    return _MenuScaffold(
-      title: l.statsTitle,
+    final selected = teams.any((t) => t.id == _teamId)
+        ? _teamId!
+        : teams.first.id!;
+    return SeasonStatsPage(
+      key: ValueKey(selected),
+      teamId: selected,
       showBack: false,
-      newMatchButton: false,
-      builder: (teams) => ListView(
-        children: [
-          for (final t in teams)
-            Card(
-              margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: ListTile(
-                leading: const Icon(Icons.leaderboard),
-                title: Text(t.name),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.go('/teams/${t.id}/stats'),
-              ),
+      selector: teams.length == 1
+          ? null
+          : TeamSelector<int>(
+              options: [for (final t in teams) (t.id!, t.name)],
+              selected: selected,
+              onSelected: (id) => setState(() => _teamId = id),
             ),
-        ],
-      ),
     );
   }
 }
@@ -126,14 +160,12 @@ class _MenuScaffold extends ConsumerWidget {
     required this.builder,
     this.showBack = true,
     this.newMatchButton = true,
-    this.calendarImport = false,
   });
   final String title;
 
   /// Las pantallas del menú inferior no llevan botón atrás.
   final bool showBack;
   final bool newMatchButton;
-  final bool calendarImport;
   final Widget Function(List<Team> teams) builder;
 
   @override
@@ -144,23 +176,8 @@ class _MenuScaffold extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        leading: showBack
-            ? BackButton(onPressed: () => context.go('/'))
-            : null,
+        leading: showBack ? BackButton(onPressed: () => context.go('/')) : null,
         title: Text(title),
-        actions: [
-          if (calendarImport && list.isNotEmpty)
-            IconButton(
-              tooltip: l.importCalendar,
-              icon: const Icon(Icons.upload_file),
-              onPressed: () async {
-                final id = await _chooseTeam(context, list);
-                if (id != null && context.mounted) {
-                  await showCalendarImport(context, teamId: id);
-                }
-              },
-            ),
-        ],
       ),
       floatingActionButton: newMatchButton && list.isNotEmpty
           ? FloatingActionButton.extended(
@@ -189,29 +206,29 @@ class _MenuScaffold extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Future<void> _newMatch(BuildContext context, List<Team> teams) async {
-    final id = await _chooseTeam(context, teams);
-    if (id != null && context.mounted) context.go('/teams/$id/matches/new');
-  }
+Future<void> _newMatch(BuildContext context, List<Team> teams) async {
+  final id = await _chooseTeam(context, teams);
+  if (id != null && context.mounted) context.go('/teams/$id/matches/new');
+}
 
-  /// Con un solo equipo no hace falta preguntar.
-  Future<int?> _chooseTeam(BuildContext context, List<Team> teams) async {
-    if (teams.length == 1) return teams.first.id;
-    return showDialog<int>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: Text(AppLocalizations.of(c).chooseTeam),
-        children: [
-          for (final t in teams)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, t.id),
-              child: Text(t.name),
-            ),
-        ],
-      ),
-    );
-  }
+/// Con un solo equipo no hace falta preguntar.
+Future<int?> _chooseTeam(BuildContext context, List<Team> teams) async {
+  if (teams.length == 1) return teams.first.id;
+  return showDialog<int>(
+    context: context,
+    builder: (c) => SimpleDialog(
+      title: Text(AppLocalizations.of(c).chooseTeam),
+      children: [
+        for (final t in teams)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(c, t.id),
+            child: Text(t.name),
+          ),
+      ],
+    ),
+  );
 }
 
 class _Loading extends StatelessWidget {

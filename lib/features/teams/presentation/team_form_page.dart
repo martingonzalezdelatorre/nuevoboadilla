@@ -74,10 +74,12 @@ class _TeamFormState extends ConsumerState<_TeamForm> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final categories = ref.watch(categoriesProvider).value ?? defaultCategories;
     // Conserva categorías antiguas de texto libre que no estén en la lista.
     final options = [
-      ...teamCategories,
-      if (_category != null && !teamCategories.contains(_category)) _category!,
+      for (final c in categories) (c.name, '${c.name} · Fútbol ${c.football}'),
+      if (_category != null && footballFor(_category!, categories) == null)
+        (_category!, _category!),
     ];
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
@@ -101,10 +103,12 @@ class _TeamFormState extends ConsumerState<_TeamForm> {
                 DropdownButtonFormField<String>(
                   initialValue: _category,
                   decoration: InputDecoration(labelText: l.teamCategory),
+                  isExpanded: true,
                   items: [
-                    for (final c in options)
-                      DropdownMenuItem(value: c, child: Text(c)),
+                    for (final (value, label) in options)
+                      DropdownMenuItem(value: value, child: Text(label)),
                   ],
+                  validator: (v) => v == null ? l.required : null,
                   onChanged: (v) => setState(() => _category = v),
                 ),
                 const SizedBox(height: 24),

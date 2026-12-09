@@ -43,10 +43,7 @@ void main() {
       }
     }
 
-    Future<AppDatabase> mount(
-      WidgetTester tester, {
-      Uint8List? pick,
-    }) async {
+    Future<AppDatabase> mount(WidgetTester tester, {Uint8List? pick}) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -65,6 +62,9 @@ void main() {
         ),
       );
       appRouter.go('/settings');
+      await settle(tester);
+      // El club está en su pestaña.
+      await tester.tap(find.text('Club'));
       await settle(tester);
       return db;
     }
@@ -118,10 +118,7 @@ void main() {
       );
       expect(saved, _png);
       // La tarjeta de Ajustes muestra ya el escudo.
-      expect(
-        tester.widget<ClubCrest>(find.byType(ClubCrest)).bytes,
-        _png,
-      );
+      expect(tester.widget<ClubCrest>(find.byType(ClubCrest)).bytes, _png);
       await close(tester, db);
     });
 

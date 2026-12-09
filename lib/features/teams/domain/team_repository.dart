@@ -1,7 +1,7 @@
 import 'team.dart';
 
 /// Contrato de acceso a equipos y plantilla.
-/// Hoy lo implementa Drift; mañana podría implementarlo Supabase.
+/// Hoy lo implementa Drift; mañana podría implementarlo la API.
 abstract class TeamRepository {
   Stream<List<Team>> watchTeams();
   Future<int> saveTeam(Team team); // inserta o actualiza según id

@@ -1,0 +1,5 @@
+bin/
+obj/
+appsettings.*.json
+# Carpeta que deja dotnet-ef en macOS y Linux.
+bin\\Debug/

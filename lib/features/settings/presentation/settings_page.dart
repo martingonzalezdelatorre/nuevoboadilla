@@ -3,9 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/theme_mode_provider.dart';
+import '../../../app/widgets/settings_layout.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../club/presentation/club_crest.dart';
 import '../../club/presentation/providers.dart';
+import '../../sync/presentation/providers.dart';
+import '../../sync/presentation/sync_card.dart';
+
+/// Pestaña abierta; se recuerda al volver de editar el club.
+class SettingsTab extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void select(int tab) => state = tab;
+}
+
+final settingsTabProvider = NotifierProvider<SettingsTab, int>(SettingsTab.new);
 
 /// Ajustes de la app.
 class SettingsPage extends ConsumerWidget {
@@ -14,60 +27,93 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final mode = ref.watch(themeModeProvider);
+    final tab = ref.watch(settingsTabProvider);
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: Text(l.settings),
+      body: SettingsLayout(
+        title: l.settings,
+        subtitle: 'Gestiona tu cuenta, tu club y la app',
+        tabs: ['Cuenta', l.club, l.appearance],
+        selectedTab: tab,
+        onTab: ref.read(settingsTabProvider.notifier).select,
+        children: switch (tab) {
+          0 => const [_Account(), SyncCard()],
+          1 => const [_ClubCard()],
+          _ => const [_Appearance()],
+        },
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 700),
-          child: ListView(
-            padding: const EdgeInsets.all(12),
-            children: [
-              const _ClubCard(),
-              const SizedBox(height: 4),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l.appearance,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SegmentedButton<ThemeMode>(
-                        showSelectedIcon: false,
-                        segments: [
-                          ButtonSegment(
-                            value: ThemeMode.light,
-                            label: Text(l.themeLight),
-                          ),
-                          ButtonSegment(
-                            value: ThemeMode.dark,
-                            label: Text(l.themeDark),
-                          ),
-                          ButtonSegment(
-                            value: ThemeMode.system,
-                            label: Text(l.themeSystem),
-                          ),
-                        ],
-                        selected: {mode},
-                        onSelectionChanged: (s) =>
-                            ref.read(themeModeProvider.notifier).set(s.first),
-                      ),
-                    ],
-                  ),
+    );
+  }
+}
+
+/// Datos de la cuenta conectada; sin sesión no se muestra nada.
+class _Account extends ConsumerWidget {
+  const _Account();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final club = ref.watch(syncClubProvider).value;
+    if (club == null) return const SizedBox.shrink();
+    // Las sesiones abiertas antes de guardar estos datos no los tienen.
+    final name = ref.watch(syncUserNameProvider).value ?? '';
+    final email = ref.watch(syncEmailProvider).value ?? '';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AccountHeader(name: name.isEmpty ? 'Entrenador' : name, detail: email),
+        InfoCard(
+          title: 'Datos de la cuenta',
+          rows: [
+            if (name.isNotEmpty)
+              (icon: Icons.person_outline, label: 'Nombre', value: name),
+            if (email.isNotEmpty)
+              (icon: Icons.mail_outline, label: 'Correo', value: email),
+            (
+              icon: Icons.shield_outlined,
+              label: AppLocalizations.of(context).club,
+              value: club,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Appearance extends ConsumerWidget {
+  const _Appearance();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Tema',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  label: Text(l.themeLight),
                 ),
-              ),
-            ],
-          ),
+                ButtonSegment(value: ThemeMode.dark, label: Text(l.themeDark)),
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  label: Text(l.themeSystem),
+                ),
+              ],
+              selected: {ref.watch(themeModeProvider)},
+              onSelectionChanged: (s) =>
+                  ref.read(themeModeProvider.notifier).set(s.first),
+            ),
+          ],
         ),
       ),
     );

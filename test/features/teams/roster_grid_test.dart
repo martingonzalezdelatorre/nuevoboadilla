@@ -19,7 +19,8 @@ void main() {
     'móvil': (Size(360, 640), 1.0, 2),
     'móvil con letra grande': (Size(360, 640), 2.0, 2),
     'tablet vertical': (Size(834, 1210), 1.0, 4),
-    'escritorio': (Size(1366, 768), 1.0, 7),
+    // 1366 menos el menú lateral.
+    'escritorio': (Size(1366, 768), 1.0, 6),
   };
 
   for (final MapEntry(key: name, value: (size, scale, columns))

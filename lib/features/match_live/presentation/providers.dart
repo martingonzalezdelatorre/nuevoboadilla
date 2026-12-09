@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../sync/presentation/providers.dart';
 import '../../teams/presentation/providers.dart';
 import '../data/drift_live_repository.dart';
 import '../domain/live_match.dart';
@@ -14,7 +15,12 @@ final liveMatchProvider = StreamProvider.autoDispose.family<LiveMatch, int>((
   ref,
   matchId,
 ) {
-  return ref.watch(liveRepositoryProvider).watch(matchId);
+  final sync = ref.read(syncControllerProvider);
+  // Cada cambio del partido se envía también al panel de administración.
+  return ref.watch(liveRepositoryProvider).watch(matchId).map((live) {
+    sync.onLive(live);
+    return live;
+  });
 });
 
 /// "Ahora" cada segundo. Solo sirve para repintar: el tiempo de partido

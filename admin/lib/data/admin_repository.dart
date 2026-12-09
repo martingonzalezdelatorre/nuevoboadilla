@@ -1,0 +1,398 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+
+import 'models.dart';
+
+/// Datos deportivos (solo lectura) y gestión de clubes y usuarios (solo el
+/// administrador). Es una interfaz para poder usar datos falsos en los tests.
+/// Qué se puede ver lo decide siempre la API.
+abstract class AdminRepository {
+  /// [clubId] acota la consulta a un club (lo usa el administrador).
+  Stream<List<Team>> watchTeams({String? clubId});
+  Stream<List<MatchInfo>> watchMatches({String? clubId});
+
+  /// Crea o cambia un equipo del club (solo el administrador de club). Sin
+  /// [id] es nuevo.
+  Future<void> saveTeam({
+    String? id,
+    required String name,
+    required String category,
+  });
+
+  Future<List<Category>> listCategories();
+
+  /// Crea o cambia una categoría (solo el administrador general). Sin [id] es
+  /// nueva.
+  Future<void> saveCategory({
+    String? id,
+    required String name,
+    required int football,
+  });
+  Future<void> deleteCategory(String id);
+
+  Future<List<RosterPlayer>> listPlayers(String teamId);
+  Future<void> addPlayers(String teamId, List<RosterPlayer> players);
+  Future<void> updatePlayer(RosterPlayer player);
+  Future<void> deletePlayer(String id);
+
+  /// HTML de una página de la federación, que descarga la API.
+  Future<String> federationPage(String url);
+
+  Future<List<Club>> listClubs();
+  Future<void> createClub(String name);
+  Future<void> approveClub(String id);
+
+  /// Borra una solicitud pendiente y su cuenta.
+  Future<void> rejectClub(String id);
+
+  /// Alta pública: no inicia sesión, el club queda pendiente.
+  Future<void> registerClub({
+    required String clubName,
+    required String fullName,
+    required String email,
+    required String password,
+  });
+  Future<List<ClubUser>> listUsers(String clubId);
+  Future<void> createUser({
+    required String clubId,
+    required String email,
+    required String password,
+    required String role,
+    required String fullName,
+  });
+  Future<void> updateUser(
+    String id, {
+    required String role,
+    required String fullName,
+    String? password,
+  });
+  Future<void> deleteUser(String id);
+  Future<void> setUserTeams(String id, List<String> teamIds);
+  Stream<List<LineupPlayer>> watchLineup(String matchId);
+  Future<Profile?> loadProfile();
+  Future<void> signIn(String email, String password);
+  Future<void> signOut();
+  bool get signedIn;
+  Stream<bool> authChanges();
+}
+
+class ApiException implements Exception {
+  const ApiException(this.status);
+  final int status;
+  @override
+  String toString() => 'Error $status';
+}
+
+/// Implementación sobre la API de `server/`. SQL Server no avisa de los
+/// cambios, así que los datos «en vivo» se consultan cada [pollEvery].
+class ApiAdminRepository implements AdminRepository {
+  ApiAdminRepository(
+    this.baseUrl,
+    this._prefs, {
+    http.Client? client,
+    this.pollEvery = const Duration(seconds: 3),
+  }) : _client = client ?? http.Client();
+
+  final String baseUrl;
+  final SharedPreferences _prefs;
+  final http.Client _client;
+  final Duration pollEvery;
+  final _auth = StreamController<bool>.broadcast();
+
+  static const _kAccess = 'access';
+  static const _kRefresh = 'refresh';
+  static const _kExpires = 'expires';
+  static const _kEmail = 'email';
+  static const _json = {'Content-Type': 'application/json'};
+
+  @override
+  bool get signedIn => _prefs.getString(_kRefresh) != null;
+
+  @override
+  Stream<bool> authChanges() => _auth.stream;
+
+  Future<http.Response> _post(String action, Map<String, dynamic> body) =>
+      _client.post(
+        Uri.parse('$baseUrl/auth/$action'),
+        headers: _json,
+        body: jsonEncode(body),
+      );
+
+  Future<void> _save(String body) async {
+    final j = jsonDecode(body) as Map<String, dynamic>;
+    await _prefs.setString(_kAccess, j['access_token'] as String);
+    await _prefs.setString(_kRefresh, j['refresh_token'] as String);
+    await _prefs.setInt(_kExpires, j['expires_at'] as int);
+  }
+
+  Future<void> _clear() async {
+    for (final k in [_kAccess, _kRefresh, _kExpires, _kEmail]) {
+      await _prefs.remove(k);
+    }
+    _auth.add(false);
+  }
+
+  @override
+  Future<void> signIn(String email, String password) async {
+    final res = await _post('login', {
+      'email': email.trim(),
+      'password': password,
+    });
+    if (res.statusCode != 200) throw ApiException(res.statusCode);
+    await _save(res.body);
+    await _prefs.setString(_kEmail, email.trim());
+    _auth.add(true);
+  }
+
+  @override
+  Future<void> signOut() async {
+    final refresh = _prefs.getString(_kRefresh);
+    await _clear();
+    try {
+      await _post('logout', {'refresh_token': refresh});
+    } catch (_) {
+      // Sin conexión: el token caducará solo en el servidor.
+    }
+  }
+
+  Future<void>? _refreshing;
+
+  Future<void> _refresh() async {
+    // Otra pestaña puede haber renovado ya la sesión.
+    await _prefs.reload();
+    if (_fresh) return;
+    final res = await _post('refresh', {
+      'refresh_token': _prefs.getString(_kRefresh),
+    });
+    if (res.statusCode == 200) return _save(res.body);
+    if (res.statusCode == 401) await _clear();
+    throw Exception('Error ${res.statusCode}');
+  }
+
+  bool get _fresh =>
+      (_prefs.getInt(_kExpires) ?? 0) -
+          DateTime.now().millisecondsSinceEpoch ~/ 1000 >
+      60;
+
+  Future<dynamic> _get(String path) => _send('GET', path);
+
+  Future<dynamic> _send(String method, String path, [Object? body]) async {
+    if (!_fresh) {
+      // El token de refresco es de un solo uso: una renovación a la vez.
+      await (_refreshing ??= _refresh().whenComplete(() => _refreshing = null));
+    }
+    final request = http.Request(method, Uri.parse('$baseUrl/api/$path'))
+      ..headers['Authorization'] = 'Bearer ${_prefs.getString(_kAccess)}';
+    if (body != null) {
+      request.headers.addAll(_json);
+      request.body = jsonEncode(body);
+    }
+    final res = await http.Response.fromStream(await _client.send(request));
+    // La cuenta se dio de baja.
+    if (res.statusCode == 401) await _clear();
+    if (res.statusCode >= 300) throw ApiException(res.statusCode);
+    return res.body.isEmpty ? null : jsonDecode(res.body);
+  }
+
+  String _inClub(String path, String? clubId) =>
+      clubId == null ? path : '$path?club_id=$clubId';
+
+  @override
+  Future<void> saveTeam({
+    String? id,
+    required String name,
+    required String category,
+  }) => _send('PUT', 'teams/${id ?? const Uuid().v4()}', {
+    'name': name,
+    'category': category,
+  });
+
+  @override
+  Future<List<Category>> listCategories() async => [
+    for (final j in await _get('categories') as List<dynamic>)
+      Category.fromJson(j as Map<String, dynamic>),
+  ];
+
+  @override
+  Future<void> saveCategory({
+    String? id,
+    required String name,
+    required int football,
+  }) => _send('PUT', 'admin/categories/${id ?? const Uuid().v4()}', {
+    'name': name,
+    'football': football,
+  });
+
+  @override
+  Future<void> deleteCategory(String id) =>
+      _send('DELETE', 'admin/categories/$id');
+
+  @override
+  Future<List<RosterPlayer>> listPlayers(String teamId) async => [
+    for (final j in await _get('teams/$teamId/players') as List<dynamic>)
+      RosterPlayer.fromJson(j as Map<String, dynamic>),
+  ];
+
+  @override
+  Future<void> addPlayers(String teamId, List<RosterPlayer> players) => _send(
+    'POST',
+    'teams/$teamId/players',
+    [for (final p in players) p.toJson()],
+  );
+
+  @override
+  Future<void> updatePlayer(RosterPlayer player) =>
+      _send('PUT', 'players/${player.id}', player.toJson());
+
+  @override
+  Future<void> deletePlayer(String id) => _send('DELETE', 'players/$id');
+
+  @override
+  Future<String> federationPage(String url) async {
+    final j = await _send('POST', 'federation-page', {'url': url});
+    return (j as Map<String, dynamic>)['html'] as String;
+  }
+
+  @override
+  Future<List<Club>> listClubs() async => [
+    for (final j in await _get('admin/clubs') as List<dynamic>)
+      Club.fromJson(j as Map<String, dynamic>),
+  ];
+
+  @override
+  Future<void> createClub(String name) =>
+      _send('POST', 'admin/clubs', {'name': name});
+
+  @override
+  Future<void> approveClub(String id) =>
+      _send('POST', 'admin/clubs/$id/approve');
+
+  @override
+  Future<void> rejectClub(String id) => _send('DELETE', 'admin/clubs/$id');
+
+  @override
+  Future<void> registerClub({
+    required String clubName,
+    required String fullName,
+    required String email,
+    required String password,
+  }) async {
+    final res = await _post('register-club', {
+      'club_name': clubName,
+      'full_name': fullName,
+      'email': email,
+      'password': password,
+      // La pantalla no envía nada sin la casilla marcada.
+      'accept_privacy': true,
+    });
+    if (res.statusCode != 202) throw ApiException(res.statusCode);
+  }
+
+  @override
+  Future<List<ClubUser>> listUsers(String clubId) async => [
+    for (final j in await _get(_inClub('admin/users', clubId)) as List<dynamic>)
+      ClubUser.fromJson(j as Map<String, dynamic>),
+  ];
+
+  @override
+  Future<void> createUser({
+    required String clubId,
+    required String email,
+    required String password,
+    required String role,
+    required String fullName,
+  }) => _send('POST', 'admin/users', {
+    'club_id': clubId,
+    'email': email,
+    'password': password,
+    'role': role,
+    'full_name': fullName,
+  });
+
+  @override
+  Future<void> updateUser(
+    String id, {
+    required String role,
+    required String fullName,
+    String? password,
+  }) => _send('PUT', 'admin/users/$id', {
+    'role': role,
+    'full_name': fullName,
+    'password': password,
+  });
+
+  @override
+  Future<void> deleteUser(String id) => _send('DELETE', 'admin/users/$id');
+
+  @override
+  Future<void> setUserTeams(String id, List<String> teamIds) =>
+      _send('PUT', 'admin/users/$id/teams', {'team_ids': teamIds});
+
+  /// Consulta [path] periódicamente mientras alguien escucha. Si falla después
+  /// de haber cargado, se conservan los últimos datos.
+  Stream<List<T>> _poll<T>(
+    String path,
+    T Function(Map<String, dynamic>) parse,
+  ) {
+    late final StreamController<List<T>> out;
+    Timer? timer;
+    var loaded = false;
+    var busy = false;
+
+    Future<void> tick() async {
+      if (busy || !signedIn) return;
+      busy = true;
+      try {
+        final rows = await _get(path) as List<dynamic>;
+        if (out.isClosed) return;
+        out.add([for (final r in rows) parse(r as Map<String, dynamic>)]);
+        loaded = true;
+      } catch (e, st) {
+        if (!loaded && !out.isClosed) out.addError(e, st);
+      } finally {
+        busy = false;
+      }
+    }
+
+    out = StreamController<List<T>>(
+      onListen: () {
+        tick();
+        timer = Timer.periodic(pollEvery, (_) => tick());
+      },
+      onCancel: () {
+        timer?.cancel();
+        out.close();
+      },
+    );
+    return out.stream;
+  }
+
+  @override
+  Future<Profile?> loadProfile() async {
+    if (!signedIn) return null;
+    final j = await _get('me') as Map<String, dynamic>;
+    return Profile(
+      fullName: j['full_name'] as String,
+      role: j['role'] as String,
+      clubId: j['club_id'] as String?,
+      clubName: j['club_name'] as String,
+      email: _prefs.getString(_kEmail) ?? '',
+    );
+  }
+
+  @override
+  Stream<List<Team>> watchTeams({String? clubId}) =>
+      _poll(_inClub('teams', clubId), Team.fromJson);
+
+  @override
+  Stream<List<MatchInfo>> watchMatches({String? clubId}) =>
+      _poll(_inClub('matches', clubId), MatchInfo.fromJson);
+
+  @override
+  Stream<List<LineupPlayer>> watchLineup(String matchId) =>
+      _poll('matches/$matchId/lineup', LineupPlayer.fromJson);
+}

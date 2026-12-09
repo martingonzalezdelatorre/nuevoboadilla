@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../teams/presentation/providers.dart';
 import '../../teams/presentation/teams_page.dart' show confirmDialog;
 import '../../match_live/presentation/providers.dart';
 import '../domain/match_setup.dart';
 import 'calendar_import_dialog.dart';
+import 'matches_layout.dart';
 import 'providers.dart';
 
 /// Lista de partidos de un equipo (histórico y próximos).
@@ -29,41 +31,105 @@ class MatchesPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: () => context.go('/teams/$teamId')),
-        title: Text('${team?.name ?? ''} · ${l.matches}'),
-        actions: [
-          IconButton(
-            tooltip: l.importCalendar,
-            icon: const Icon(Icons.upload_file),
-            onPressed: () => showCalendarImport(context, teamId: teamId),
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/teams/$teamId/matches/new'),
-        icon: const Icon(Icons.add),
-        label: Text(l.newMatch),
+        title: Text(team?.name ?? ''),
       ),
       body: matches.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
-        data: (list) {
-          if (list.isEmpty) return Center(child: Text(l.noMatches));
-          // De arriba abajo: de la primera jornada a la última.
-          final sorted = [...list]..sort((a, b) => a.date.compareTo(b.date));
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: ListView.builder(
-                padding: const EdgeInsets.only(bottom: 96),
-                itemCount: sorted.length,
-                itemBuilder: (_, i) => MatchTile(match: sorted[i]),
-              ),
-            ),
-          );
-        },
+        data: (list) => MatchesLayout(
+          emptyMessage: l.noMatches,
+          subtitle: 'Partidos de ${team?.name ?? 'tu equipo'}',
+          actions: matchActions(
+            context,
+            onImport: () => showCalendarImport(context, teamId: teamId),
+            onNew: () => context.go('/teams/$teamId/matches/new'),
+          ),
+          matches: [
+            for (final m in list) matchItem(context, ref, m, team?.name ?? ''),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Botones «Importar calendario» y «Nuevo partido».
+List<Widget> matchActions(
+  BuildContext context, {
+  required VoidCallback onImport,
+  required VoidCallback onNew,
+}) {
+  final l = AppLocalizations.of(context);
+  return [
+    IconButton(
+      tooltip: l.importCalendar,
+      icon: const Icon(Icons.upload_file),
+      onPressed: onImport,
+    ),
+    const SizedBox(width: 8),
+    FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.greenStrong,
+        foregroundColor: Colors.white,
+        minimumSize: const Size(64, 48),
+      ),
+      onPressed: onNew,
+      icon: const Icon(Icons.add),
+      label: Text(l.newMatch),
+    ),
+  ];
+}
+
+/// Fila de «Partidos» para un partido guardado en la app.
+MatchItem matchItem(
+  BuildContext context,
+  WidgetRef ref,
+  MatchInfo match,
+  String teamName,
+) {
+  final l = AppLocalizations.of(context);
+  final live = match.status == MatchStatus.scheduled
+      ? null
+      : ref.watch(liveMatchProvider(match.id!)).value;
+  final base = '/teams/${match.teamId}/matches/${match.id}';
+  return MatchItem(
+    date: match.date,
+    team: teamName,
+    opponent: match.opponent,
+    isHome: match.isHome,
+    competition: match.competition,
+    state: switch (match.status) {
+      MatchStatus.scheduled => MatchState.scheduled,
+      MatchStatus.inProgress => MatchState.live,
+      MatchStatus.finished => MatchState.finished,
+    },
+    score: live == null ? null : '${live.ourScore} - ${live.rivalScore}',
+    // Programado: preparar. En juego: pantalla en vivo. Terminado: resumen.
+    onTap: () => context.go(switch (match.status) {
+      MatchStatus.scheduled => base,
+      MatchStatus.inProgress => '$base/live',
+      MatchStatus.finished => '$base/summary',
+    }),
+    menu: PopupMenuButton<void>(
+      tooltip: 'Acciones del partido contra ${match.opponent}',
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          onTap: () async {
+            final repo = ref.read(matchRepositoryProvider);
+            final ok = await confirmDialog(
+              context,
+              l.confirmDeleteMatch(match.opponent),
+            );
+            if (ok) await repo.deleteMatch(match.id!);
+          },
+          child: ListTile(
+            leading: const Icon(Icons.delete_outline),
+            title: Text(l.delete),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Fila de un partido. [teamName] se muestra en las listas de varios equipos.
