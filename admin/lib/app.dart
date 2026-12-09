@@ -21,9 +21,10 @@ ThemeData adminTheme() => ThemeData(
   useMaterial3: true,
   colorScheme: ColorScheme.fromSeed(seedColor: _green),
   cardTheme: CardThemeData(
+    color: Colors.white,
     elevation: 0,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(18),
       side: const BorderSide(color: Color(0x1F000000)),
     ),
   ),

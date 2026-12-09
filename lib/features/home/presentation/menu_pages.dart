@@ -53,7 +53,7 @@ class AllMatchesPage extends ConsumerWidget {
                   await showCalendarImport(context, teamId: id);
                 }
               },
-              onNew: () => _newMatch(context, list),
+              onNew: () => newMatch(context, list),
             ),
             matches: [
               for (final m in matches)
@@ -181,7 +181,7 @@ class _MenuScaffold extends ConsumerWidget {
       ),
       floatingActionButton: newMatchButton && list.isNotEmpty
           ? FloatingActionButton.extended(
-              onPressed: () => _newMatch(context, list),
+              onPressed: () => newMatch(context, list),
               icon: const Icon(Icons.add),
               label: Text(l.newMatch),
             )
@@ -208,7 +208,7 @@ class _MenuScaffold extends ConsumerWidget {
   }
 }
 
-Future<void> _newMatch(BuildContext context, List<Team> teams) async {
+Future<void> newMatch(BuildContext context, List<Team> teams) async {
   final id = await _chooseTeam(context, teams);
   if (id != null && context.mounted) context.go('/teams/$id/matches/new');
 }

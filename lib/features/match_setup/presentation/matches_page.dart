@@ -85,8 +85,9 @@ MatchItem matchItem(
   BuildContext context,
   WidgetRef ref,
   MatchInfo match,
-  String teamName,
-) {
+  String teamName, {
+  bool menu = true,
+}) {
   final l = AppLocalizations.of(context);
   final live = match.status == MatchStatus.scheduled
       ? null
@@ -110,25 +111,27 @@ MatchItem matchItem(
       MatchStatus.inProgress => '$base/live',
       MatchStatus.finished => '$base/summary',
     }),
-    menu: PopupMenuButton<void>(
-      tooltip: 'Acciones del partido contra ${match.opponent}',
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          onTap: () async {
-            final repo = ref.read(matchRepositoryProvider);
-            final ok = await confirmDialog(
-              context,
-              l.confirmDeleteMatch(match.opponent),
-            );
-            if (ok) await repo.deleteMatch(match.id!);
-          },
-          child: ListTile(
-            leading: const Icon(Icons.delete_outline),
-            title: Text(l.delete),
+    menu: !menu
+        ? null
+        : PopupMenuButton<void>(
+            tooltip: 'Acciones del partido contra ${match.opponent}',
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                onTap: () async {
+                  final repo = ref.read(matchRepositoryProvider);
+                  final ok = await confirmDialog(
+                    context,
+                    l.confirmDeleteMatch(match.opponent),
+                  );
+                  if (ok) await repo.deleteMatch(match.id!);
+                },
+                child: ListTile(
+                  leading: const Icon(Icons.delete_outline),
+                  title: Text(l.delete),
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
-    ),
   );
 }
 

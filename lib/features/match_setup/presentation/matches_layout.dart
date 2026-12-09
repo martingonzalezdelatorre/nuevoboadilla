@@ -178,7 +178,7 @@ class _MatchesLayoutState extends State<MatchesLayout> {
                           children: [
                             for (var i = 0; i < shown.length; i++) ...[
                               if (i > 0) const Divider(height: 1),
-                              _MatchRow(shown[i], showDate: _tab == 1),
+                              MatchRow(shown[i], showDate: _tab == 1),
                             ],
                           ],
                         ),
@@ -277,8 +277,9 @@ class _DayStrip extends StatelessWidget {
   );
 }
 
-class _MatchRow extends StatelessWidget {
-  const _MatchRow(this.match, {required this.showDate});
+/// Fila de un partido; también la usa la portada.
+class MatchRow extends StatelessWidget {
+  const MatchRow(this.match, {super.key, required this.showDate});
   final MatchItem match;
   final bool showDate;
 

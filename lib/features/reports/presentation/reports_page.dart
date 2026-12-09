@@ -100,7 +100,8 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                   finished.isEmpty
                       ? 'Se podrá exportar al terminar el primer partido.'
                       : 'Minutos, goles, asistencias y tarjetas de cada '
-                            'jugador (${finished.length} partidos).',
+                            'jugador (${finished.length} '
+                            '${finished.length == 1 ? 'partido' : 'partidos'}).',
                 ),
                 const SizedBox(height: 12),
                 Wrap(
