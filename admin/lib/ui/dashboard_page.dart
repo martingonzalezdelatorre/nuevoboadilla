@@ -39,13 +39,6 @@ class DashboardPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      // El selector de club solo lo tiene el administrador general.
-      appBar: ref.watch(activeClubProvider) == null
-          ? null
-          : AppBar(
-              automaticallyImplyLeading: false,
-              actions: const [ClubSelector()],
-            ),
       body: whenData(matches, (all) {
         final sorted = [...all]..sort((a, b) => a.date.compareTo(b.date));
         final live = sorted.where((m) => m.isLive).toList();

@@ -1,4 +1,3 @@
-using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -35,13 +34,14 @@ public static class Migrate
         if (!await db.Database.CanConnectAsync()) return true; // La crea MigrateAsync.
         if ((await db.Database.GetAppliedMigrationsAsync()).Any()) return true;
 
-        var c = db.Database.GetDbConnection();
-        var tables = await c.ExecuteScalarAsync<int>(
+        // Consultas al catálogo del sistema (no a las tablas de la app): no se
+        // pueden escribir en LINQ.
+        var tables = await db.Database.SqlQueryRaw<int>(
             """
-            SELECT COUNT(*) FROM sys.tables
+            SELECT COUNT(*) AS [Value] FROM sys.tables
             WHERE schema_id = SCHEMA_ID(N'dbo') AND name IN (N'clubs', N'users',
               N'refresh_tokens', N'teams', N'team_trainers', N'matches', N'lineup_players')
-            """);
+            """).SingleAsync();
         if (tables == 0) return true;
         if (tables < 7)
         {
@@ -51,9 +51,9 @@ public static class Migrate
         }
 
         var existing = db.Database.GetMigrations().Take(1).ToList(); // Inicial
-        var registration = await c.ExecuteScalarAsync<int?>(
-            "SELECT COL_LENGTH(N'dbo.clubs', N'status')");
-        if (registration is not null) existing = db.Database.GetMigrations().Take(2).ToList();
+        var registration = await db.Database.SqlQueryRaw<int>(
+            "SELECT ISNULL(COL_LENGTH(N'dbo.clubs', N'status'), 0) AS [Value]").SingleAsync();
+        if (registration > 0) existing = db.Database.GetMigrations().Take(2).ToList();
 
         var history = db.GetService<IHistoryRepository>();
         await db.Database.ExecuteSqlRawAsync(history.GetCreateIfNotExistsScript());

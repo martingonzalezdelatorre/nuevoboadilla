@@ -23,6 +23,7 @@ class TimelineView extends ConsumerWidget {
     EventType.ownGoal => const Icon(Icons.sports_soccer, color: Colors.orange),
     EventType.yellow => Container(width: 14, height: 20, color: Colors.amber),
     EventType.red => Container(width: 14, height: 20, color: Colors.red),
+    EventType.injury => const Icon(Icons.healing, color: Colors.red),
   };
 
   String _text(AppLocalizations l, LiveEvent e) {
@@ -38,6 +39,7 @@ class TimelineView extends ConsumerWidget {
       EventType.ownGoal => l.eventOwnGoal(_name(p1)),
       EventType.yellow => l.eventYellow(_name(p1)),
       EventType.red => l.eventRed(_name(p1)),
+      EventType.injury => l.eventInjury(_name(p1)),
     };
   }
 
@@ -60,6 +62,7 @@ class TimelineView extends ConsumerWidget {
             e.type == EventType.goal ||
             e.type == EventType.opponentGoal ||
             e.type == EventType.ownGoal ||
+            e.type == EventType.injury ||
             e.type == EventType.yellow;
         return ListTile(
           leading: SizedBox(

@@ -688,6 +688,23 @@ class DriftLiveRepository implements LiveMatchRepository {
         );
       });
 
+  @override
+  Future<void> addInjury(int matchId, int playerId, DateTime now) =>
+      _tx(matchId, (s) async {
+        final (period, second) = _eventTime(s, now);
+        final p = s.playerById(playerId);
+        if (p == null || p.sentOff) {
+          throw const LiveException(LiveError.playerNotAvailable);
+        }
+        await _insertEvent(
+          matchId,
+          EventType.injury,
+          period,
+          second,
+          p1: playerId,
+        );
+      });
+
   /// Expulsa al jugador: marca la expulsión y, si estaba en el campo, cierra
   /// su tramo (no volverá a entrar ni se reabrirá en la parte siguiente).
   Future<void> _sendOff(LiveMatch s, LivePlayer p, int second) async {
@@ -750,6 +767,7 @@ class DriftLiveRepository implements LiveMatchRepository {
       EventType.opponentGoal,
       EventType.ownGoal,
       EventType.yellow,
+      EventType.injury,
     };
     final ev = s.events
         .where((e) => e.id == eventId && editable.contains(e.type))
@@ -799,6 +817,7 @@ class DriftLiveRepository implements LiveMatchRepository {
           case EventType.goal:
           case EventType.opponentGoal:
           case EventType.ownGoal:
+          case EventType.injury:
             break;
           case EventType.yellow:
             final p = s.playerById(ev.matchPlayer1Id);

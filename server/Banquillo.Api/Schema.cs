@@ -4,8 +4,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 
 namespace Banquillo.Api;
 
-// Esquema de la base (code first). Estas clases solo definen las tablas y sus
-// migraciones; las consultas de la API siguen en SQL con Dapper.
+// Esquema de la base (code first) y acceso a datos: la API lo consulta con
+// LINQ (EF Core), sin SQL escrito a mano. Las consultas compartidas están en
+// Queries.cs.
 //
 // Tras cambiar algo aquí, desde server/:
 //   dotnet dotnet-ef migrations add NombreDelCambio --project Banquillo.Api
@@ -117,6 +118,16 @@ public class LineupPlayer
 public class Schema(DbContextOptions<Schema> options) : DbContext(options)
 {
     const string Now = "SYSDATETIMEOFFSET()";
+
+    public DbSet<Club> Clubs => Set<Club>();
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Team> Teams => Set<Team>();
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<TeamTrainer> TeamTrainers => Set<TeamTrainer>();
+    public DbSet<Player> Players => Set<Player>();
+    public DbSet<Match> Matches => Set<Match>();
+    public DbSet<LineupPlayer> LineupPlayers => Set<LineupPlayer>();
 
     public static DbContextOptions<Schema> Options(string? connection) =>
         new DbContextOptionsBuilder<Schema>().UseSqlServer(connection).Options;

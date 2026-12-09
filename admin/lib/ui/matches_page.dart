@@ -15,13 +15,6 @@ class MatchesPage extends ConsumerWidget {
     final matches = ref.watch(matchesProvider);
     final teams = ref.watch(teamNamesProvider);
     return Scaffold(
-      // El selector de club solo lo tiene el administrador general.
-      appBar: ref.watch(activeClubProvider) == null
-          ? null
-          : AppBar(
-              automaticallyImplyLeading: false,
-              actions: const [ClubSelector()],
-            ),
       body: whenData(
         matches,
         (all) => MatchesLayout(

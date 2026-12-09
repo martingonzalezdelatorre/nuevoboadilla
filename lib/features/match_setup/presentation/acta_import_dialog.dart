@@ -247,7 +247,10 @@ class _Preview extends StatelessWidget {
         ),
         Text(
           rules.registeredSubs
-              ? l.actaRulesRegistered('${rules.numPeriods}', '${rules.periodMinutes}')
+              ? l.actaRulesRegistered(
+                  '${rules.numPeriods}',
+                  '${rules.periodMinutes}',
+                )
               : l.actaRulesUnlisted(
                   '${ActaRules.unlistedSubstituteMinutes}',
                   '${rules.numPeriods}',
@@ -276,7 +279,10 @@ class _Preview extends StatelessWidget {
         if (plan.unmatchedEvents > 0)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(l.actaUnmatched('${plan.unmatchedEvents}'), style: warning),
+            child: Text(
+              l.actaUnmatched('${plan.unmatchedEvents}'),
+              style: warning,
+            ),
           ),
         if (newNames.isNotEmpty)
           Padding(

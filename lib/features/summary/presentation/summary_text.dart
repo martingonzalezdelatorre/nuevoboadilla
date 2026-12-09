@@ -27,6 +27,7 @@ String timelineText(AppLocalizations l, TimelineLine e) {
     EventType.ownGoal => l.eventOwnGoal(p),
     EventType.yellow => l.eventYellow(p),
     EventType.red => l.eventRed(p),
+    EventType.injury => l.eventInjury(p),
   };
 }
 

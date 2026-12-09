@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
-import 'underline_tabs.dart';
+import 'page_frame.dart';
 
 /// Piezas de la pantalla de Ajustes, comunes a la app y al panel.
 
@@ -38,54 +38,14 @@ class SettingsLayout extends StatelessWidget {
           style: green.merge(theme.filledButtonTheme.style),
         ),
       ),
-      child: _body(theme),
-    );
-  }
-
-  Widget _body(ThemeData theme) {
-    return ColoredBox(
-      color: theme.brightness == Brightness.light
-          ? AppColors.mist
-          : theme.scaffoldBackgroundColor,
-      child: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (tabs.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      UnderlineTabs(
-                        labels: tabs,
-                        selected: selectedTab,
-                        onTab: onTab,
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    ...children,
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+      child: PageFrame(
+        title: title,
+        subtitle: subtitle,
+        maxWidth: 780,
+        tabs: tabs.isEmpty
+            ? null
+            : PageTabs(labels: tabs, selected: selectedTab, onTab: onTab),
+        children: children,
       ),
     );
   }
@@ -106,14 +66,14 @@ class AccountHeader extends StatelessWidget {
       .join();
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => SurfaceCard(
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.zero,
       child: Row(
         children: [
           CircleAvatar(
             radius: 30,
-            backgroundColor: AppColors.night,
+            backgroundColor: AppColors.greenStrong,
             foregroundColor: Colors.white,
             child: Text(
               initials(name),
@@ -159,16 +119,14 @@ class InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
+    return SurfaceCard(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
+            SectionHeader(title),
+            const SizedBox(height: 4),
             for (var i = 0; i < rows.length; i++) ...[
               if (i > 0) Divider(height: 1, color: scheme.outlineVariant),
               Padding(

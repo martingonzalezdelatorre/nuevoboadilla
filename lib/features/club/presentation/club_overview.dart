@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/widgets/page_frame.dart';
+import '../../../app/widgets/pitch_lines.dart';
 import '../domain/club_summary.dart';
 
 /// Un número destacado del club.
@@ -73,6 +75,15 @@ class ClubOverview extends StatelessWidget {
   );
 }
 
+const _statColors = [
+  AppColors.blue,
+  AppColors.violet,
+  AppColors.amber,
+  AppColors.greenStrong,
+  AppColors.rose,
+  AppColors.teal,
+];
+
 /// Números destacados en fila; en estrecho, en varias.
 class StatRow extends StatelessWidget {
   const StatRow(this.stats, {super.key});
@@ -90,7 +101,11 @@ class StatRow extends StatelessWidget {
         spacing: gap,
         runSpacing: gap,
         children: [
-          for (final s in stats) SizedBox(width: width, child: _StatCard(s)),
+          for (final (i, s) in stats.indexed)
+            SizedBox(
+              width: width,
+              child: _StatCard(s, _statColors[i % _statColors.length]),
+            ),
         ],
       );
     },
@@ -114,9 +129,9 @@ class _Header extends StatelessWidget {
   final Widget? action;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Wrap(
+  Widget build(BuildContext context) => NightCard(
+    padding: const EdgeInsets.all(22),
+    child: Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 16,
@@ -125,21 +140,39 @@ class _Header extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            crest,
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.white.withAlpha(235),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.green, width: 2),
+              ),
+              child: crest,
+            ),
             const SizedBox(width: 16),
             Flexible(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    name,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+                  const Text(
+                    'CLUB DE FÚTBOL',
+                    style: TextStyle(
+                      color: AppColors.green,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.4,
                     ),
                   ),
+                  const SizedBox(height: 2),
                   Text(
-                    'Club de fútbol',
-                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                    name,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 30,
+                      height: 1.1,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.9,
+                    ),
                   ),
                 ],
               ),
@@ -148,32 +181,77 @@ class _Header extends StatelessWidget {
         ),
         ?action,
       ],
-    );
-  }
+    ),
+  );
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard(this.stat);
+  const _StatCard(this.stat, this.color);
   final ClubStat stat;
+  final Color color;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-      child: Column(
-        children: [
-          Icon(stat.icon, color: AppColors.green, size: 28),
-          const SizedBox(height: 6),
-          Text(
-            '${stat.value}',
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-          ),
-          Text(stat.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        ],
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return SurfaceCard(
+      padding: EdgeInsets.zero,
+      radius: 18,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: Container(height: 4, color: color),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 18, 14, 14),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          stat.label.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '${stat.value}',
+                            style: const TextStyle(
+                              fontSize: 40,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -1.5,
+                              height: 1,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(stat.icon, color: color.withAlpha(150), size: 26),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _Panel extends StatelessWidget {
@@ -182,21 +260,11 @@ class _Panel extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 12),
-          child,
-        ],
-      ),
+  Widget build(BuildContext context) => SurfaceCard(
+    padding: const EdgeInsets.all(20),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [SectionHeader(title), const SizedBox(height: 16), child],
     ),
   );
 }

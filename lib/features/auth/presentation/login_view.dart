@@ -75,7 +75,7 @@ class _LoginViewState extends State<LoginView> {
         );
     OutlineInputBorder border(Color color, [double width = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: color, width: width),
         );
     return ThemeData(
@@ -95,9 +95,9 @@ class _LoginViewState extends State<LoginView> {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.greenStrong,
           foregroundColor: Colors.white,
-          minimumSize: const Size(64, 52),
+          minimumSize: const Size(64, 54),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
@@ -169,7 +169,8 @@ class _LoginViewState extends State<LoginView> {
             Text(
               'Bienvenido',
               textAlign: TextAlign.center,
-              style: theme.textTheme.headlineSmall?.copyWith(
+              style: theme.textTheme.headlineMedium?.copyWith(
+                fontSize: 30,
                 fontWeight: FontWeight.w800,
               ),
             ),

@@ -4,8 +4,27 @@
     {
       "name": "banquillo-app",
       "runtimeExecutable": "flutter",
-      "runtimeArgs": ["run", "-d", "web-server", "--web-port", "5092", "--dart-define=API_URL=http://localhost:5080"],
+      "runtimeArgs": [
+        "run",
+        "-d",
+        "web-server",
+        "--web-port",
+        "5092",
+        "--dart-define=API_URL=http://localhost:5080"
+      ],
       "port": 5092
+    },
+    {
+      "name": "banquillo-local",
+      "runtimeExecutable": "flutter",
+      "runtimeArgs": [
+        "run",
+        "-d",
+        "web-server",
+        "--web-port",
+        "5093"
+      ],
+      "port": 5093
     },
     {
       "name": "banquillo-api",

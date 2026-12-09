@@ -77,6 +77,10 @@ abstract class LiveMatchRepository {
     DateTime now,
   );
 
+  /// Anota la lesión de un convocado (en el campo o en el banquillo). No lo
+  /// saca del campo: para eso hay que hacer el cambio.
+  Future<void> addInjury(int matchId, int playerId, DateTime now);
+
   // ---- Edición ----
 
   /// Cambia el segundo de un gol, gol rival, propia puerta o amarilla.

@@ -173,6 +173,7 @@ class MatchSummary {
           }
         case EventType.substitution:
         case EventType.opponentGoal:
+        case EventType.injury:
           break;
       }
       timeline.add(

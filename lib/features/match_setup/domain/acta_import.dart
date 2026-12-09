@@ -258,12 +258,7 @@ _Atom? _atom(String s) {
   if (t.isEmpty) return null;
   final score = _scoreAtom.firstMatch(t);
   if (score != null) {
-    return _Atom(
-      _Kind.score,
-      t,
-      int.parse(score[1]!),
-      int.parse(score[2]!),
-    );
+    return _Atom(_Kind.score, t, int.parse(score[1]!), int.parse(score[2]!));
   }
   if (_numberAtom.hasMatch(t)) return _Atom(_Kind.number, t, int.parse(t));
   final minute = _minuteAtom.firstMatch(t);
@@ -431,7 +426,9 @@ Acta? parseActaText(String raw) {
     return (
       home: names.isNotEmpty ? names[0] : '',
       away: names.length > 1 ? names[1] : '',
-      rows: _playerRows(atomsOf(legend < 0 ? body : body.take(legend).toList())),
+      rows: _playerRows(
+        atomsOf(legend < 0 ? body : body.take(legend).toList()),
+      ),
     );
   }
 
@@ -671,9 +668,7 @@ class ActaRules {
       final s = normalizeClubName(raw ?? '');
       if (s.contains('juvenil')) return (minutes: 45, registered: true);
       if (s.contains('cadete')) return (minutes: 40, registered: true);
-      if (RegExp(
-        r'infantil|alevin|prebenjamin|benjamin|chupet',
-      ).hasMatch(s)) {
+      if (RegExp(r'infantil|alevin|prebenjamin|benjamin|chupet').hasMatch(s)) {
         return (minutes: null, registered: false);
       }
       if (RegExp(r'senior|aficionado|preferente|regional').hasMatch(s)) {
@@ -779,9 +774,8 @@ class ActaImportPlan {
 
   int get newPlayers => players.where((p) => p.isNew).length;
 
-  int count(int playerIndex, EventType type) => events
-      .where((e) => e.type == type && e.player1 == playerIndex)
-      .length;
+  int count(int playerIndex, EventType type) =>
+      events.where((e) => e.type == type && e.player1 == playerIndex).length;
 }
 
 Set<String> _tokens(String name) => {
@@ -876,7 +870,9 @@ ActaImportPlan buildActaPlan({
     for (var i = 0; i < ours.players.length; i++)
       PlannedPlayer(
         existing: matched[i],
-        created: matched[i] == null ? _newPlayer(ours.players[i], teamId) : null,
+        created: matched[i] == null
+            ? _newPlayer(ours.players[i], teamId)
+            : null,
         number: ours.players[i].number,
         role: ours.players[i].starter
             ? PlayerRole.starter
@@ -1091,11 +1087,7 @@ ActaImportPlan buildActaPlan({
     if (g.isOwnGoal) continue;
     final second = (g.minute ?? 0) * 60;
     events.add(
-      PlannedEvent(
-        EventType.opponentGoal,
-        second,
-        periodOfEvent(second),
-      ),
+      PlannedEvent(EventType.opponentGoal, second, periodOfEvent(second)),
     );
   }
 

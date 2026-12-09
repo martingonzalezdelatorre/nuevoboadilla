@@ -42,13 +42,6 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     final matches = ref.watch(matchesProvider);
     final selected = teams.any((t) => t.id == _teamId) ? _teamId : null;
     return Scaffold(
-      // El selector de club solo lo tiene el administrador general.
-      appBar: ref.watch(activeClubProvider) == null
-          ? null
-          : AppBar(
-              automaticallyImplyLeading: false,
-              actions: const [ClubSelector()],
-            ),
       body: whenData(matches, (all) {
         final finished = [
           for (final m in all)

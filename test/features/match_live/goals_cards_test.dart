@@ -304,4 +304,42 @@ void main() {
       },
     );
   });
+
+  group('lesiones', () {
+    test('se anota sin sacar al jugador del campo', () async {
+      await live.addInjury(matchId, await id(3), at(18));
+      final s = await state();
+      final e = s.events.single;
+      expect(e.type, EventType.injury);
+      expect(e.second, 18 * 60);
+      expect(s.playerById(e.matchPlayer1Id)!.number, 3);
+      expect(s.onField.map((x) => x.number), contains(3));
+      // No cambia el marcador.
+      expect(s.ourScore, 0);
+      expect(s.rivalScore, 0);
+    });
+
+    test('también un suplente puede estar lesionado', () async {
+      await live.addInjury(matchId, await id(9), at(5));
+      expect((await state()).events.single.type, EventType.injury);
+    });
+
+    test('un expulsado no puede lesionarse', () async {
+      final four = await id(4);
+      await live.addCard(matchId, four, CardType.red, at(10));
+      expect(
+        () => live.addInjury(matchId, four, at(11)),
+        liveError(LiveError.playerNotAvailable),
+      );
+    });
+
+    test('se puede cambiar el minuto y borrar', () async {
+      await live.addInjury(matchId, await id(3), at(18));
+      final e = (await state()).events.single;
+      await live.editEventSecond(matchId, e.id, 20 * 60, at(30));
+      expect((await state()).events.single.second, 20 * 60);
+      await live.deleteEvent(matchId, e.id, at(31));
+      expect((await state()).events, isEmpty);
+    });
+  });
 }

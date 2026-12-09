@@ -245,6 +245,14 @@
       "player": {}
     }
   },
+  "eventInjury": "Lesión: {player}",
+  "@eventInjury": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "injuryBtn": "Lesión",
+  "pickInjuryPlayer": "¿Quién se ha lesionado?",
   "confirmDeleteEvent": "¿Borrar este evento?",
   "summary": "Resumen",
   "viewSummary": "Ver resumen",

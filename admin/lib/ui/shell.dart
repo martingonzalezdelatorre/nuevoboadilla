@@ -1,3 +1,4 @@
+import 'package:banquillo/app/widgets/side_layout.dart';
 import 'package:banquillo/app/widgets/side_menu.dart';
 import 'package:banquillo/core/responsive/breakpoints.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/providers.dart';
+import 'common.dart' show ClubSelector;
 
 const _tabs = [
   ('/', 'Dashboard', Icons.dashboard_outlined, Icons.dashboard),
@@ -58,23 +60,36 @@ class AdminShell extends ConsumerWidget {
     void go(int i) => context.go(tabs[i].$1);
     final size = MediaQuery.sizeOf(context);
     if (useSideMenu(size)) {
-      return Scaffold(
-        body: Row(
-          children: [
-            SideMenu(
-              extended: size.width >= kExtendedMenuWidth,
-              selectedIndex: index,
-              onSelected: go,
-              destinations: [
-                for (final t in tabs) (label: t.$2, icon: t.$3, selected: t.$4),
-              ],
-            ),
-            Expanded(child: child),
-          ],
+      return SideLayout(
+        selectedIndex: index,
+        onSelected: go,
+        accountLabel: (profile?.fullName ?? '').isEmpty
+            ? (profile?.clubName ?? '')
+            : profile!.fullName,
+        onAccount: () => context.go('/settings'),
+        topBarActions: const [ClubSelector()],
+        footer: (extended) => SideMenuFooter(
+          title: (profile?.clubName ?? '').isEmpty
+              ? 'Banquillo'
+              : profile!.clubName,
+          subtitle: profile?.roleLabel ?? 'Panel del club',
+          extended: extended,
         ),
+        destinations: [
+          for (final t in tabs)
+            SideDestination(label: t.$2, icon: t.$3, selected: t.$4),
+        ],
+        child: child,
       );
     }
     return Scaffold(
+      // El selector de club solo lo tiene el administrador general.
+      appBar: ref.watch(activeClubProvider) == null
+          ? null
+          : AppBar(
+              automaticallyImplyLeading: false,
+              actions: const [ClubSelector()],
+            ),
       body: child,
       bottomNavigationBar: NavigationBar(
         // Con cinco o seis entradas solo cabe el texto de la elegida.

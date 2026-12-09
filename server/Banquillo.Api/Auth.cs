@@ -2,9 +2,9 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Banquillo.Api;
@@ -15,12 +15,6 @@ public static class Auth
     static readonly PasswordHasher<string> Hasher = new();
     // Para tardar lo mismo cuando el correo no existe.
     static readonly string DummyHash = Hasher.HashPassword("", Guid.NewGuid().ToString());
-
-    const string SelectUser = """
-        SELECT u.id, u.club_id, COALESCE(c.name, N'') AS club_name, u.role, u.full_name,
-               u.password_hash, COALESCE(c.status, N'active') AS club_status
-        FROM dbo.users u LEFT JOIN dbo.clubs c ON c.id = u.club_id
-        """;
 
     public static SymmetricSecurityKey Key(IConfiguration config)
     {
@@ -36,14 +30,14 @@ public static class Auth
     public static Guid? ClubId(this ClaimsPrincipal p) =>
         Guid.TryParse(p.FindFirstValue("club_id"), out var id) ? id : null;
     public static string Role(this ClaimsPrincipal p) => p.FindFirstValue("role") ?? "";
+    public static Caller Who(this ClaimsPrincipal p) => new(p.Role(), p.ClubId(), p.UserId());
 
     /// El token solo dice quién es. El rol y el club se leen de la base en cada
     /// petición, así un cambio o una baja tienen efecto al momento.
     public static async Task LoadCaller(TokenValidatedContext context)
     {
-        var db = context.HttpContext.RequestServices.GetRequiredService<Db>();
-        await using var c = await db.OpenAsync();
-        var user = await FindUser(c, context.Principal!.UserId());
+        var db = context.HttpContext.RequestServices.GetRequiredService<Schema>();
+        var user = await FindUser(db, context.Principal!.UserId());
         if (user is null)
         {
             context.Fail("El usuario ya no existe.");
@@ -54,31 +48,29 @@ public static class Auth
         if (user.ClubId is { } club) identity.AddClaim(new Claim("club_id", club.ToString()));
     }
 
-    public static Task<User?> FindUser(System.Data.IDbConnection c, Guid id) =>
-        c.QuerySingleOrDefaultAsync<User>($"{SelectUser} WHERE u.id = @id", new { id });
+    public static Task<User?> FindUser(Schema db, Guid id) =>
+        db.UsersWithClub().Where(u => u.Id == id).FirstOrDefaultAsync();
 
     public static void MapAuth(this WebApplication app)
     {
         var auth = app.MapGroup("/auth").WithTags("Sesión").RequireRateLimiting("auth");
 
-        auth.MapPost("/login", async (LoginRequest body, Db db, IConfiguration config) =>
+        auth.MapPost("/login", async (LoginRequest body, Schema db, IConfiguration config) =>
         {
-            await using var c = await db.OpenAsync();
-            var user = await c.QuerySingleOrDefaultAsync<User>(
-                $"{SelectUser} WHERE u.email = @email",
-                new { email = (body.Email ?? "").Trim() });
+            var email = (body.Email ?? "").Trim();
+            var user = await db.UsersWithClub().Where(u => u.Email == email).FirstOrDefaultAsync();
             var result = Hasher.VerifyHashedPassword(
                 "", user?.PasswordHash ?? DummyHash, body.Password ?? "");
             if (user is null || result == PasswordVerificationResult.Failed)
                 return Results.Unauthorized();
             // Solo se dice a quien conoce la contraseña.
             if (user.ClubStatus == "pending") return Results.StatusCode(StatusCodes.Status403Forbidden);
-            return Results.Ok(await Session(c, user, config));
+            return Results.Ok(await Session(db, user, config));
         })
             .WithSummary("Iniciar sesión").Produces<SessionResponse>().Produces(401).Produces(403);
 
         // Alta pública de un club. No inicia sesión: antes lo aprueba el administrador.
-        auth.MapPost("/register-club", (RegisterClubInput body, Db db) =>
+        auth.MapPost("/register-club", (RegisterClubInput body, Schema db) =>
         {
             var club = (body.ClubName ?? "").Trim();
             var name = (body.FullName ?? "").Trim();
@@ -89,20 +81,20 @@ public static class Auth
                 || email.Length > 256 || !email.Contains('@')
                 || password.Length is < 8 or > 128)
                 return Task.FromResult(Results.BadRequest());
-            return Endpoints.Write(db, async (c, tx) =>
+            return Endpoints.Write(db, async () =>
             {
-                var clubId = await c.QuerySingleAsync<Guid>(
-                    """
-                    INSERT INTO dbo.clubs (name, status, privacy_accepted_at)
-                    OUTPUT inserted.id VALUES (@club, N'pending', SYSDATETIMEOFFSET())
-                    """,
-                    new { club }, tx);
-                await c.ExecuteAsync(
-                    """
-                    INSERT INTO dbo.users (club_id, email, password_hash, role, full_name)
-                    VALUES (@clubId, @email, @hash, N'club_admin', @name)
-                    """,
-                    new { clubId, email, name, hash = HashPassword(password) }, tx);
+                var clubId = Guid.NewGuid();
+                db.Clubs.Add(new Club
+                {
+                    Id = clubId, Name = club, Status = "pending",
+                    PrivacyAcceptedAt = DateTimeOffset.UtcNow,
+                });
+                db.Accounts.Add(new Account
+                {
+                    ClubId = clubId, Email = email, PasswordHash = HashPassword(password),
+                    Role = "club_admin", FullName = name,
+                });
+                await db.SaveChangesAsync();
                 return Results.Accepted();
             });
         })
@@ -111,25 +103,23 @@ public static class Auth
             .Produces(202).Produces(400).Produces(409).Produces(429);
 
         // El token de refresco es de un solo uso: se cambia en cada renovación.
-        auth.MapPost("/refresh", async (RefreshRequest body, Db db, IConfiguration config) =>
+        // Si dos peticiones llegan a la vez con el mismo, solo una consigue borrarlo.
+        auth.MapPost("/refresh", async (RefreshRequest body, Schema db, IConfiguration config) =>
         {
-            await using var c = await db.OpenAsync();
-            var userId = await c.QuerySingleOrDefaultAsync<Guid?>(
-                """
-                DELETE FROM dbo.refresh_tokens OUTPUT deleted.user_id
-                WHERE token_hash = @hash AND expires_at > SYSDATETIMEOFFSET()
-                """,
-                new { hash = Sha(body.RefreshToken) });
-            var user = userId is null ? null : await FindUser(c, userId.Value);
-            return user is null ? Results.Unauthorized() : Results.Ok(await Session(c, user, config));
+            var hash = Sha(body.RefreshToken);
+            var now = DateTimeOffset.UtcNow;
+            var valid = db.RefreshTokens.Where(t => t.TokenHash == hash && t.ExpiresAt > now);
+            var userId = await valid.Select(t => (Guid?)t.UserId).FirstOrDefaultAsync();
+            if (userId is null || await valid.ExecuteDeleteAsync() == 0) return Results.Unauthorized();
+            var user = await FindUser(db, userId.Value);
+            return user is null ? Results.Unauthorized() : Results.Ok(await Session(db, user, config));
         })
             .WithSummary("Renovar la sesión").Produces<SessionResponse>().Produces(401);
 
-        auth.MapPost("/logout", async (RefreshRequest body, Db db) =>
+        auth.MapPost("/logout", async (RefreshRequest body, Schema db) =>
         {
-            await using var c = await db.OpenAsync();
-            await c.ExecuteAsync("DELETE FROM dbo.refresh_tokens WHERE token_hash = @hash",
-                new { hash = Sha(body.RefreshToken) });
+            var hash = Sha(body.RefreshToken);
+            await db.RefreshTokens.Where(t => t.TokenHash == hash).ExecuteDeleteAsync();
             return Results.NoContent();
         })
             .WithSummary("Cerrar la sesión").Produces(204);
@@ -137,7 +127,7 @@ public static class Auth
 
     static byte[] Sha(string? value) => SHA256.HashData(Encoding.UTF8.GetBytes(value ?? ""));
 
-    static async Task<SessionResponse> Session(System.Data.IDbConnection c, User user, IConfiguration config)
+    static async Task<SessionResponse> Session(Schema db, User user, IConfiguration config)
     {
         var expires = DateTime.UtcNow.AddHours(1);
         var jwt = new JwtSecurityToken(
@@ -147,14 +137,13 @@ public static class Auth
             signingCredentials: new SigningCredentials(Key(config), SecurityAlgorithms.HmacSha256));
 
         var refresh = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        await c.ExecuteAsync(
-            """
-            DELETE FROM dbo.refresh_tokens
-            WHERE user_id = @userId AND expires_at <= SYSDATETIMEOFFSET();
-            INSERT INTO dbo.refresh_tokens (token_hash, user_id, expires_at)
-            VALUES (@hash, @userId, @until);
-            """,
-            new { userId = user.Id, hash = Sha(refresh), until = DateTimeOffset.UtcNow.AddDays(60) });
+        var now = DateTimeOffset.UtcNow;
+        await db.RefreshTokens.Where(t => t.UserId == user.Id && t.ExpiresAt <= now).ExecuteDeleteAsync();
+        db.RefreshTokens.Add(new RefreshToken
+        {
+            TokenHash = Sha(refresh), UserId = user.Id, ExpiresAt = now.AddDays(60),
+        });
+        await db.SaveChangesAsync();
 
         return new SessionResponse(
             new JwtSecurityTokenHandler().WriteToken(jwt),

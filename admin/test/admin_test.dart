@@ -265,8 +265,9 @@ void main() {
       ),
     );
     await t.pump(const Duration(milliseconds: 200));
-    expect(find.text('CD Prueba'), findsOneWidget);
-    expect(find.text('Coordinador'), findsOneWidget);
+    // El club sale en el pie del menú y en los datos de la cuenta.
+    expect(find.text('CD Prueba'), findsWidgets);
+    expect(find.text('Coordinador'), findsWidgets);
   });
 
   testWidgets('solo el administrador ve la gestión y elige club', (t) async {
@@ -354,7 +355,7 @@ void main() {
   });
 
   Future<void> open(WidgetTester t, FakeRepo repo, String tab) async {
-    t.view.physicalSize = const Size(1280, 900);
+    t.view.physicalSize = const Size(1280, 1500);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(_app(repo));

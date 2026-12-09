@@ -1,3 +1,5 @@
+import 'package:banquillo/app/theme/app_colors.dart';
+import 'package:banquillo/app/widgets/page_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -14,25 +16,37 @@ String formatClock(int seconds) {
 
 String formatDate(DateTime d) => DateFormat("EEE d MMM, HH:mm", 'es').format(d);
 
-/// Cuerpo común de las pantallas: título, ancho máximo y desplazamiento.
+/// Cuerpo común de las pantallas de gestión: cabecera con título y acciones,
+/// ancho máximo y desplazamiento. El selector de club vive en la barra
+/// superior del marco.
 class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.title, required this.children});
+  const PageBody({
+    super.key,
+    required this.title,
+    required this.children,
+    this.subtitle,
+    this.actions = const [],
+    this.tabs,
+  });
 
+  /// Pestañas bajo la cabecera.
+  final Widget? tabs;
   final String title;
+  final String? subtitle;
+
+  /// Botones junto al título.
+  final List<Widget> actions;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(title),
-      automaticallyImplyLeading: false,
-      actions: const [ClubSelector()],
-    ),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1000),
-        child: ListView(padding: const EdgeInsets.all(16), children: children),
-      ),
+    body: PageFrame(
+      title: title,
+      subtitle: subtitle,
+      actions: actions,
+      tabs: tabs,
+      maxWidth: 1000,
+      children: children,
     ),
   );
 }
@@ -49,18 +63,32 @@ class ClubSelector extends ConsumerWidget {
         if (!c.pending) c,
     ];
     if (active == null || clubs.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(right: 16),
-      child: DropdownButton<String>(
-        value: active,
-        underline: const SizedBox.shrink(),
-        items: [
-          for (final c in clubs)
-            DropdownMenuItem(value: c.id, child: Text(c.name)),
-        ],
-        onChanged: (id) {
-          if (id != null) ref.read(selectedClubProvider.notifier).select(id);
-        },
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(right: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: active,
+          icon: const Icon(Icons.unfold_more, size: 18),
+          borderRadius: BorderRadius.circular(14),
+          style: TextStyle(
+            color: theme.colorScheme.onSurface,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
+          items: [
+            for (final c in clubs)
+              DropdownMenuItem(value: c.id, child: Text(c.name)),
+          ],
+          onChanged: (id) {
+            if (id != null) ref.read(selectedClubProvider.notifier).select(id);
+          },
+        ),
       ),
     );
   }
@@ -84,10 +112,7 @@ class EmptyNote extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 24),
-    child: Center(child: Text(text, textAlign: TextAlign.center)),
-  );
+  Widget build(BuildContext context) => EmptyState(message: text);
 }
 
 class SectionTitle extends StatelessWidget {
@@ -96,9 +121,76 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(0, 20, 0, 8),
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+    padding: const EdgeInsets.fromLTRB(0, 24, 0, 12),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.2,
+      ),
+    ),
   );
+}
+
+/// Fila de una lista de gestión (equipo, jugador, usuario...): icono o avatar,
+/// título, detalle y acciones a la derecha, sobre una tarjeta.
+class ListCard extends StatelessWidget {
+  const ListCard({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.onTap,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SurfaceCard(
+        radius: 18,
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+        onTap: onTap,
+        child: Row(
+          children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 14)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  if (subtitle != null && subtitle!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        subtitle!,
+                        style: TextStyle(color: muted, fontSize: 14),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Insignia del estado del partido.
@@ -108,31 +200,58 @@ class StatusChip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
-    switch (match.status) {
-      case MatchStatus.inProgress:
-        final now = ref.watch(tickProvider).value ?? DateTime.now();
-        final clock = formatClock(match.clockAt(now));
-        return Chip(
-          avatar: Icon(
-            match.paused ? Icons.pause_circle : Icons.circle,
-            size: 14,
-            color: match.paused ? scheme.onTertiaryContainer : Colors.red,
+    final dark = Theme.of(context).isDark;
+    final (label, color, pulse) = switch (match.status) {
+      MatchStatus.inProgress => (
+        match.paused
+            ? 'Pausa ${formatClock(match.clockAt(ref.watch(tickProvider).value ?? DateTime.now()))}'
+            : 'En juego ${formatClock(match.clockAt(ref.watch(tickProvider).value ?? DateTime.now()))}',
+        match.paused
+            ? AppColors.amber
+            : (dark ? AppColors.green : AppColors.greenStrong),
+        true,
+      ),
+      MatchStatus.finished => (
+        'Finalizado',
+        dark ? const Color(0xFF7FA8FF) : const Color(0xFF2563EB),
+        false,
+      ),
+      MatchStatus.scheduled => (
+        'Programado',
+        dark ? const Color(0xFF9AA9BC) : const Color(0xFF52627A),
+        false,
+      ),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withAlpha(dark ? 36 : 26),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            pulse && match.paused ? Icons.pause : Icons.circle,
+            size: pulse && match.paused ? 12 : 8,
+            color: color,
           ),
-          label: Text(match.paused ? 'Pausa $clock' : 'En juego $clock'),
-          visualDensity: VisualDensity.compact,
-        );
-      case MatchStatus.finished:
-        return const Chip(
-          label: Text('Finalizado'),
-          visualDensity: VisualDensity.compact,
-        );
-      case MatchStatus.scheduled:
-        return const Chip(
-          label: Text('Programado'),
-          visualDensity: VisualDensity.compact,
-        );
-    }
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -153,42 +272,47 @@ class MatchCard extends ConsumerWidget {
     final score = match.isHome
         ? '${match.ourScore} - ${match.rivalScore}'
         : '${match.rivalScore} - ${match.ourScore}';
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SurfaceCard(
         onTap: () => showMatchDetail(context, match, teamName),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '$home  ${started ? score : 'vs'}  $away',
-                      style: Theme.of(context).textTheme.titleMedium,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                TeamAvatar(home, size: 36),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '$home  ${started ? score : 'vs'}  $away',
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
                     ),
                   ),
-                  StatusChip(match),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                [
-                  if (team != null && team.category.isNotEmpty) team.category,
-                  formatDate(match.date),
-                  if (match.competition != null &&
-                      match.competition!.isNotEmpty)
-                    match.competition!,
-                ].join(' · '),
-              ),
-              if (showLineup) ...[
-                const Divider(height: 24),
-                LineupView(match: match),
+                ),
+                const SizedBox(width: 8),
+                StatusChip(match),
               ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              [
+                if (team != null && team.category.isNotEmpty) team.category,
+                formatDate(match.date),
+                if (match.competition != null && match.competition!.isNotEmpty)
+                  match.competition!,
+              ].join(' · '),
+              style: TextStyle(color: muted),
+            ),
+            if (showLineup) ...[
+              const Divider(height: 28),
+              LineupView(match: match),
             ],
-          ),
+          ],
         ),
       ),
     );
@@ -218,12 +342,12 @@ class LineupView extends ConsumerWidget {
             live ? 'En el campo' : 'Titulares',
             style: Theme.of(context).textTheme.labelLarge,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           _Chips(first),
           if (bench.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text('Banquillo', style: Theme.of(context).textTheme.labelLarge),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             _Chips(bench),
           ],
         ],
@@ -239,12 +363,19 @@ class _Chips extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: 8,
-    runSpacing: 6,
+    runSpacing: 8,
     children: [
       for (final p in players)
         Chip(
           visualDensity: VisualDensity.compact,
-          avatar: CircleAvatar(child: Text('${p.number}')),
+          avatar: CircleAvatar(
+            backgroundColor: AppColors.greenStrong,
+            foregroundColor: Colors.white,
+            child: Text(
+              '${p.number}',
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+            ),
+          ),
           label: Text(
             p.sentOff ? '${p.name} (expulsado)' : p.name,
             style: p.sentOff

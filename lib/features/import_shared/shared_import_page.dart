@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/widgets/page_frame.dart';
 import '../../core/import/import_sources.dart';
 import '../../core/import/text_extractors.dart';
 import '../../l10n/app_localizations.dart';
@@ -99,12 +100,16 @@ class _SharedImportPageState extends ConsumerState<SharedImportPage> {
         : (teams.isEmpty ? null : teams.first.id);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: () => context.go('/')),
-        title: Text(l.sharedTitle),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: PageFrame(
+        title: l.sharedTitle,
+        maxWidth: 640,
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.go('/'),
+            icon: const Icon(Icons.arrow_back),
+            label: const Text('Inicio'),
+          ),
+        ],
         children: [
           SegmentedButton<ImportKind>(
             segments: [

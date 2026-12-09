@@ -44,6 +44,7 @@ public record User
 {
     public Guid Id { get; init; }
     public Guid? ClubId { get; init; }
+    public string Email { get; init; } = "";
     public string ClubName { get; init; } = "";
     public string Role { get; init; } = "";
     public string FullName { get; init; } = "";

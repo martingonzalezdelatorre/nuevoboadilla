@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/widgets/page_frame.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/team.dart';
 import 'providers.dart';
@@ -20,12 +21,18 @@ class TeamFormPage extends ConsumerWidget {
     final teams = ref.watch(teamsProvider);
     return teams.when(
       loading: () => Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: const Center(child: CircularProgressIndicator()),
+        body: PageFrame(
+          title: title,
+          children: const [
+            Padding(
+              padding: EdgeInsets.all(48),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ],
+        ),
       ),
       error: (e, _) => Scaffold(
-        appBar: AppBar(title: Text(title)),
-        body: Center(child: Text('$e')),
+        body: PageFrame(title: title, children: [Text('$e')]),
       ),
       data: (list) {
         final team = list.where((t) => t.id == teamId).firstOrNull;
@@ -82,51 +89,62 @@ class _TeamFormState extends ConsumerState<_TeamForm> {
         (_category!, _category!),
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: Form(
-            key: _key,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                TextFormField(
-                  controller: _name,
-                  autofocus: widget.team == null,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(labelText: l.teamName),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? l.required : null,
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  initialValue: _category,
-                  decoration: InputDecoration(labelText: l.teamCategory),
-                  isExpanded: true,
-                  items: [
-                    for (final (value, label) in options)
-                      DropdownMenuItem(value: value, child: Text(label)),
-                  ],
-                  validator: (v) => v == null ? l.required : null,
-                  onChanged: (v) => setState(() => _category = v),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(
-                      onPressed: () => context.pop(),
-                      child: Text(l.cancel),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(onPressed: _save, child: Text(l.save)),
-                  ],
-                ),
-              ],
+      body: PageFrame(
+        title: widget.title,
+        subtitle: 'Nombre y categoría del equipo',
+        maxWidth: 640,
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.pop(),
+            icon: const Icon(Icons.arrow_back),
+            label: const Text('Volver'),
+          ),
+        ],
+        children: [
+          SurfaceCard(
+            padding: const EdgeInsets.all(22),
+            child: Form(
+              key: _key,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    controller: _name,
+                    autofocus: widget.team == null,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(labelText: l.teamName),
+                    validator: (v) =>
+                        (v == null || v.trim().isEmpty) ? l.required : null,
+                  ),
+                  const SizedBox(height: 16),
+                  DropdownButtonFormField<String>(
+                    initialValue: _category,
+                    decoration: InputDecoration(labelText: l.teamCategory),
+                    isExpanded: true,
+                    items: [
+                      for (final (value, label) in options)
+                        DropdownMenuItem(value: value, child: Text(label)),
+                    ],
+                    validator: (v) => v == null ? l.required : null,
+                    onChanged: (v) => setState(() => _category = v),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () => context.pop(),
+                        child: Text(l.cancel),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(onPressed: _save, child: Text(l.save)),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

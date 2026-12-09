@@ -1,4 +1,10 @@
 import 'package:banquillo/features/teams/domain/team.dart' show playerPositions;
+import 'package:banquillo/app/theme/app_colors.dart';
+import 'package:banquillo/app/widgets/page_frame.dart';
+import 'package:banquillo/app/widgets/team_header.dart';
+import 'package:banquillo/features/club/domain/club_summary.dart';
+import 'package:banquillo/features/stats/presentation/stats_overview.dart';
+import 'package:banquillo/features/teams/domain/season.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,13 +15,22 @@ import 'common.dart';
 import 'roster_import_dialog.dart';
 
 /// Plantilla de un equipo, para el administrador del club.
-class PlayersPage extends ConsumerWidget {
+class PlayersPage extends ConsumerStatefulWidget {
   const PlayersPage({super.key, required this.teamId});
 
   final String teamId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PlayersPage> createState() => _PlayersPageState();
+}
+
+class _PlayersPageState extends ConsumerState<PlayersPage> {
+  int _tab = 0;
+
+  String get teamId => widget.teamId;
+
+  @override
+  Widget build(BuildContext context) {
     if (!(ref.watch(profileProvider).value?.isClubAdmin ?? false)) {
       return const PageBody(
         title: 'Plantilla',
@@ -24,50 +39,78 @@ class PlayersPage extends ConsumerWidget {
     }
     final team = ref.watch(teamNamesProvider)[teamId];
     final players = ref.watch(playersProvider(teamId));
+    final teamMatches = [
+      for (final m in ref.watch(matchesProvider).value ?? const <MatchInfo>[])
+        if (m.teamId == teamId) m,
+    ]..sort((a, b) => a.date.compareTo(b.date));
     return PageBody(
       title: team == null ? 'Plantilla' : 'Plantilla · ${team.name}',
+      subtitle: 'Jugadores, calendario y resultados del equipo',
+      tabs: PageTabs(
+        labels: const ['Jugadores', 'Calendario', 'Resultados'],
+        selected: _tab,
+        onTab: (i) => setState(() => _tab = i),
+      ),
+      actions: [
+        TextButton.icon(
+          onPressed: () => context.go('/admin'),
+          icon: const Icon(Icons.arrow_back),
+          label: const Text('Mi club'),
+        ),
+        OutlinedButton.icon(
+          // Hace falta la plantilla actual para no repetir jugadores.
+          onPressed: players.value == null
+              ? null
+              : () => showRosterImport(
+                  context,
+                  teamId: teamId,
+                  roster: players.value!,
+                ),
+          icon: const Icon(Icons.upload),
+          label: const Text('Importar jugadores'),
+        ),
+        FilledButton.icon(
+          onPressed: () => _edit(context, ref, null),
+          icon: const Icon(Icons.person_add),
+          label: const Text('Nuevo jugador'),
+        ),
+      ],
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            TextButton.icon(
-              onPressed: () => context.go('/admin'),
-              icon: const Icon(Icons.arrow_back),
-              label: const Text('Mi club'),
-            ),
-            FilledButton.icon(
-              onPressed: () => _edit(context, ref, null),
-              icon: const Icon(Icons.person_add),
-              label: const Text('Nuevo jugador'),
-            ),
-            OutlinedButton.icon(
-              // Hace falta la plantilla actual para no repetir jugadores.
-              onPressed: players.value == null
-                  ? null
-                  : () => showRosterImport(
-                      context,
-                      teamId: teamId,
-                      roster: players.value!,
-                    ),
-              icon: const Icon(Icons.upload),
-              label: const Text('Importar jugadores'),
-            ),
+        TeamHeaderCard(
+          name: team?.name ?? '',
+          club: ref.watch(profileProvider).value?.clubName,
+          category: team?.categoryLabel ?? '',
+          season: seasonLabel(DateTime.now()),
+          figures: [
+            ('${players.value?.length ?? 0}', 'Jugadores'),
+            ('${teamMatches.length}', 'Partidos'),
           ],
         ),
-        const SizedBox(height: 12),
-        whenData(players, (list) {
-          if (list.isEmpty) {
-            return const EmptyNote('Este equipo todavía no tiene jugadores.');
-          }
-          return Column(
-            children: [
-              for (final p in list)
-                Card(
-                  child: ListTile(
-                    leading: CircleAvatar(child: Text('${p.number}')),
-                    title: Text(p.fullName),
-                    subtitle: p.position == null ? null : Text(p.position!),
+        const SizedBox(height: 16),
+        if (_tab == 1)
+          ..._calendar(teamMatches)
+        else if (_tab == 2)
+          ..._results(teamMatches)
+        else
+          whenData(players, (list) {
+            if (list.isEmpty) {
+              return const EmptyNote('Este equipo todavía no tiene jugadores.');
+            }
+            return Column(
+              children: [
+                for (final p in list)
+                  ListCard(
+                    leading: CircleAvatar(
+                      radius: 21,
+                      backgroundColor: AppColors.greenStrong,
+                      foregroundColor: Colors.white,
+                      child: Text(
+                        '${p.number}',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    title: p.fullName,
+                    subtitle: p.position,
                     trailing: Wrap(
                       children: [
                         IconButton(
@@ -83,12 +126,39 @@ class PlayersPage extends ConsumerWidget {
                       ],
                     ),
                   ),
-                ),
-            ],
-          );
-        }),
+              ],
+            );
+          }),
       ],
     );
+  }
+
+  List<Widget> _calendar(List<MatchInfo> matches) {
+    final upcoming = [
+      for (final m in matches)
+        if (m.status != MatchStatus.finished) m,
+    ];
+    if (upcoming.isEmpty) {
+      return const [EmptyNote('No hay partidos programados ni en juego.')];
+    }
+    return [for (final m in upcoming) MatchCard(match: m)];
+  }
+
+  List<Widget> _results(List<MatchInfo> matches) {
+    final finished = [
+      for (final m in matches.reversed)
+        if (m.status == MatchStatus.finished) m,
+    ];
+    if (finished.isEmpty) {
+      return const [EmptyNote('Todavía no hay partidos terminados.')];
+    }
+    return [
+      ResultsOverview([
+        for (final m in finished) ClubResult(m.date, m.ourScore, m.rivalScore),
+      ]),
+      const SizedBox(height: 12),
+      for (final m in finished) MatchCard(match: m),
+    ];
   }
 
   Future<void> _edit(

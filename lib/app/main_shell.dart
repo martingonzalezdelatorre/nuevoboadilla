@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/responsive/breakpoints.dart';
 import '../l10n/app_localizations.dart';
+import '../features/club/presentation/providers.dart';
+import 'widgets/side_layout.dart';
 import 'widgets/side_menu.dart';
 
 /// Pestañas del menú inferior, en orden. Cada una apunta a una ruta raíz.
@@ -54,8 +57,8 @@ int sideIndexFor(String location) {
   return 0;
 }
 
-/// Marco de la app con el menú inferior (Inicio, Partido, Estadísticas y
-/// Ajustes), siempre visible.
+/// Marco de la app: menú lateral en tablet y escritorio, y menú inferior
+/// (Inicio, Partido, Estadísticas y Ajustes) en móvil.
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.location, required this.child});
 
@@ -68,101 +71,106 @@ class MainShell extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final media = MediaQuery.of(context);
     if (useSideMenu(media.size)) {
-      final extended = media.size.width >= kExtendedMenuWidth;
-      return Scaffold(
-        body: Row(
-          children: [
-            SideMenu(
+      return Consumer(
+        builder: (context, ref, _) {
+          final club = ref.watch(clubNameProvider).value ?? '';
+          return SideLayout(
+            selectedIndex: sideIndexFor(location),
+            onSelected: (i) => context.go(sideMenuPaths[i]),
+            accountLabel: club,
+            onAccount: () => context.go('/settings'),
+            // El partido en directo necesita todo el alto de la pantalla.
+            showTopBar: !location.endsWith('/live'),
+            footer: (extended) => SideMenuFooter(
+              title: club.isEmpty ? 'Mi club' : club,
+              subtitle: 'Ver mi club',
               extended: extended,
-              selectedIndex: sideIndexFor(location),
-              onSelected: (i) => context.go(sideMenuPaths[i]),
-              destinations: [
-                (
-                  label: l.navHome,
-                  icon: Icons.home_outlined,
-                  selected: Icons.home,
-                ),
-                (
-                  label: 'Mi club',
-                  icon: Icons.shield_outlined,
-                  selected: Icons.shield,
-                ),
-                (
-                  label: l.teams,
-                  icon: Icons.groups_outlined,
-                  selected: Icons.groups,
-                ),
-                (
-                  label: l.matches,
-                  icon: Icons.calendar_month_outlined,
-                  selected: Icons.calendar_month,
-                ),
-                (
-                  label: l.matchSingle,
-                  icon: Icons.sports_soccer_outlined,
-                  selected: Icons.sports_soccer,
-                ),
-                (
-                  label: l.statsTitle,
-                  icon: Icons.leaderboard_outlined,
-                  selected: Icons.leaderboard,
-                ),
-                (
-                  label: 'Informes',
-                  icon: Icons.description_outlined,
-                  selected: Icons.description,
-                ),
-                (
-                  label: l.settings,
-                  icon: Icons.settings_outlined,
-                  selected: Icons.settings,
-                ),
-              ],
+              onTap: () => context.go('/club'),
             ),
-            Expanded(
-              // Las pantallas miden el sitio que les queda, no la ventana.
-              child: LayoutBuilder(
-                builder: (_, box) => MediaQuery(
-                  data: media.copyWith(size: box.biggest),
-                  child: child,
-                ),
+            destinations: [
+              SideDestination(
+                label: l.navHome,
+                icon: Icons.home_outlined,
+                selected: Icons.home_rounded,
               ),
-            ),
-          ],
-        ),
+              const SideDestination(
+                label: 'Mi club',
+                icon: Icons.shield_outlined,
+                selected: Icons.shield,
+              ),
+              SideDestination(
+                label: l.teams,
+                icon: Icons.groups_outlined,
+                selected: Icons.groups,
+              ),
+              SideDestination(
+                label: l.matches,
+                icon: Icons.calendar_month_outlined,
+                selected: Icons.calendar_month,
+              ),
+              SideDestination(
+                label: l.matchSingle,
+                icon: Icons.sports_soccer_outlined,
+                selected: Icons.sports_soccer,
+              ),
+              SideDestination(
+                label: l.statsTitle,
+                icon: Icons.leaderboard_outlined,
+                selected: Icons.leaderboard,
+              ),
+              const SideDestination(
+                label: 'Informes',
+                icon: Icons.description_outlined,
+                selected: Icons.description,
+              ),
+              SideDestination(
+                label: l.settings,
+                icon: Icons.settings_outlined,
+                selected: Icons.settings,
+              ),
+            ],
+            child: child,
+          );
+        },
       );
     }
     return Scaffold(
       body: child,
-      bottomNavigationBar: NavigationBar(
-        // Más baja que la de serie (80) para no quitar sitio al partido en
-        // directo en móviles pequeños.
-        height: 64,
-        selectedIndex: tabIndexFor(location),
-        // También se puede pulsar la pestaña activa para volver a su raíz.
-        onDestinationSelected: (i) => context.go(mainTabPaths[i]),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: l.navHome,
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.sports_soccer_outlined),
-            selectedIcon: const Icon(Icons.sports_soccer),
-            label: l.matchSingle,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.leaderboard_outlined),
-            selectedIcon: const Icon(Icons.leaderboard),
-            label: l.statsTitle,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: l.settings,
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          // También se puede pulsar la pestaña activa para volver a su raíz.
+          selectedIndex: tabIndexFor(location),
+          onDestinationSelected: (i) => context.go(mainTabPaths[i]),
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home_rounded),
+              label: l.navHome,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.sports_soccer_outlined),
+              selectedIcon: const Icon(Icons.sports_soccer),
+              label: l.matchSingle,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.leaderboard_outlined),
+              selectedIcon: const Icon(Icons.leaderboard),
+              label: l.statsTitle,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.settings_outlined),
+              selectedIcon: const Icon(Icons.settings),
+              label: l.settings,
+            ),
+          ],
+        ),
       ),
     );
   }

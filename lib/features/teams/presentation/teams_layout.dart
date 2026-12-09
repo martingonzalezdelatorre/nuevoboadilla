@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/widgets/page_frame.dart';
 
 /// Un equipo en la rejilla de «Equipos».
 class TeamItem {
@@ -54,7 +55,6 @@ class _TeamsLayoutState extends State<TeamsLayout> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final types = {for (final t in widget.teams) ?t.football}.toList()
       ..sort((a, b) => b.compareTo(a));
     // El filtro elegido puede desaparecer al borrar o cambiar equipos.
@@ -64,93 +64,47 @@ class _TeamsLayoutState extends State<TeamsLayout> {
         if (filter == null || t.football == filter) t,
     ];
 
-    return ColoredBox(
-      color: theme.brightness == Brightness.light
-          ? AppColors.mist
-          : theme.scaffoldBackgroundColor,
-      child: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1100),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 16,
-                      runSpacing: 12,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Equipos',
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              'Gestiona los equipos de tu club',
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                        ?widget.action,
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    if (types.isNotEmpty) ...[
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _filterChip('Todos', null, filter),
-                          for (final f in types)
-                            _filterChip('Fútbol $f', f, filter),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    if (shown.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 48),
-                        child: Text(
-                          widget.emptyMessage,
-                          textAlign: TextAlign.center,
-                        ),
-                      )
-                    else
-                      LayoutBuilder(
-                        builder: (context, box) {
-                          const gap = 12.0;
-                          final columns = (box.maxWidth ~/ 300).clamp(1, 3);
-                          final width =
-                              (box.maxWidth - gap * (columns - 1)) / columns -
-                              0.01;
-                          return Wrap(
-                            spacing: gap,
-                            runSpacing: gap,
-                            children: [
-                              for (final t in shown)
-                                SizedBox(width: width, child: _TeamCard(t)),
-                            ],
-                          );
-                        },
-                      ),
-                  ],
-                ),
-              ),
+    return PageFrame(
+      title: 'Equipos',
+      subtitle: 'Gestiona los equipos de tu club',
+      actions: [?widget.action],
+      children: [
+        if (types.isNotEmpty) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _filterChip('Todos', null, filter),
+              for (final f in types) _filterChip('Fútbol $f', f, filter),
+            ],
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (shown.isEmpty)
+          SurfaceCard(
+            child: EmptyState(
+              message: widget.emptyMessage,
+              icon: Icons.groups_outlined,
             ),
-          ],
-        ),
-      ),
+          )
+        else
+          LayoutBuilder(
+            builder: (context, box) {
+              const gap = 16.0;
+              final columns = (box.maxWidth ~/ 320).clamp(1, 3);
+              final width =
+                  (box.maxWidth - gap * (columns - 1)) / columns - 0.01;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final t in shown)
+                    SizedBox(width: width, child: _TeamCard(t)),
+                ],
+              );
+            },
+          ),
+      ],
     );
   }
 
@@ -186,57 +140,70 @@ class _TeamCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final muted = TextStyle(color: scheme.onSurfaceVariant);
+    final muted = TextStyle(color: scheme.onSurfaceVariant, fontSize: 14);
+    final shirt = _shirt(team.category);
     final type = [
       if (team.category.isNotEmpty) team.category,
       if (team.football != null) 'Fútbol ${team.football}',
     ].join(' · ');
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: team.onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
-          child: Row(
-            children: [
-              CustomPaint(
-                size: const Size(48, 48),
-                painter: _ShirtPainter(_shirt(team.category)),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      team.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (type.isNotEmpty) Text(type, style: muted),
-                    const SizedBox(height: 4),
-                    Text(
-                      team.detail,
-                      style: team.live
-                          ? const TextStyle(
-                              color: Color(0xFFD9363E),
-                              fontWeight: FontWeight.w700,
-                            )
-                          : muted,
-                    ),
-                  ],
-                ),
-              ),
-              ?team.menu,
-              if (team.onTap != null) const Icon(Icons.chevron_right),
-            ],
+    return SurfaceCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+      onTap: team.onTap,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 56,
+            height: 56,
+            child: CustomPaint(painter: _ShirtPainter(shirt)),
           ),
-        ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  team.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                if (type.isNotEmpty) Text(type, style: muted),
+                const SizedBox(height: 6),
+                if (team.live)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.circle,
+                        size: 9,
+                        color: Color(0xFFD9363E),
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          team.detail,
+                          style: const TextStyle(
+                            color: Color(0xFFD9363E),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  Text(team.detail, style: muted),
+              ],
+            ),
+          ),
+          ?team.menu,
+          if (team.onTap != null)
+            Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+        ],
       ),
     );
   }

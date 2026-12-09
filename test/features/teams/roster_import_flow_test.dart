@@ -48,7 +48,11 @@ void main() {
     appRouter.go('/teams/$teamId');
     await settle();
 
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Importar lista'));
+    // La cabecera del plantel empuja el botón fuera de un móvil pequeño.
+    final importButton = find.widgetWithText(OutlinedButton, 'Importar lista');
+    await tester.ensureVisible(importButton);
+    await tester.pump();
+    await tester.tap(importButton);
     await settle();
     await tester.enterText(
       find.byType(TextField),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/widgets/page_frame.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/club_repository.dart';
 import 'club_crest.dart';
@@ -66,96 +67,101 @@ class _ClubPageState extends ConsumerState<ClubPage> {
     final l = AppLocalizations.of(context);
     final crest = _crestTouched ? _crest : ref.watch(clubCrestProvider).value;
     return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: _close),
-        title: Text(l.club),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: ClubCrest(
-                    bytes: crest,
-                    size: 128,
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _pickCrest,
-                    icon: const Icon(Icons.image_outlined),
-                    label: Text(
-                      crest == null ? l.clubCrestPick : l.clubCrestChange,
-                    ),
-                  ),
-                  if (crest != null)
-                    TextButton.icon(
-                      onPressed: () => setState(() {
-                        _crest = null;
-                        _crestTouched = true;
-                      }),
-                      icon: const Icon(Icons.delete_outline),
-                      label: Text(l.clubCrestRemove),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Form(
-                key: _key,
-                child: TextFormField(
-                  controller: _name,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.done,
-                  maxLength: 80,
-                  decoration: InputDecoration(
-                    labelText: l.clubNameHint,
-                    border: const OutlineInputBorder(),
-                  ),
-                  validator: (v) {
-                    final n = cleanClubName(v ?? '');
-                    if (n.isEmpty) return l.required;
-                    if (n.length < 2) return l.clubNameMin;
-                    return null;
-                  },
-                  onFieldSubmitted: (_) => _save(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _close,
-                      child: Text(l.cancel),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: _saving ? null : _save,
-                      child: Text(l.save),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+      body: PageFrame(
+        title: l.club,
+        subtitle: 'Escudo y nombre oficial de tu club',
+        maxWidth: 640,
+        actions: [
+          TextButton.icon(
+            onPressed: _close,
+            icon: const Icon(Icons.arrow_back),
+            label: const Text('Volver'),
           ),
-        ),
+        ],
+        children: [
+          SurfaceCard(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: ClubCrest(
+                      bytes: crest,
+                      size: 128,
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _pickCrest,
+                      icon: const Icon(Icons.image_outlined),
+                      label: Text(
+                        crest == null ? l.clubCrestPick : l.clubCrestChange,
+                      ),
+                    ),
+                    if (crest != null)
+                      TextButton.icon(
+                        onPressed: () => setState(() {
+                          _crest = null;
+                          _crestTouched = true;
+                        }),
+                        icon: const Icon(Icons.delete_outline),
+                        label: Text(l.clubCrestRemove),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Form(
+                  key: _key,
+                  child: TextFormField(
+                    controller: _name,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.done,
+                    maxLength: 80,
+                    decoration: InputDecoration(labelText: l.clubNameHint),
+                    validator: (v) {
+                      final n = cleanClubName(v ?? '');
+                      if (n.isEmpty) return l.required;
+                      if (n.length < 2) return l.clubNameMin;
+                      return null;
+                    },
+                    onFieldSubmitted: (_) => _save(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _close,
+                        child: Text(l.cancel),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _saving ? null : _save,
+                        child: Text(l.save),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

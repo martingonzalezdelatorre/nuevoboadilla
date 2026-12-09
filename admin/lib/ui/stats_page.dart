@@ -1,3 +1,4 @@
+import 'package:banquillo/app/widgets/page_frame.dart';
 import 'package:banquillo/features/club/domain/club_summary.dart';
 import 'package:banquillo/features/stats/presentation/stats_overview.dart';
 import 'package:flutter/material.dart';
@@ -66,20 +67,29 @@ class _StatsPageState extends ConsumerState<StatsPage> {
 
   Widget _table(List<Team> teams, List<MatchInfo> matches) {
     const headers = ['PJ', 'V', 'E', 'D', 'GF', 'GC', 'DG'];
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          columnSpacing: 24,
-          columns: [
-            const DataColumn(label: Text('Equipo')),
-            for (final h in headers) DataColumn(label: Text(h), numeric: true),
-          ],
-          rows: [
-            for (final team in teams)
-              _row(team, _results(matches.where((m) => m.teamId == team.id))),
-          ],
+    return SurfaceCard(
+      padding: EdgeInsets.zero,
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: box.maxWidth),
+            child: DataTable(
+              columnSpacing: 24,
+              columns: [
+                const DataColumn(label: Text('Equipo')),
+                for (final h in headers)
+                  DataColumn(label: Text(h), numeric: true),
+              ],
+              rows: [
+                for (final team in teams)
+                  _row(
+                    team,
+                    _results(matches.where((m) => m.teamId == team.id)),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

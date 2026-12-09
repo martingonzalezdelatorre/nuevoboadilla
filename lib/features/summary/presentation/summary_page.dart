@@ -6,8 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/theme/app_colors.dart';
+import '../../../app/widgets/page_frame.dart';
+import '../../../app/widgets/pitch_lines.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../match_live/domain/live_match.dart' show EventType;
 import '../../match_live/presentation/providers.dart';
 import '../../match_setup/domain/acta_import.dart' show ActaImportPlan;
 import '../../match_setup/presentation/acta_import_dialog.dart';
@@ -157,14 +161,18 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
         );
 
         return Scaffold(
-          appBar: AppBar(
-            leading: BackButton(
-              onPressed: () => context.go('/teams/${widget.teamId}/matches'),
-            ),
-            title: Text(l.summary),
+          body: PageFrame(
+            title: l.summary,
+            subtitle: '${s.homeName} vs ${s.awayName}',
+            maxWidth: 1000,
             actions: [
+              TextButton.icon(
+                onPressed: () => context.go('/teams/${widget.teamId}/matches'),
+                icon: const Icon(Icons.arrow_back),
+                label: Text(l.matches),
+              ),
               // Incorporar al partido los minutos, goles y tarjetas del acta.
-              IconButton(
+              IconButton.filledTonal(
                 tooltip: l.importActa,
                 icon: const Icon(Icons.fact_check_outlined),
                 onPressed: _pending != null || _busy
@@ -180,66 +188,45 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
                       },
               ),
             ],
-          ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(12),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: _pending != null
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Card(
-                            color: Theme.of(
+            children: [
+              if (_pending != null) ...[
+                SurfaceCard(
+                  color: Theme.of(context).colorScheme.tertiaryContainer,
+                  child: Text(l.actaPending),
+                ),
+                const SizedBox(height: 12),
+                ActaPlanPreview(plan: _pending!),
+              ] else ...[
+                buttons,
+                if (s.finished) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l.tapToEditMinutes,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+                const SizedBox(height: 16),
+                // Todo lo que queda dentro se exporta como imagen.
+                RepaintBoundary(
+                  key: _captureKey,
+                  child: Container(
+                    color: Theme.of(context).pageColor,
+                    padding: const EdgeInsets.all(4),
+                    child: _SummaryBody(
+                      summary: s,
+                      onEditPlayer: s.finished
+                          ? (row) => editPlayerMinutes(
                               context,
-                            ).colorScheme.tertiaryContainer,
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Text(l.actaPending),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          ActaPlanPreview(plan: _pending!),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          buttons,
-                          if (s.finished) ...[
-                            const SizedBox(height: 8),
-                            Text(
-                              l.tapToEditMinutes,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                          const SizedBox(height: 12),
-                          // Todo lo que queda dentro se exporta como imagen.
-                          RepaintBoundary(
-                            key: _captureKey,
-                            child: Container(
-                              color: Theme.of(context).colorScheme.surface,
-                              padding: const EdgeInsets.all(8),
-                              child: _SummaryBody(
-                                summary: s,
-                                onEditPlayer: s.finished
-                                    ? (row) => editPlayerMinutes(
-                                        context,
-                                        ref,
-                                        live: live,
-                                        player: live.playerById(
-                                          row.matchPlayerId,
-                                        )!,
-                                      )
-                                    : null,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
+                              ref,
+                              live: live,
+                              player: live.playerById(row.matchPlayerId)!,
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
           bottomNavigationBar: _pending == null
               ? null
@@ -282,24 +269,59 @@ class _SummaryBody extends StatelessWidget {
   /// Si no es null, tocar un jugador de la tabla de minutos permite editarlos.
   final void Function(PlayerMinutes row)? onEditPlayer;
 
+  /// Icono de cada tipo de incidencia en la cronología.
+  static Widget _icon(EventType t) => switch (t) {
+    EventType.substitution => const IconChip(
+      Icons.swap_horiz,
+      color: AppColors.blue,
+      size: 32,
+    ),
+    EventType.goal => const IconChip(
+      Icons.sports_soccer,
+      color: AppColors.greenStrong,
+      size: 32,
+    ),
+    EventType.opponentGoal => const IconChip(
+      Icons.sports_soccer_outlined,
+      color: AppColors.rose,
+      size: 32,
+    ),
+    EventType.ownGoal => const IconChip(
+      Icons.sports_soccer,
+      color: AppColors.amber,
+      size: 32,
+    ),
+    EventType.yellow => const IconChip(
+      Icons.square_rounded,
+      color: AppColors.amber,
+      size: 32,
+    ),
+    EventType.red => const IconChip(
+      Icons.square_rounded,
+      color: AppColors.rose,
+      size: 32,
+    ),
+    EventType.injury => const IconChip(
+      Icons.healing,
+      color: AppColors.violet,
+      size: 32,
+    ),
+  };
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final s = summary;
-    final scheme = Theme.of(context).colorScheme;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
 
-    Widget section(String title, Widget child) => Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+    Widget section(String title, IconData icon, Widget child) => Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.gap),
+      child: SurfaceCard(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
+            SectionHeader(title, icon: icon),
+            const SizedBox(height: 12),
             child,
           ],
         ),
@@ -308,17 +330,21 @@ class _SummaryBody extends StatelessWidget {
 
     final scorers = section(
       l.scorers,
+      Icons.sports_soccer,
       s.scorers.isEmpty
-          ? Text(l.noScorers)
+          ? Text(l.noScorers, style: TextStyle(color: muted))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (final g in s.scorers)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Text(
                       scorerText(l, g),
-                      style: const TextStyle(fontSize: 16),
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
               ],
@@ -327,26 +353,33 @@ class _SummaryBody extends StatelessWidget {
 
     final cards = section(
       l.cardsTitle,
+      Icons.style_outlined,
       s.cards.isEmpty
-          ? Text(l.noCards)
+          ? Text(l.noCards, style: TextStyle(color: muted))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (final c in s.cards)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
                       children: [
                         Container(
                           width: 12,
                           height: 18,
-                          color: c.red ? Colors.red : Colors.amber,
+                          decoration: BoxDecoration(
+                            color: c.red ? AppColors.rose : AppColors.amber,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             '${c.minute}  ${c.number} ${c.name}',
-                            style: const TextStyle(fontSize: 16),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
@@ -357,42 +390,16 @@ class _SummaryBody extends StatelessWidget {
     );
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Cabecera con el resultado.
-        Card(
-          color: scheme.primaryContainer,
-          margin: const EdgeInsets.only(bottom: 12),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                Text(
-                  '${s.homeName}  ${s.resultText}  ${s.awayName}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  [
-                    summaryDate(s.date),
-                    if ((s.competition ?? '').isNotEmpty) s.competition!,
-                  ].join(' · '),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ),
+        _ResultHero(summary: s),
+        const SizedBox(height: AppSpace.gap),
         if (isWide(context))
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: scorers),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpace.gap),
               Expanded(child: cards),
             ],
           )
@@ -402,26 +409,29 @@ class _SummaryBody extends StatelessWidget {
         ],
         section(
           l.timelineTitle,
+          Icons.timeline,
           s.timeline.isEmpty
-              ? Text(l.noEvents)
+              ? Text(l.noEvents, style: TextStyle(color: muted))
               : Column(
                   children: [
                     for (final e in s.timeline)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        padding: const EdgeInsets.symmetric(vertical: 5),
                         child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             SizedBox(
-                              width: 64,
+                              width: 58,
                               child: Text(
                                 e.minute,
                                 style: const TextStyle(
-                                  fontSize: 16,
+                                  fontSize: 15,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
+                            _icon(e.type),
+                            const SizedBox(width: 12),
                             Expanded(child: Text(timelineText(l, e))),
                           ],
                         ),
@@ -431,6 +441,7 @@ class _SummaryBody extends StatelessWidget {
         ),
         section(
           l.minutesTable,
+          Icons.timer_outlined,
           Column(
             children: [
               for (final r in s.rows)
@@ -444,6 +455,93 @@ class _SummaryBody extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Cabecera del resumen: equipos, resultado, fecha y competición.
+class _ResultHero extends StatelessWidget {
+  const _ResultHero({required this.summary});
+  final MatchSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = summary;
+    final narrow = MediaQuery.sizeOf(context).width < 480;
+    Widget side(String name, {bool us = false}) => Expanded(
+      child: Column(
+        children: [
+          CrestRing(
+            highlight: us,
+            child: TeamAvatar(
+              name.isEmpty ? '?' : name,
+              size: narrow ? 44 : 56,
+              onDark: true,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            name,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              height: 1.15,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ],
+      ),
+    );
+    final home = s.homeName == s.opponent ? false : true;
+    return NightCard(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      child: Column(
+        children: [
+          Text(
+            'RESULTADO FINAL',
+            style: TextStyle(
+              color: AppColors.green,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.6,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              side(s.homeName, us: home),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: narrow ? 4 : 12),
+                child: Text(
+                  s.resultText,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: narrow ? 40 : 64,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -3,
+                  ),
+                ),
+              ),
+              side(s.awayName, us: !home),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            [
+              summaryDate(s.date),
+              if ((s.competition ?? '').isNotEmpty) s.competition!,
+            ].join(' · '),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFF9FB3C8), fontSize: 13),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -468,20 +566,28 @@ class _MinutesRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
+            Container(
               width: 34,
+              height: 34,
+              margin: const EdgeInsets.only(right: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                color: row.starter ? AppColors.night : scheme.outline,
+              ),
               child: Text(
                 '${row.number}',
                 style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
@@ -492,7 +598,7 @@ class _MinutesRow extends StatelessWidget {
                   Text(
                     '${row.name}${row.starter ? '  *' : ''}',
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/widgets/page_frame.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../match_setup/domain/match_setup.dart';
@@ -83,9 +84,17 @@ class CurrentMatchPage extends ConsumerWidget {
         final current = pickCurrentMatch(matches, DateTime.now());
         if (current == null) return _Empty(message: l.noPendingMatch);
         final name = teams.firstWhere((t) => t.id == current.teamId).name;
-        return ListView(
-          padding: const EdgeInsets.only(bottom: 96),
-          children: [MatchTile(match: current, teamName: name)],
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SurfaceCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: MatchRow(
+                matchItem(context, ref, current, name, menu: false),
+                showDate: true,
+              ),
+            ),
+          ],
         );
       },
     );
@@ -174,11 +183,6 @@ class _MenuScaffold extends ConsumerWidget {
     final teams = ref.watch(teamsProvider);
     final list = teams.value ?? const <Team>[];
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: showBack ? BackButton(onPressed: () => context.go('/')) : null,
-        title: Text(title),
-      ),
       floatingActionButton: newMatchButton && list.isNotEmpty
           ? FloatingActionButton.extended(
               onPressed: () => newMatch(context, list),
@@ -186,23 +190,38 @@ class _MenuScaffold extends ConsumerWidget {
               label: Text(l.newMatch),
             )
           : null,
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: teams.when(
-            loading: () => const _Loading(),
+      body: PageFrame(
+        title: title,
+        maxWidth: 760,
+        actions: [
+          if (showBack)
+            TextButton.icon(
+              onPressed: () => context.go('/'),
+              icon: const Icon(Icons.arrow_back),
+              label: const Text('Inicio'),
+            ),
+        ],
+        children: [
+          teams.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.all(48),
+              child: Center(child: CircularProgressIndicator()),
+            ),
             error: (e, _) => Text('$e'),
             data: (list) => list.isEmpty
-                ? _Empty(
-                    message: l.noTeams,
-                    action: FilledButton(
-                      onPressed: () => context.go('/teams'),
-                      child: Text(l.teams),
+                ? SurfaceCard(
+                    child: EmptyState(
+                      message: l.noTeams,
+                      icon: Icons.groups_outlined,
+                      action: FilledButton(
+                        onPressed: () => context.go('/teams'),
+                        child: Text(l.teams),
+                      ),
                     ),
                   )
                 : builder(list),
           ),
-        ),
+        ],
       ),
     );
   }

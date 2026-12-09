@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/theme/app_colors.dart';
+import '../../../app/widgets/page_frame.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/match_setup.dart';
@@ -193,27 +195,32 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
     final body = Form(
       key: _formKey,
       child: isWide(context)
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(12),
-                    child: details,
-                  ),
+          ? Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: AppSpace.content),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(16),
+                        child: details,
+                      ),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
+                        child: callup,
+                      ),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  flex: 3,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(12),
-                    child: callup,
-                  ),
-                ),
-              ],
+              ),
             )
           : ListView(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(16),
               children: [details, const SizedBox(height: 16), callup],
             ),
     );
@@ -262,56 +269,66 @@ class _SetupFormState extends ConsumerState<_SetupForm> {
       ),
       bottomNavigationBar: _locked
           ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                // Dos botones en una fila; en pantallas estrechas, apilados.
-                child: LayoutBuilder(
-                  builder: (context, c) {
-                    final save = OutlinedButton.icon(
-                      onPressed: _save,
-                      icon: const Icon(Icons.save),
-                      label: Text(l.save),
-                    );
-                    final cancel = TextButton.icon(
-                      onPressed: _cancel,
-                      icon: const Icon(Icons.close),
-                      label: Text(l.cancel),
-                    );
-                    final start = FilledButton.icon(
-                      // Con un acta pendiente el partido pasa a terminado.
-                      onPressed: ready && _pendingActa == null
-                          ? () => _save(goLive: true)
-                          : null,
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(l.saveAndStart),
-                    );
-                    if (c.maxWidth < 480) {
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).cardTheme.color,
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  // Dos botones en una fila; en pantallas estrechas, apilados.
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      final save = OutlinedButton.icon(
+                        onPressed: _save,
+                        icon: const Icon(Icons.save),
+                        label: Text(l.save),
+                      );
+                      final cancel = TextButton.icon(
+                        onPressed: _cancel,
+                        icon: const Icon(Icons.close),
+                        label: Text(l.cancel),
+                      );
+                      final start = FilledButton.icon(
+                        // Con un acta pendiente el partido pasa a terminado.
+                        onPressed: ready && _pendingActa == null
+                            ? () => _save(goLive: true)
+                            : null,
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text(l.saveAndStart),
+                      );
+                      if (c.maxWidth < 480) {
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(width: double.infinity, child: start),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                Expanded(child: save),
+                                const SizedBox(width: 8),
+                                Expanded(child: cancel),
+                              ],
+                            ),
+                          ],
+                        );
+                      }
+                      return Row(
                         children: [
-                          SizedBox(width: double.infinity, child: start),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(child: save),
-                              const SizedBox(width: 8),
-                              Expanded(child: cancel),
-                            ],
-                          ),
+                          Expanded(child: cancel),
+                          const SizedBox(width: 12),
+                          Expanded(child: save),
+                          const SizedBox(width: 12),
+                          Expanded(child: start),
                         ],
                       );
-                    }
-                    return Row(
-                      children: [
-                        Expanded(child: cancel),
-                        const SizedBox(width: 12),
-                        Expanded(child: save),
-                        const SizedBox(width: 12),
-                        Expanded(child: start),
-                      ],
-                    );
-                  },
+                    },
+                  ),
                 ),
               ),
             ),
@@ -341,72 +358,90 @@ class _DetailsSection extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final c = match.config;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextFormField(
-          controller: opponent,
-          textCapitalization: TextCapitalization.words,
-          decoration: InputDecoration(labelText: l.opponent),
-          validator: (v) => (v == null || v.trim().isEmpty) ? l.required : null,
-        ),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: onPickDate,
-          icon: const Icon(Icons.event),
-          label: Text(
-            DateFormat('EEE d MMM yyyy · HH:mm', 'es').format(match.date),
+        SurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SectionHeader('Datos del partido', icon: Icons.event_note),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: opponent,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(labelText: l.opponent),
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? l.required : null,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: onPickDate,
+                icon: const Icon(Icons.event),
+                label: Text(
+                  DateFormat('EEE d MMM yyyy · HH:mm', 'es').format(match.date),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(
+                    value: true,
+                    icon: const Icon(Icons.home),
+                    label: Text(l.home),
+                  ),
+                  ButtonSegment(
+                    value: false,
+                    icon: const Icon(Icons.directions_bus),
+                    label: Text(l.away),
+                  ),
+                ],
+                selected: {match.isHome},
+                onSelectionChanged: (s) => onHome(s.first),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: competition,
+                decoration: InputDecoration(labelText: l.competition),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 12),
-        SegmentedButton<bool>(
-          segments: [
-            ButtonSegment(
-              value: true,
-              icon: const Icon(Icons.home),
-              label: Text(l.home),
-            ),
-            ButtonSegment(
-              value: false,
-              icon: const Icon(Icons.directions_bus),
-              label: Text(l.away),
-            ),
-          ],
-          selected: {match.isHome},
-          onSelectionChanged: (s) => onHome(s.first),
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: competition,
-          decoration: InputDecoration(labelText: l.competition),
-        ),
-        const SizedBox(height: 20),
-        Text(l.matchSettings, style: Theme.of(context).textTheme.titleMedium),
-        _Stepper(
-          label: l.playersOnField,
-          value: c.playersOnField,
-          min: 3,
-          max: 11,
-          onChanged: (v) => onConfig(c.copyWith(playersOnField: v)),
-        ),
-        _Stepper(
-          label: l.numPeriods,
-          value: c.numPeriods,
-          min: 1,
-          max: 4,
-          onChanged: (v) => onConfig(c.copyWith(numPeriods: v)),
-        ),
-        _Stepper(
-          label: l.periodMinutes,
-          value: c.periodMinutes,
-          min: 5,
-          max: 60,
-          onChanged: (v) => onConfig(c.copyWith(periodMinutes: v)),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l.unlimitedSubs),
-          value: c.unlimitedSubs,
-          onChanged: (v) => onConfig(c.copyWith(unlimitedSubs: v)),
+        const SizedBox(height: 16),
+        SurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeader(l.matchSettings, icon: Icons.tune),
+              const SizedBox(height: 8),
+              _Stepper(
+                label: l.playersOnField,
+                value: c.playersOnField,
+                min: 3,
+                max: 11,
+                onChanged: (v) => onConfig(c.copyWith(playersOnField: v)),
+              ),
+              _Stepper(
+                label: l.numPeriods,
+                value: c.numPeriods,
+                min: 1,
+                max: 4,
+                onChanged: (v) => onConfig(c.copyWith(numPeriods: v)),
+              ),
+              _Stepper(
+                label: l.periodMinutes,
+                value: c.periodMinutes,
+                min: 5,
+                max: 60,
+                onChanged: (v) => onConfig(c.copyWith(periodMinutes: v)),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.unlimitedSubs),
+                value: c.unlimitedSubs,
+                onChanged: (v) => onConfig(c.copyWith(unlimitedSubs: v)),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -502,18 +537,14 @@ class _CallupSection extends StatelessWidget {
         if (i.type == SetupIssueType.duplicateNumber) i.number!,
     };
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l.callup,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            Text(
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            l.callup,
+            icon: Icons.groups,
+            trailing: Text(
               l.calledCount(calledCount, SetupValidator.maxCalled),
               style: TextStyle(
                 fontWeight: FontWeight.w700,
@@ -522,62 +553,59 @@ class _CallupSection extends StatelessWidget {
                     : null,
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        // Resumen de validación: errores en rojo, avisos en ámbar, OK en verde.
-        if (entries.isNotEmpty)
-          Card(
-            color: ready ? scheme.primaryContainer : scheme.errorContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (ready && issues.isEmpty)
-                    Row(
-                      children: [
-                        const Icon(Icons.check_circle),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(l.setupReady)),
-                      ],
-                    ),
-                  for (final i in issues)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Row(
+          ),
+          const SizedBox(height: 12),
+          // Resumen de validación: errores en rojo, avisos en ámbar, OK en verde.
+          if (entries.isNotEmpty)
+            Card(
+              color: ready ? scheme.primaryContainer : scheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (ready && issues.isEmpty)
+                      Row(
                         children: [
-                          Icon(
-                            i.blocking
-                                ? Icons.error
-                                : Icons.warning_amber_rounded,
-                            size: 20,
-                          ),
+                          const Icon(Icons.check_circle),
                           const SizedBox(width: 8),
-                          Expanded(child: Text(_issueText(l, i))),
+                          Expanded(child: Text(l.setupReady)),
                         ],
                       ),
-                    ),
-                ],
+                    for (final i in issues)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            Icon(
+                              i.blocking
+                                  ? Icons.error
+                                  : Icons.warning_amber_rounded,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(child: Text(_issueText(l, i))),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-        if (entries.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(l.noCandidates),
-          ),
-        for (var i = 0; i < entries.length; i++)
-          _CallupRow(
-            entry: entries[i],
-            duplicated:
-                entries[i].called && dupNumbers.contains(entries[i].number),
-            // Con la convocatoria llena solo se puede quitar gente.
-            canCall: calledCount < SetupValidator.maxCalled,
-            onChanged: (e) => onChanged(i, _withDefaultRole(entries[i], e)),
-            onEditNumber: () => onEditNumber(i),
-          ),
-      ],
+          if (entries.isEmpty)
+            EmptyState(message: l.noCandidates, icon: Icons.person_add_alt),
+          for (var i = 0; i < entries.length; i++)
+            _CallupRow(
+              entry: entries[i],
+              duplicated:
+                  entries[i].called && dupNumbers.contains(entries[i].number),
+              // Con la convocatoria llena solo se puede quitar gente.
+              canCall: calledCount < SetupValidator.maxCalled,
+              onChanged: (e) => onChanged(i, _withDefaultRole(entries[i], e)),
+              onEditNumber: () => onEditNumber(i),
+            ),
+        ],
+      ),
     );
   }
 
@@ -615,8 +643,18 @@ class _CallupRow extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final custom = entry.matchNumber != null;
-    return Card(
+    final theme = Theme.of(context);
+    return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
+      decoration: BoxDecoration(
+        color: entry.called ? theme.accent.withAlpha(16) : null,
+        borderRadius: BorderRadius.circular(AppSpace.radiusSmall),
+        border: Border.all(
+          color: entry.called
+              ? theme.accent.withAlpha(90)
+              : scheme.outlineVariant,
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Wrap(

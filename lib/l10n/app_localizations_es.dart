@@ -428,6 +428,17 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String eventInjury(Object player) {
+    return 'Lesión: $player';
+  }
+
+  @override
+  String get injuryBtn => 'Lesión';
+
+  @override
+  String get pickInjuryPlayer => '¿Quién se ha lesionado?';
+
+  @override
   String get confirmDeleteEvent => '¿Borrar este evento?';
 
   @override

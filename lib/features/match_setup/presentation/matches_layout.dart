@@ -4,10 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
-import '../../../app/widgets/settings_layout.dart' show AccountHeader;
-import '../../../app/widgets/underline_tabs.dart';
+import '../../../app/widgets/page_frame.dart';
 
 enum MatchState { scheduled, live, finished }
+
+/// Resultado de un partido terminado desde nuestro punto de vista: letra
+/// (V, E o D) y color. Null si no hay marcador.
+({String letter, Color color})? matchOutcome(MatchItem m) {
+  final p = m.score?.split('-').map((e) => int.tryParse(e.trim())).toList();
+  if (p == null || p.length != 2 || p[0] == null || p[1] == null) return null;
+  if (p[0]! > p[1]!) return (letter: 'V', color: AppColors.greenStrong);
+  if (p[0]! < p[1]!) return (letter: 'D', color: AppColors.rose);
+  return (letter: 'E', color: AppColors.amber);
+}
 
 /// Un partido en las listas de «Partidos».
 class MatchItem {
@@ -81,7 +90,6 @@ class _MatchesLayoutState extends State<MatchesLayout> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final all = [...widget.matches]..sort((a, b) => a.date.compareTo(b.date));
     final days = {for (final m in all) _dayOf(m.date)}.toList();
     final day = days.isEmpty ? null : _selectedDay(days);
@@ -98,98 +106,50 @@ class _MatchesLayoutState extends State<MatchesLayout> {
         ? 'Todavía no hay resultados.'
         : 'No hay ningún partido en directo.';
 
-    return ColoredBox(
-      color: theme.brightness == Brightness.light
-          ? AppColors.mist
-          : theme.scaffoldBackgroundColor,
-      child: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1000),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 16,
-                      runSpacing: 12,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Partidos',
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            Text(
-                              widget.subtitle,
-                              style: TextStyle(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (widget.actions.isNotEmpty)
-                          Wrap(
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            runSpacing: 8,
-                            children: widget.actions,
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    UnderlineTabs(
-                      labels: [
-                        'Calendario',
-                        'Resultados',
-                        live.isEmpty
-                            ? 'En directo'
-                            : 'En directo (${live.length})',
-                      ],
-                      selected: _tab,
-                      onTab: (i) => setState(() => _tab = i),
-                    ),
-                    const SizedBox(height: 12),
-                    if (_tab == 0 && day != null) ...[
-                      _DayStrip(
-                        days: days,
-                        selected: day,
-                        onSelected: (d) => setState(() => _day = d),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    if (shown.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 48),
-                        child: Text(empty, textAlign: TextAlign.center),
-                      )
-                    else
-                      Card(
-                        margin: EdgeInsets.zero,
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < shown.length; i++) ...[
-                              if (i > 0) const Divider(height: 1),
-                              MatchRow(shown[i], showDate: _tab == 1),
-                            ],
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+    return PageFrame(
+      title: 'Partidos',
+      subtitle: widget.subtitle,
+      actions: widget.actions,
+      maxWidth: 1000,
+      tabs: PageTabs(
+        labels: [
+          'Calendario',
+          'Resultados',
+          live.isEmpty ? 'En directo' : 'En directo (${live.length})',
+        ],
+        selected: _tab,
+        onTab: (i) => setState(() => _tab = i),
       ),
+      children: [
+        if (_tab == 0 && day != null) ...[
+          _DayStrip(
+            days: days,
+            selected: day,
+            onSelected: (d) => setState(() => _day = d),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (shown.isEmpty)
+          SurfaceCard(
+            child: EmptyState(
+              message: empty,
+              icon: Icons.calendar_month_outlined,
+            ),
+          )
+        else
+          SurfaceCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                for (var i = 0; i < shown.length; i++) ...[
+                  if (i > 0)
+                    const Divider(height: 1, indent: 18, endIndent: 18),
+                  MatchRow(shown[i], showDate: _tab == 1),
+                ],
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -209,50 +169,88 @@ class _DayStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
+      final theme = Theme.of(context);
       final index = days.indexOf(selected);
       // Tantos días como quepan entre las dos flechas, con el elegido dentro.
       final fit = math.min(
         days.length,
-        ((box.maxWidth - 96) / 110).floor().clamp(1, 7),
+        ((box.maxWidth - 96) / 96).floor().clamp(1, 7),
       );
       final first = (index - fit ~/ 2).clamp(0, days.length - fit);
-      final format = DateFormat('EEE d MMM', 'es');
-      return Row(
-        children: [
-          IconButton(
-            tooltip: 'Día anterior',
-            onPressed: index > 0 ? () => onSelected(days[index - 1]) : null,
-            icon: const Icon(Icons.chevron_left),
-          ),
-          for (final d in days.skip(first).take(fit))
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: Semantics(
-                  selected: d == selected,
-                  child: Material(
-                    color: d == selected
-                        ? AppColors.greenStrong
-                        : Theme.of(context).cardTheme.color ??
-                              Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(10),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => onSelected(d),
-                      child: SizedBox(
-                        height: 48,
-                        child: Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                              ),
-                              child: Text(
-                                format.format(d),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: d == selected ? Colors.white : null,
+      // Con pocos días, cada uno no se estira de más.
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 150.0 * fit + 96),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: 'Día anterior',
+                onPressed: index > 0 ? () => onSelected(days[index - 1]) : null,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              for (final d in days.skip(first).take(fit))
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Semantics(
+                      selected: d == selected,
+                      button: true,
+                      child: Material(
+                        color: d == selected
+                            ? AppColors.greenStrong
+                            : theme.cardTheme.color,
+                        clipBehavior: Clip.antiAlias,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: d == selected
+                              ? BorderSide.none
+                              : BorderSide(
+                                  color: theme.colorScheme.outlineVariant,
+                                ),
+                        ),
+                        child: InkWell(
+                          onTap: () => onSelected(d),
+                          child: SizedBox(
+                            height: 58,
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        DateFormat(
+                                          'EEE',
+                                          'es',
+                                        ).format(d).toUpperCase(),
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.8,
+                                          color: d == selected
+                                              ? Colors.white.withAlpha(200)
+                                              : theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                        ),
+                                      ),
+                                      Text(
+                                        DateFormat('d MMM', 'es').format(d),
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w800,
+                                          color: d == selected
+                                              ? Colors.white
+                                              : null,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -262,16 +260,16 @@ class _DayStrip extends StatelessWidget {
                     ),
                   ),
                 ),
+              IconButton(
+                tooltip: 'Día siguiente',
+                onPressed: index < days.length - 1
+                    ? () => onSelected(days[index + 1])
+                    : null,
+                icon: const Icon(Icons.chevron_right),
               ),
-            ),
-          IconButton(
-            tooltip: 'Día siguiente',
-            onPressed: index < days.length - 1
-                ? () => onSelected(days[index + 1])
-                : null,
-            icon: const Icon(Icons.chevron_right),
+            ],
           ),
-        ],
+        ),
       );
     },
   );
@@ -283,125 +281,229 @@ class MatchRow extends StatelessWidget {
   final MatchItem match;
   final bool showDate;
 
+  /// Marcador «nosotros - rival» separado en sus dos cifras.
+  (String, String)? get _goals {
+    final parts = match.score?.split('-').map((e) => e.trim()).toList();
+    return parts != null && parts.length == 2 ? (parts[0], parts[1]) : null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final muted = TextStyle(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
-    final when = DateFormat(
-      showDate ? 'd MMM' : 'HH:mm',
-      'es',
-    ).format(match.date);
+    final theme = Theme.of(context);
+    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
     final badge = match.badge ?? _StateBadge(match.state);
-    final score = match.score == null
-        ? null
-        : Text(
-            match.score!,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-          );
-    final place = Tooltip(
-      message: match.isHome ? 'Local' : 'Visitante',
-      child: Icon(
-        match.isHome ? Icons.home_outlined : Icons.directions_bus_outlined,
-        size: 18,
-        color: muted.color,
+    final competition = match.competition ?? '';
+    final goals = _goals;
+    final live = match.state == MatchState.live;
+
+    final dateBlock = Container(
+      width: 54,
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      decoration: BoxDecoration(
+        color: live
+            ? AppColors.greenStrong.withAlpha(30)
+            : theme.colorScheme.onSurface.withAlpha(theme.isDark ? 20 : 10),
+        borderRadius: BorderRadius.circular(14),
       ),
+      child: showDate
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${match.date.day}',
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                  ),
+                ),
+                Text(
+                  DateFormat('MMM', 'es').format(match.date).toUpperCase(),
+                  style: muted.copyWith(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.6,
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  DateFormat('HH:mm').format(match.date),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Tooltip(
+                  message: match.isHome ? 'Local' : 'Visitante',
+                  child: Icon(
+                    match.isHome
+                        ? Icons.home_outlined
+                        : Icons.directions_bus_outlined,
+                    size: 15,
+                    color: muted.color,
+                  ),
+                ),
+              ],
+            ),
     );
-    Widget name(String value) => Row(
+
+    Widget name(String value, {bool end = false}) => Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        CircleAvatar(
-          radius: 14,
-          backgroundColor: AppColors.night,
-          foregroundColor: Colors.white,
-          child: Text(
-            AccountHeader.initials(value),
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-          ),
-        ),
-        const SizedBox(width: 8),
+        if (!end) ...[TeamAvatar(value, size: 30), const SizedBox(width: 10)],
         Flexible(
           child: Text(
             value,
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700),
+            textAlign: end ? TextAlign.end : TextAlign.start,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
           ),
         ),
+        if (end) ...[const SizedBox(width: 10), TeamAvatar(value, size: 30)],
       ],
     );
-    final competition = match.competition ?? '';
 
+    final outcome = matchOutcome(match);
+    final edge = live ? AppColors.rose : outcome?.color ?? Colors.transparent;
     return InkWell(
       onTap: match.onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(width: 4, color: edge)),
+        ),
+        padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
         child: LayoutBuilder(
           builder: (context, box) {
-            if (box.maxWidth >= 680) {
+            if (box.maxWidth >= 640) {
+              final scoreBox = Container(
+                constraints: const BoxConstraints(minWidth: 76),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: goals == null
+                      ? Colors.transparent
+                      : theme.colorScheme.onSurface.withAlpha(
+                          theme.isDark ? 24 : 12,
+                        ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  goals == null ? 'vs' : '${goals.$1}  -  ${goals.$2}',
+                  textAlign: TextAlign.center,
+                  style: goals == null
+                      ? muted.copyWith(fontWeight: FontWeight.w700)
+                      : TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          color: outcome?.color == AppColors.greenStrong
+                              ? theme.accent
+                              : outcome?.color,
+                        ),
+                ),
+              );
               return Row(
                 children: [
-                  SizedBox(width: 56, child: Text(when, style: muted)),
-                  place,
-                  const SizedBox(width: 12),
-                  Expanded(child: name(match.team)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Text('vs', style: muted),
-                  ),
+                  dateBlock,
+                  const SizedBox(width: 16),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        name(match.opponent),
-                        if (competition.isNotEmpty)
-                          Text(
-                            competition,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: muted.copyWith(fontSize: 12),
-                          ),
-                      ],
+                    flex: 5,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: name(match.team, end: true),
                     ),
                   ),
-                  SizedBox(width: 64, child: Center(child: score)),
-                  SizedBox(width: 140, child: Center(child: badge)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: scoreBox,
+                  ),
+                  Expanded(
+                    flex: 5,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: name(match.opponent),
+                    ),
+                  ),
+                  if (competition.isNotEmpty)
+                    Expanded(
+                      flex: 3,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: Text(
+                          competition,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: muted.copyWith(fontSize: 13),
+                        ),
+                      ),
+                    ),
+                  SizedBox(width: 150, child: Center(child: badge)),
                   SizedBox(width: 40, child: match.menu),
                 ],
               );
             }
-            return Row(
+            Widget line(String team, String? goal) => Row(
               children: [
+                TeamAvatar(team, size: 26),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    team,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+                if (goal != null)
+                  Text(
+                    goal,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+              ],
+            );
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                dateBlock,
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      name(match.team),
+                      line(match.team, goals?.$1),
                       const SizedBox(height: 6),
-                      name(match.opponent),
-                      const SizedBox(height: 6),
+                      line(match.opponent, goals?.$2),
+                      const SizedBox(height: 8),
                       Row(
                         children: [
-                          place,
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              [
-                                when,
-                                if (competition.isNotEmpty) competition,
-                              ].join(' · '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: muted.copyWith(fontSize: 13),
+                          badge,
+                          if (competition.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                competition,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: muted.copyWith(fontSize: 12.5),
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [?score, badge],
                 ),
                 ?match.menu,
               ],
@@ -419,36 +521,49 @@ class _StateBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, background, color) = switch (state) {
+    final dark = Theme.of(context).isDark;
+    final (label, color) = switch (state) {
       MatchState.scheduled => (
         'Pendiente',
-        const Color(0xFFE6ECF3),
-        const Color(0xFF33445A),
+        dark ? const Color(0xFF9AA9BC) : const Color(0xFF52627A),
       ),
       MatchState.live => (
         'En juego',
-        const Color(0xFFCFF3DD),
-        const Color(0xFF0F5C33),
+        dark ? AppColors.green : AppColors.greenStrong,
       ),
       MatchState.finished => (
         'Finalizado',
-        const Color(0xFFDBE7FD),
-        const Color(0xFF1D4296),
+        dark ? const Color(0xFF7FA8FF) : const Color(0xFF2563EB),
       ),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(8),
+        color: color.withAlpha(dark ? 36 : 26),
+        borderRadius: BorderRadius.circular(99),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

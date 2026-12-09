@@ -1,3 +1,5 @@
+import 'package:banquillo/app/theme/app_colors.dart';
+import 'package:banquillo/app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,20 +17,18 @@ import 'ui/shell.dart';
 import 'ui/stats_page.dart';
 import 'ui/teams_page.dart';
 
-const _green = Color(0xFF1B7A43);
-
-ThemeData adminTheme() => ThemeData(
-  useMaterial3: true,
-  colorScheme: ColorScheme.fromSeed(seedColor: _green),
-  cardTheme: CardThemeData(
-    color: Colors.white,
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: Color(0x1F000000)),
+/// Tema del panel: el de la app, con el verde de marca como color principal.
+ThemeData adminTheme() {
+  final base = AppTheme.light;
+  return base.copyWith(
+    colorScheme: base.colorScheme.copyWith(
+      primary: AppColors.greenStrong,
+      onPrimary: Colors.white,
+      primaryContainer: const Color(0xFFD7F0E1),
+      onPrimaryContainer: const Color(0xFF0B3D2A),
     ),
-  ),
-);
+  );
+}
 
 /// Aviso cuando se arranca sin la dirección de la API.
 class MissingConfigApp extends StatelessWidget {

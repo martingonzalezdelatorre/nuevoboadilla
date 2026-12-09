@@ -158,7 +158,10 @@ enum EventType {
   opponentGoal,
   ownGoal,
   yellow,
-  red;
+  red,
+
+  /// Lesión de un jugador (matchPlayer1Id); no cambia quién está en el campo.
+  injury;
 
   static EventType parse(String s) =>
       EventType.values.firstWhere((e) => e.name == s);

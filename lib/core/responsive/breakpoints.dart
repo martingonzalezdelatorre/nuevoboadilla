@@ -12,4 +12,4 @@ bool useSideMenu(Size size) =>
     size.width >= kWideBreakpoint && size.height >= 550;
 
 /// A partir de este ancho el menú lateral muestra los textos al lado.
-const double kExtendedMenuWidth = 1200;
+const double kExtendedMenuWidth = 1100;

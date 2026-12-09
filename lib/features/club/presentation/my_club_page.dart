@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/widgets/page_frame.dart';
 import '../../match_live/presentation/providers.dart';
 import '../../match_setup/domain/match_setup.dart';
 import '../../match_setup/presentation/providers.dart';
@@ -57,65 +58,69 @@ class MyClubPage extends ConsumerWidget {
     final crest = ref.watch(clubCrestProvider).value;
     final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: theme.brightness == Brightness.light
-          ? AppColors.mist
-          : null,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        title: const Text('Mi club'),
-        centerTitle: false,
-        backgroundColor: Colors.transparent,
-      ),
-      body: summary.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('No se pudieron cargar los datos del club.'),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                onPressed: () => ref.invalidate(_summaryProvider),
-                child: const Text('Reintentar'),
-              ),
-            ],
-          ),
-        ),
-        data: (s) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1100),
-                child: ClubOverview(
-                  name: name,
-                  crest: ClubCrest(bytes: crest, size: 72),
-                  action: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.greenStrong,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(64, 48),
-                    ),
-                    onPressed: () => context.go('/settings/club'),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Editar club'),
-                  ),
-                  stats: [
-                    ClubStat(Icons.groups, 'Equipos', s.teams),
-                    ClubStat(Icons.person, 'Jugadores', s.players),
-                    ClubStat(Icons.calendar_month, 'Partidos', s.matches),
-                    ClubStat(
-                      Icons.emoji_events,
-                      'Competiciones',
-                      s.competitions,
-                    ),
-                  ],
-                  categories: s.categories,
-                  progress: s.progress,
+      backgroundColor: theme.pageColor,
+      body: SafeArea(
+        bottom: false,
+        child: summary.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('No se pudieron cargar los datos del club.'),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: () => ref.invalidate(_summaryProvider),
+                  child: const Text('Reintentar'),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
+          data: (s) => LayoutBuilder(
+            builder: (context, box) => ListView(
+              padding: EdgeInsets.fromLTRB(
+                PageFrame.marginFor(box.maxWidth),
+                PageFrame.marginFor(box.maxWidth),
+                PageFrame.marginFor(box.maxWidth),
+                96,
+              ),
+              children: [
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppSpace.content,
+                    ),
+                    child: ClubOverview(
+                      name: name,
+                      crest: ClubCrest(bytes: crest, size: 72),
+                      action: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.greenStrong,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(64, 48),
+                        ),
+                        onPressed: () => context.go('/settings/club'),
+                        icon: const Icon(Icons.edit_outlined),
+                        label: const Text('Editar club'),
+                      ),
+                      stats: [
+                        ClubStat(Icons.groups, 'Equipos', s.teams),
+                        ClubStat(Icons.person, 'Jugadores', s.players),
+                        ClubStat(Icons.calendar_month, 'Partidos', s.matches),
+                        ClubStat(
+                          Icons.emoji_events,
+                          'Competiciones',
+                          s.competitions,
+                        ),
+                      ],
+                      categories: s.categories,
+                      progress: s.progress,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

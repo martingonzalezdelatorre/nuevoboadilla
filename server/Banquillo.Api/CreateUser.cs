@@ -1,5 +1,5 @@
 using System.Text;
-using Dapper;
+using Microsoft.EntityFrameworkCore;
 
 namespace Banquillo.Api;
 
@@ -7,7 +7,7 @@ namespace Banquillo.Api;
 /// dotnet run -- create-user "Club" correo@ejemplo.com club_admin|coordinator|trainer ["Nombre"]
 public static class CreateUser
 {
-    public static async Task<int> RunAsync(string[] args, Db db)
+    public static async Task<int> RunAsync(string[] args, Schema db)
     {
         var admin = args[0] == "create-admin";
         if (admin ? args.Length < 2 : args.Length < 4 || args[3] is not ("club_admin" or "coordinator" or "trainer"))
@@ -30,29 +30,32 @@ public static class CreateUser
             return 1;
         }
 
-        await using var c = await db.OpenAsync();
         Guid? clubId = null;
         if (club is not null)
         {
             // El club se crea la primera vez que se nombra.
-            clubId = await c.QueryFirstOrDefaultAsync<Guid?>(
-                         "SELECT id FROM dbo.clubs WHERE name = @club", new { club })
-                     ?? await c.QuerySingleAsync<Guid>(
-                         "INSERT INTO dbo.clubs (name) OUTPUT inserted.id VALUES (@club)", new { club });
+            clubId = await db.Clubs.Where(c => c.Name == club).Select(c => (Guid?)c.Id).FirstOrDefaultAsync();
+            if (clubId is null)
+            {
+                var created = new Club { Name = club, Status = "active" };
+                db.Clubs.Add(created);
+                await db.SaveChangesAsync();
+                clubId = created.Id;
+            }
         }
-        await c.ExecuteAsync(
-            """
-            INSERT INTO dbo.users (club_id, email, password_hash, role, full_name)
-            VALUES (@clubId, @email, @hash, @role, @name)
-            """,
-            new { clubId, email, role, hash = Auth.HashPassword(password), name });
+        db.Accounts.Add(new Account
+        {
+            ClubId = clubId, Email = email, PasswordHash = Auth.HashPassword(password),
+            Role = role, FullName = name,
+        });
+        await db.SaveChangesAsync();
         Console.WriteLine($"Usuario creado con rol {role}.");
         return 0;
     }
 
     /// dotnet run -- set-password correo@ejemplo.com
     /// Cambia la contraseña de cualquier cuenta y cierra sus sesiones abiertas.
-    public static async Task<int> SetPasswordAsync(string[] args, Db db)
+    public static async Task<int> SetPasswordAsync(string[] args, Schema db)
     {
         if (args.Length != 2)
         {
@@ -60,15 +63,13 @@ public static class CreateUser
             return 1;
         }
         var email = args[1].Trim();
-        await using var c = await db.OpenAsync();
         // Antes de pedir la contraseña, para no teclearla en balde.
-        var id = await c.QuerySingleOrDefaultAsync<Guid?>(
-            "SELECT id FROM dbo.users WHERE email = @email", new { email });
+        var id = await db.Accounts.Where(u => u.Email == email).Select(u => (Guid?)u.Id).FirstOrDefaultAsync();
         if (id is null)
         {
             Console.Error.WriteLine($"No hay ninguna cuenta con el correo {email}.");
-            var admins = await c.QueryAsync<string>(
-                "SELECT email FROM dbo.users WHERE role = N'admin' ORDER BY email");
+            var admins = await db.Accounts.Where(u => u.Role == "admin").OrderBy(u => u.Email)
+                .Select(u => u.Email).ToListAsync();
             Console.Error.WriteLine($"Administradores: {string.Join(", ", admins)}");
             return 1;
         }
@@ -78,12 +79,11 @@ public static class CreateUser
             Console.Error.WriteLine("La contraseña necesita al menos 8 caracteres.");
             return 1;
         }
-        await c.ExecuteAsync(
-            """
-            UPDATE dbo.users SET password_hash = @hash WHERE id = @id;
-            DELETE FROM dbo.refresh_tokens WHERE user_id = @id;
-            """,
-            new { id, hash = Auth.HashPassword(password) });
+        var hash = Auth.HashPassword(password);
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await db.Accounts.Where(u => u.Id == id).ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, hash));
+        await db.RefreshTokens.Where(t => t.UserId == id).ExecuteDeleteAsync();
+        await tx.CommitAsync();
         Console.WriteLine("Contraseña cambiada.");
         return 0;
     }

@@ -17,13 +17,6 @@ class TeamsPage extends ConsumerWidget {
     final matches = ref.watch(matchesProvider).value ?? const <MatchInfo>[];
     final isClubAdmin = ref.watch(profileProvider).value?.isClubAdmin ?? false;
     return Scaffold(
-      // El selector de club solo lo tiene el administrador general.
-      appBar: ref.watch(activeClubProvider) == null
-          ? null
-          : AppBar(
-              automaticallyImplyLeading: false,
-              actions: const [ClubSelector()],
-            ),
       body: whenData(
         teams,
         (list) => TeamsLayout(

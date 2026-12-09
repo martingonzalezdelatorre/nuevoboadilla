@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/theme/app_colors.dart';
+import '../../../app/widgets/page_frame.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../match_live/domain/live_match.dart';
 import '../../match_live/presentation/providers.dart';
@@ -77,16 +79,27 @@ class PlayerPage extends ConsumerWidget {
     );
     final roster = ref.watch(playersProvider(teamId)).value ?? const <Player>[];
     final player = roster.where((p) => p.id == playerId).firstOrNull;
+    final team = ref
+        .watch(teamsProvider)
+        .value
+        ?.where((t) => t.id == teamId)
+        .firstOrNull;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: () => context.go('/teams/$teamId')),
-        title: Text(l.playerSheet),
+      body: PageFrame(
+        title: l.playerSheet,
+        subtitle: team?.name,
+        maxWidth: 900,
         actions: [
+          TextButton.icon(
+            onPressed: () => context.go('/teams/$teamId'),
+            icon: const Icon(Icons.arrow_back),
+            label: Text(l.roster),
+          ),
           if (player != null)
-            IconButton(
+            IconButton.filledTonal(
               tooltip: l.editPlayer,
-              icon: const Icon(Icons.edit),
+              icon: const Icon(Icons.edit_outlined),
               onPressed: () => showPlayerForm(
                 context,
                 teamId: teamId,
@@ -95,71 +108,137 @@ class PlayerPage extends ConsumerWidget {
               ),
             ),
         ],
-      ),
-      body: report.when(
-        // Al editar se recalcula: se mantiene lo anterior sin parpadear.
-        skipLoadingOnReload: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
-        data: (data) {
-          if (data == null) return const SizedBox();
-          final total = data.total;
-          final tiles = [
-            (l.statCalled, '${total.called}'),
-            (l.statStarts, '${total.starts}'),
-            (l.statMinutes, '${total.minutes}'),
-            (l.statAverage, total.avgMinutes.toStringAsFixed(1)),
-            (l.csvGoals, '${total.goals}'),
-            (l.csvAssists, '${total.assists}'),
-            (l.csvYellows, '${total.yellows}'),
-            (l.statReds, '${total.reds}'),
-          ];
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: ListView(
-                padding: const EdgeInsets.all(8),
+        children: [
+          report.when(
+            // Al editar se recalcula: se mantiene lo anterior sin parpadear.
+            skipLoadingOnReload: true,
+            loading: () => const Padding(
+              padding: EdgeInsets.all(48),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (e, _) => Text('$e'),
+            data: (data) {
+              if (data == null) return const SizedBox();
+              final total = data.total;
+              final tiles = [
+                (
+                  l.statCalled,
+                  '${total.called}',
+                  Icons.event_available,
+                  AppColors.blue,
+                ),
+                (
+                  l.statStarts,
+                  '${total.starts}',
+                  Icons.flag_outlined,
+                  AppColors.teal,
+                ),
+                (
+                  l.statMinutes,
+                  '${total.minutes}',
+                  Icons.timer_outlined,
+                  AppColors.violet,
+                ),
+                (
+                  l.statAverage,
+                  total.avgMinutes.toStringAsFixed(1),
+                  Icons.speed,
+                  AppColors.greenStrong,
+                ),
+                (
+                  l.csvGoals,
+                  '${total.goals}',
+                  Icons.sports_soccer,
+                  AppColors.greenStrong,
+                ),
+                (
+                  l.csvAssists,
+                  '${total.assists}',
+                  Icons.swap_calls,
+                  AppColors.blue,
+                ),
+                (
+                  l.csvYellows,
+                  '${total.yellows}',
+                  Icons.square_rounded,
+                  AppColors.amber,
+                ),
+                (
+                  l.statReds,
+                  '${total.reds}',
+                  Icons.square_rounded,
+                  AppColors.rose,
+                ),
+              ];
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _Header(player: total.player),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero, // sin el margen del área segura
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 200,
-                      mainAxisExtent:
-                          24 + MediaQuery.textScalerOf(context).scale(72),
-                    ),
-                    itemCount: tiles.length,
-                    itemBuilder: (_, i) =>
-                        _StatTile(label: tiles[i].$1, value: tiles[i].$2),
+                  const SizedBox(height: AppSpace.gap),
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      final columns = box.maxWidth >= 720
+                          ? 4
+                          : box.maxWidth >= 380
+                          ? 2
+                          : 1;
+                      const gap = 12.0;
+                      final width =
+                          (box.maxWidth - gap * (columns - 1)) / columns;
+                      return Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: [
+                          for (final t in tiles)
+                            SizedBox(
+                              width: width,
+                              child: _StatTile(
+                                label: t.$1,
+                                value: t.$2,
+                                icon: t.$3,
+                                color: t.$4,
+                              ),
+                            ),
+                        ],
+                      );
+                    },
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 16, 8, 4),
-                    child: Text(
-                      l.matchByMatch,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                  const SizedBox(height: 24),
+                  SectionHeader(l.matchByMatch),
+                  const SizedBox(height: 12),
+                  if (data.matches.isEmpty)
+                    SurfaceCard(
+                      child: EmptyState(
+                        message: l.noPlayerMatches,
+                        icon: Icons.sports_soccer,
+                      ),
+                    )
+                  else
+                    SurfaceCard(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < data.matches.length; i++) ...[
+                            if (i > 0)
+                              const Divider(
+                                height: 1,
+                                indent: 18,
+                                endIndent: 18,
+                              ),
+                            _MatchRow(
+                              match: data.matches[i].match,
+                              stats: data.matches[i].stats,
+                              goalMinutes: data.matches[i].goalMinutes,
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                  ),
-                  if (data.matches.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Text(l.noPlayerMatches),
-                    ),
-                  for (final m in data.matches)
-                    _MatchRow(
-                      match: m.match,
-                      stats: m.stats,
-                      goalMinutes: m.goalMinutes,
-                    ),
                 ],
-              ),
-            ),
-          );
-        },
+              );
+            },
+          ),
+        ],
       ),
     );
   }
@@ -172,80 +251,111 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
     final details = [
       if (player.position != null) player.position!,
       if (!player.active) l.inactive,
     ].join(' · ');
-    return Card(
-      color: scheme.primary,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 36,
-              backgroundImage: player.photo != null
-                  ? MemoryImage(player.photo!)
-                  : null,
-              child: player.photo == null
-                  ? const Icon(Icons.person, size: 40)
-                  : null,
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    player.fullName,
-                    style: TextStyle(
-                      color: scheme.onPrimary,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                    ),
+    return SurfaceCard(
+      gradient: AppColors.hero,
+      padding: const EdgeInsets.all(22),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 40,
+            backgroundColor: Colors.white24,
+            foregroundColor: Colors.white,
+            backgroundImage: player.photo != null
+                ? MemoryImage(player.photo!)
+                : null,
+            child: player.photo == null
+                ? const Icon(Icons.person, size: 44)
+                : null,
+          ),
+          const SizedBox(width: 18),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  player.fullName,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
                   ),
-                  if (details.isNotEmpty)
-                    Text(details, style: TextStyle(color: scheme.onPrimary)),
+                ),
+                if (details.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    details,
+                    style: const TextStyle(color: Color(0xFFD5E3DC)),
+                  ),
                 ],
-              ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Text(
-              '${player.defaultNumber}',
-              style: TextStyle(
-                color: scheme.onPrimary,
-                fontSize: 40,
-                fontWeight: FontWeight.w900,
-              ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            '${player.defaultNumber}',
+            style: TextStyle(
+              color: Colors.white.withAlpha(235),
+              fontSize: 56,
+              height: 1,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -2,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
 class _StatTile extends StatelessWidget {
-  const _StatTile({required this.label, required this.value});
+  const _StatTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
   final String label;
   final String value;
+  final IconData icon;
+  final Color color;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) => SurfaceCard(
+    padding: const EdgeInsets.all(14),
+    child: Row(
       children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 30,
-            height: 1.2,
-            fontWeight: FontWeight.w900,
-            color: Theme.of(context).colorScheme.primary,
+        IconChip(icon, color: color, size: 40),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 24,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
-        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
       ],
     ),
   );
@@ -266,44 +376,43 @@ class _MatchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return Card(
-      child: ListTile(
-        title: Text(
-          match.opponent,
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              [
-                DateFormat('d MMM yyyy', 'es').format(match.date),
-                if (stats.starts > 0) l.playedAsStarter else l.playedAsSub,
-                if (stats.assists > 0) '${l.csvAssists}: ${stats.assists}',
-                if (stats.yellows > 0) '${l.csvYellows}: ${stats.yellows}',
-                if (stats.reds > 0) l.csvRed,
-              ].join(' · '),
-            ),
-            // Cuándo ha marcado: un balón por gol y el minuto de cada uno.
-            if (stats.goals > 0)
-              Text(
-                goalMinutes.isEmpty
-                    ? '⚽ ${stats.goals}'
-                    : goalMinutes.map((m) => '⚽ $m').join('   '),
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
-          ],
-        ),
-        trailing: Text(
-          l.totalMin(stats.minutes),
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        onTap: () =>
-            context.go('/teams/${match.teamId}/matches/${match.id}/summary'),
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+      title: Text(
+        match.opponent,
+        style: const TextStyle(fontWeight: FontWeight.w700),
       ),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              DateFormat('d MMM yyyy', 'es').format(match.date),
+              if (stats.starts > 0) l.playedAsStarter else l.playedAsSub,
+              if (stats.assists > 0) '${l.csvAssists}: ${stats.assists}',
+              if (stats.yellows > 0) '${l.csvYellows}: ${stats.yellows}',
+              if (stats.reds > 0) l.csvRed,
+            ].join(' · '),
+          ),
+          // Cuándo ha marcado: un balón por gol y el minuto de cada uno.
+          if (stats.goals > 0)
+            Text(
+              goalMinutes.isEmpty
+                  ? '⚽ ${stats.goals}'
+                  : goalMinutes.map((m) => '⚽ $m').join('   '),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: Theme.of(context).colorScheme.onSurface,
+              ),
+            ),
+        ],
+      ),
+      trailing: Text(
+        l.totalMin(stats.minutes),
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+      ),
+      onTap: () =>
+          context.go('/teams/${match.teamId}/matches/${match.id}/summary'),
     );
   }
 }

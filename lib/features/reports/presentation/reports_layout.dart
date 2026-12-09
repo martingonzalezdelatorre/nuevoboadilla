@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/widgets/page_frame.dart';
 
 /// Pantalla de informes, igual en la app y en el panel.
 class ReportsLayout extends StatelessWidget {
@@ -8,46 +8,12 @@ class ReportsLayout extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ColoredBox(
-      color: theme.brightness == Brightness.light
-          ? AppColors.mist
-          : theme.scaffoldBackgroundColor,
-      child: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Informes',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      'Consulta y exporta los datos de tu temporada',
-                      style: TextStyle(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    ...children,
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PageFrame(
+    title: 'Informes',
+    subtitle: 'Consulta y exporta los datos de tu temporada',
+    maxWidth: 900,
+    children: children,
+  );
 }
 
 /// Un apartado de informes: título y filas o botones dentro de una tarjeta.
@@ -66,27 +32,27 @@ class ReportSection extends StatelessWidget {
   final String empty;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Text(
-            title,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-        ),
-        if (children.isEmpty)
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: SurfaceCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Text(empty),
-          )
-        else
-          ...children,
-      ],
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+            child: SectionHeader(title),
+          ),
+          if (children.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Text(empty),
+            )
+          else
+            ...children,
+          const SizedBox(height: 6),
+        ],
+      ),
     ),
   );
 }

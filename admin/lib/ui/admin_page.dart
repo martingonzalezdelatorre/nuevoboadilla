@@ -1,3 +1,5 @@
+import 'package:banquillo/app/theme/app_colors.dart';
+import 'package:banquillo/app/widgets/page_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,35 +31,31 @@ class AdminPage extends ConsumerWidget {
     ];
     return PageBody(
       title: isAdmin ? 'Administración' : 'Mi club',
-      children: [
-        if (!isAdmin) ...[const ClubSummary(), const SizedBox(height: 20)],
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (isAdmin)
-                OutlinedButton.icon(
-                  onPressed: () => _newClub(context, ref),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Nuevo club'),
-                ),
-              if (clubId != null)
-                FilledButton.icon(
-                  onPressed: () => _editUser(context, ref, clubId, null),
-                  icon: const Icon(Icons.person_add),
-                  label: const Text('Nuevo usuario'),
-                ),
-              if (isAdmin)
-                TextButton.icon(
-                  onPressed: () => ref.invalidate(clubsProvider),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Buscar solicitudes'),
-                ),
-            ],
+      subtitle: isAdmin
+          ? 'Clubes, solicitudes, usuarios y categorías'
+          : 'Resumen, equipos y usuarios de tu club',
+      actions: [
+        if (isAdmin)
+          OutlinedButton.icon(
+            onPressed: () => _newClub(context, ref),
+            icon: const Icon(Icons.add),
+            label: const Text('Nuevo club'),
           ),
-        ),
+        if (clubId != null)
+          FilledButton.icon(
+            onPressed: () => _editUser(context, ref, clubId, null),
+            icon: const Icon(Icons.person_add),
+            label: const Text('Nuevo usuario'),
+          ),
+        if (isAdmin)
+          TextButton.icon(
+            onPressed: () => ref.invalidate(clubsProvider),
+            icon: const Icon(Icons.refresh),
+            label: const Text('Buscar solicitudes'),
+          ),
+      ],
+      children: [
+        if (!isAdmin) const ClubSummary(),
         if (pending.isNotEmpty) ...[
           const SectionTitle('Solicitudes pendientes'),
           for (final c in pending) _request(context, ref, c),
@@ -98,27 +96,24 @@ class AdminPage extends ConsumerWidget {
       return Column(
         children: [
           for (final t in teams)
-            Card(
-              child: ListTile(
-                title: Text(t.name),
-                subtitle: t.categoryLabel.isEmpty
-                    ? null
-                    : Text(t.categoryLabel),
-                onTap: () => context.go('/admin/team/${t.id}'),
-                trailing: Wrap(
-                  children: [
-                    IconButton(
-                      tooltip: 'Jugadores',
-                      icon: const Icon(Icons.format_list_numbered),
-                      onPressed: () => context.go('/admin/team/${t.id}'),
-                    ),
-                    IconButton(
-                      tooltip: 'Editar equipo',
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => _editTeam(context, ref, t),
-                    ),
-                  ],
-                ),
+            ListCard(
+              leading: const IconChip(Icons.groups, color: AppColors.blue),
+              title: t.name,
+              subtitle: t.categoryLabel,
+              onTap: () => context.go('/admin/team/${t.id}'),
+              trailing: Wrap(
+                children: [
+                  IconButton(
+                    tooltip: 'Jugadores',
+                    icon: const Icon(Icons.format_list_numbered),
+                    onPressed: () => context.go('/admin/team/${t.id}'),
+                  ),
+                  IconButton(
+                    tooltip: 'Editar equipo',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => _editTeam(context, ref, t),
+                  ),
+                ],
               ),
             ),
         ],
@@ -207,24 +202,26 @@ class AdminPage extends ConsumerWidget {
       return Column(
         children: [
           for (final c in categories)
-            Card(
-              child: ListTile(
-                title: Text(c.name),
-                subtitle: Text(footballLabel(c.football)),
-                trailing: Wrap(
-                  children: [
-                    IconButton(
-                      tooltip: 'Editar categoría',
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => _editCategory(context, ref, c),
-                    ),
-                    IconButton(
-                      tooltip: 'Borrar categoría',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _deleteCategory(context, ref, c),
-                    ),
-                  ],
-                ),
+            ListCard(
+              leading: const IconChip(
+                Icons.category_outlined,
+                color: AppColors.violet,
+              ),
+              title: c.name,
+              subtitle: footballLabel(c.football),
+              trailing: Wrap(
+                children: [
+                  IconButton(
+                    tooltip: 'Editar categoría',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => _editCategory(context, ref, c),
+                  ),
+                  IconButton(
+                    tooltip: 'Borrar categoría',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _deleteCategory(context, ref, c),
+                  ),
+                ],
               ),
             ),
         ],
@@ -296,9 +293,11 @@ class AdminPage extends ConsumerWidget {
     ref.invalidate(categoriesProvider);
   }
 
-  Widget _request(BuildContext context, WidgetRef ref, Club club) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(12),
+  Widget _request(BuildContext context, WidgetRef ref, Club club) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: SurfaceCard(
+      radius: 18,
+      padding: const EdgeInsets.all(16),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -367,40 +366,38 @@ class AdminPage extends ConsumerWidget {
         (ref.watch(profileProvider).value?.isAdmin ?? false) ||
         user.role != 'club_admin';
     final assigned = [for (final id in user.teamIds) teams[id]?.name ?? '…'];
-    return Card(
-      child: ListTile(
-        title: Text(user.fullName.isEmpty ? user.email : user.fullName),
-        subtitle: Text(
-          [
-            user.email,
-            roleName(user.role),
-            if (user.role == 'trainer')
-              assigned.isEmpty ? 'Sin equipos' : assigned.join(', '),
-          ].join(' · '),
-        ),
-        trailing: !editable
-            ? null
-            : Wrap(
-                children: [
-                  if (user.role == 'trainer')
-                    IconButton(
-                      tooltip: 'Asignar equipos',
-                      icon: const Icon(Icons.groups),
-                      onPressed: () => _assignTeams(context, ref, clubId, user),
-                    ),
+    final name = user.fullName.isEmpty ? user.email : user.fullName;
+    return ListCard(
+      leading: TeamAvatar(name, size: 42),
+      title: name,
+      subtitle: [
+        user.email,
+        roleName(user.role),
+        if (user.role == 'trainer')
+          assigned.isEmpty ? 'Sin equipos' : assigned.join(', '),
+      ].join(' · '),
+      trailing: !editable
+          ? null
+          : Wrap(
+              children: [
+                if (user.role == 'trainer')
                   IconButton(
-                    tooltip: 'Editar',
-                    icon: const Icon(Icons.edit_outlined),
-                    onPressed: () => _editUser(context, ref, clubId, user),
+                    tooltip: 'Asignar equipos',
+                    icon: const Icon(Icons.groups),
+                    onPressed: () => _assignTeams(context, ref, clubId, user),
                   ),
-                  IconButton(
-                    tooltip: 'Eliminar',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _deleteUser(context, ref, clubId, user),
-                  ),
-                ],
-              ),
-      ),
+                IconButton(
+                  tooltip: 'Editar',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _editUser(context, ref, clubId, user),
+                ),
+                IconButton(
+                  tooltip: 'Eliminar',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _deleteUser(context, ref, clubId, user),
+                ),
+              ],
+            ),
     );
   }
 

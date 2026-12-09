@@ -1,3 +1,6 @@
+import 'package:banquillo/app/theme/app_colors.dart';
+import 'package:banquillo/app/widgets/page_frame.dart';
+import 'package:banquillo/features/auth/presentation/login_art.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -176,47 +179,55 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Form(
-                  key: _form,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Icon(
-                        _sent ? Icons.mark_email_read : Icons.sports_soccer,
-                        size: 48,
-                        color: theme.colorScheme.primary,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _sent ? 'Solicitud enviada' : 'Registra tu club',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 4),
-                      if (_sent)
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AppColors.hero),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: SurfaceCard(
+                radius: 28,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Form(
+                    key: _form,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: _sent
+                              ? Icon(
+                                  Icons.mark_email_read,
+                                  size: 56,
+                                  color: theme.colorScheme.primary,
+                                )
+                              : const BanquilloLogo(size: 64),
+                        ),
+                        const SizedBox(height: 8),
                         Text(
-                          'Te avisaremos en ${_email.text.trim()} cuando el '
-                          'club esté aprobado. Después podrás entrar con ese '
-                          'correo y tu contraseña.',
+                          _sent ? 'Solicitud enviada' : 'Registra tu club',
                           textAlign: TextAlign.center,
-                        )
-                      else
-                        ..._formFields(context),
-                      const SizedBox(height: 12),
-                      TextButton(
-                        onPressed: () => context.go('/login'),
-                        child: const Text('Volver al inicio de sesión'),
-                      ),
-                    ],
+                          style: theme.textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 4),
+                        if (_sent)
+                          Text(
+                            'Te avisaremos en ${_email.text.trim()} cuando el '
+                            'club esté aprobado. Después podrás entrar con ese '
+                            'correo y tu contraseña.',
+                            textAlign: TextAlign.center,
+                          )
+                        else
+                          ..._formFields(context),
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: () => context.go('/login'),
+                          child: const Text('Volver al inicio de sesión'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

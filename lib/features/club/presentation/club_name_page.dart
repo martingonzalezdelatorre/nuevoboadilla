@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/theme/app_theme.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../app/widgets/page_frame.dart';
+import '../../auth/presentation/login_art.dart' show BanquilloLogo;
 import '../../../l10n/app_localizations.dart';
 import '../domain/club_repository.dart';
 import 'providers.dart';
@@ -37,59 +39,62 @@ class _ClubNamePageState extends ConsumerState<ClubNamePage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Form(
-                key: _key,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Icon(
-                      Icons.shield_outlined,
-                      size: 64,
-                      color: AppTheme.pitch,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AppColors.hero),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: SurfaceCard(
+                  radius: 28,
+                  padding: const EdgeInsets.all(28),
+                  child: Form(
+                    key: _key,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Center(child: BanquilloLogo(size: 72)),
+                        const SizedBox(height: 16),
+                        Text(
+                          l.clubNamePrompt,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(l.clubNameHelp, textAlign: TextAlign.center),
+                        const SizedBox(height: 24),
+                        TextFormField(
+                          controller: _name,
+                          autofocus: true,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.done,
+                          maxLength: 80,
+                          decoration: InputDecoration(
+                            labelText: l.clubNameHint,
+                          ),
+                          validator: (v) {
+                            final n = cleanClubName(v ?? '');
+                            if (n.isEmpty) return l.required;
+                            if (n.length < 2) return l.clubNameMin;
+                            return null;
+                          },
+                          onFieldSubmitted: (_) => _save(),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: _saving ? null : _save,
+                          child: Text(l.clubNameContinue),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      l.clubNamePrompt,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(l.clubNameHelp, textAlign: TextAlign.center),
-                    const SizedBox(height: 24),
-                    TextFormField(
-                      controller: _name,
-                      autofocus: true,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.done,
-                      maxLength: 80,
-                      decoration: InputDecoration(
-                        labelText: l.clubNameHint,
-                        border: const OutlineInputBorder(),
-                      ),
-                      validator: (v) {
-                        final n = cleanClubName(v ?? '');
-                        if (n.isEmpty) return l.required;
-                        if (n.length < 2) return l.clubNameMin;
-                        return null;
-                      },
-                      onFieldSubmitted: (_) => _save(),
-                    ),
-                    const SizedBox(height: 12),
-                    FilledButton(
-                      onPressed: _saving ? null : _save,
-                      child: Text(l.clubNameContinue),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),

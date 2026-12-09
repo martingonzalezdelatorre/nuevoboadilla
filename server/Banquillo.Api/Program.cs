@@ -4,26 +4,28 @@ using System.Threading.RateLimiting;
 using Banquillo.Api;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
-Dapper.DefaultTypeMap.MatchNamesWithUnderscores = true;
-
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddSingleton<Db>();
+var connection = builder.Configuration.GetConnectionString("Banquillo");
+builder.Services.AddDbContext<Schema>(o => o.UseSqlServer(connection));
 
 if (args is ["create-user" or "create-admin", ..])
 {
-    return await CreateUser.RunAsync(args, new Db(builder.Configuration));
+    await using var db = new Schema(Schema.Options(connection));
+    return await CreateUser.RunAsync(args, db);
 }
 
 if (args is ["set-password", ..])
 {
-    return await CreateUser.SetPasswordAsync(args, new Db(builder.Configuration));
+    await using var db = new Schema(Schema.Options(connection));
+    return await CreateUser.SetPasswordAsync(args, db);
 }
 
 if (args is ["migrate"])
 {
-    return await Migrate.RunAsync(builder.Configuration.GetConnectionString("Banquillo"));
+    return await Migrate.RunAsync(connection);
 }
 
 var key = Auth.Key(builder.Configuration);

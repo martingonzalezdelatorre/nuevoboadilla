@@ -179,6 +179,29 @@ Future<void> registerCard(
   }
 }
 
+/// Lesión: se elige al jugador (del campo o del banquillo, no expulsado).
+Future<void> registerInjury(
+  BuildContext context,
+  WidgetRef ref,
+  LiveMatch live,
+  int matchId,
+) async {
+  final l = AppLocalizations.of(context);
+  final candidates = [...live.onField, ...live.bench.where((p) => !p.sentOff)];
+  final who = await pickPlayer(
+    context,
+    title: l.pickInjuryPlayer,
+    players: candidates,
+  );
+  if (who == null || who == 0 || !context.mounted) return;
+  await runLive(
+    context,
+    () => ref
+        .read(liveRepositoryProvider)
+        .addInjury(matchId, who, DateTime.now()),
+  );
+}
+
 class _CardChoice extends StatelessWidget {
   const _CardChoice({
     required this.color,

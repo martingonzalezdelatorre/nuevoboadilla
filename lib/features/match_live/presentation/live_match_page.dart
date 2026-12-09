@@ -4,12 +4,16 @@ import 'package:go_router/go_router.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/widgets/page_frame.dart';
+import '../../../app/widgets/pitch_lines.dart';
+import '../../../app/widgets/pitch_view.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../match_setup/domain/match_setup.dart';
 import '../domain/live_match.dart';
 import '../../teams/presentation/providers.dart' show teamsProvider;
 import 'event_actions.dart';
+import 'live_stats_view.dart';
 import 'providers.dart';
 import 'timeline_view.dart';
 
@@ -43,7 +47,8 @@ Future<void> runLive(
   }
 }
 
-/// Pantalla del partido en curso: cronómetro, campo, banquillo y cambios.
+/// Pantalla del partido en curso: marcador, cronómetro, acciones rápidas,
+/// campo, banquillo, cronología y estadísticas.
 class LiveMatchPage extends ConsumerStatefulWidget {
   const LiveMatchPage({super.key, required this.teamId, required this.matchId});
   final int teamId;
@@ -88,6 +93,7 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
         final wide = isWide(context);
         final now = ref.watch(tickProvider).value ?? DateTime.now();
         final selected = ref.watch(selectionProvider);
+        final height = MediaQuery.sizeOf(context).height;
 
         final teamName =
             ref
@@ -99,26 +105,23 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
             '';
 
         // Móviles de poca altura: cabecera y botones más compactos.
-        final compact = MediaQuery.sizeOf(context).height < 720;
+        final compact = height < 720;
 
-        final header = Column(
-          children: [
-            _ClockHeader(
-              live: live,
-              now: now,
-              teamName: teamName,
-              compact: compact,
-            ),
-            _Controls(
-              live: live,
-              matchId: widget.matchId,
-              teamId: widget.teamId,
-              compact: compact,
-            ),
-            if (selected != null)
-              _SelectionHint(live: live, selected: selected),
-          ],
+        final header = _MatchHeader(
+          live: live,
+          now: now,
+          teamName: teamName,
+          compact: compact,
         );
+        final controls = _Controls(
+          live: live,
+          matchId: widget.matchId,
+          teamId: widget.teamId,
+          compact: compact,
+        );
+        final hint = selected == null
+            ? const SizedBox.shrink()
+            : _SelectionHint(live: live, selected: selected);
 
         final field = _Zone(
           live: live,
@@ -133,36 +136,28 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
           onField: false,
         );
         final history = TimelineView(live: live, matchId: widget.matchId);
+        final stats = LiveStatsView(live: live, now: now);
 
         final appBar = AppBar(
           leading: BackButton(
             onPressed: () => context.go('/teams/${widget.teamId}/matches'),
           ),
           title: Text(live.info.opponent),
-          actions: [
-            if (wide)
-              Builder(
-                builder: (c) => TextButton.icon(
-                  onPressed: () => Scaffold.of(c).openEndDrawer(),
-                  icon: const Icon(Icons.history),
-                  label: Text(l.history),
-                ),
-              ),
-            const SizedBox(width: 8),
-          ],
         );
 
-        // Móvil en horizontal (poca altura): el cronómetro y los botones van
-        // en un panel lateral con scroll para no robar sitio a los jugadores.
-        if (wide && MediaQuery.sizeOf(context).height < 520) {
+        // Móvil en horizontal (poca altura): cabecera y botones en un panel
+        // lateral con scroll para no robar sitio a los jugadores.
+        if (wide && height < 520) {
           return Scaffold(
+            backgroundColor: Theme.of(context).pageColor,
             appBar: appBar,
-            endDrawer: Drawer(width: 420, child: SafeArea(child: history)),
             body: Row(
               children: [
                 SizedBox(
-                  width: 320,
-                  child: SingleChildScrollView(child: header),
+                  width: 340,
+                  child: SingleChildScrollView(
+                    child: Column(children: [header, controls, hint]),
+                  ),
                 ),
                 const VerticalDivider(width: 1),
                 Expanded(child: field),
@@ -173,20 +168,58 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
           );
         }
 
+        // Tablet, escritorio y web: campo y banquillo a la izquierda;
+        // cronología y estadísticas siempre visibles a la derecha.
         if (wide) {
           return Scaffold(
+            backgroundColor: Theme.of(context).pageColor,
             appBar: appBar,
-            endDrawer: Drawer(width: 420, child: SafeArea(child: history)),
             body: Column(
               children: [
                 header,
+                controls,
+                hint,
                 Expanded(
-                  child: Row(
-                    children: [
-                      Expanded(child: field),
-                      const VerticalDivider(width: 1),
-                      Expanded(child: bench),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: _FieldPanel(
+                            live: live,
+                            now: now,
+                            matchId: widget.matchId,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 4,
+                          child: DefaultTabController(
+                            length: 2,
+                            child: SurfaceCard(
+                              padding: EdgeInsets.zero,
+                              child: Column(
+                                children: [
+                                  const TabBar(
+                                    tabs: [
+                                      Tab(text: 'Cronología'),
+                                      Tab(text: 'Estadísticas'),
+                                    ],
+                                  ),
+                                  Expanded(
+                                    child: TabBarView(
+                                      children: [history, stats],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -194,10 +227,12 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
           );
         }
 
-        // Móvil: una columna con pestañas Campo / Banquillo / Historial.
+        // Móvil: cabecera arriba y pestañas Campo / Banquillo / Cronología /
+        // Estadísticas.
         return DefaultTabController(
-          length: 3,
+          length: 4,
           child: Scaffold(
+            backgroundColor: Theme.of(context).pageColor,
             appBar: appBar,
             // Con el menú inferior fijo, en móviles pequeños la cabecera podía
             // dejar sin sitio a los jugadores: se limita para reservar un
@@ -212,17 +247,24 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
                   children: [
                     ConstrainedBox(
                       constraints: BoxConstraints(maxHeight: maxHeader),
-                      child: SingleChildScrollView(child: header),
+                      child: SingleChildScrollView(
+                        child: Column(children: [header, controls, hint]),
+                      ),
                     ),
                     TabBar(
+                      isScrollable: true,
+                      tabAlignment: TabAlignment.start,
                       tabs: [
                         Tab(text: '${l.zoneField} (${live.onField.length})'),
                         Tab(text: '${l.zoneBench} (${live.bench.length})'),
-                        Tab(text: l.history),
+                        Tab(text: 'Cronología'),
+                        Tab(text: 'Estadísticas'),
                       ],
                     ),
                     Expanded(
-                      child: TabBarView(children: [field, bench, history]),
+                      child: TabBarView(
+                        children: [field, bench, history, stats],
+                      ),
                     ),
                   ],
                 );
@@ -235,9 +277,9 @@ class _LiveMatchPageState extends ConsumerState<LiveMatchPage> {
   }
 }
 
-/// Cronómetro grande y marcador de la parte.
-class _ClockHeader extends StatelessWidget {
-  const _ClockHeader({
+/// Marcador, escudos y cronómetro sobre un fondo oscuro; en pausa, ámbar.
+class _MatchHeader extends StatelessWidget {
+  const _MatchHeader({
     required this.live,
     required this.now,
     required this.teamName,
@@ -263,78 +305,119 @@ class _ClockHeader extends StatelessWidget {
       ClockPhase.finished => l.matchFinishedLabel,
     };
 
-    return Container(
-      width: double.infinity,
-      // Marcador oscuro de alto contraste; en pausa cambia a ámbar.
-      color: clock.phase == ClockPhase.paused
-          ? const Color(0xFF6B4A0B)
-          : AppColors.night,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(color: Colors.white),
-        child: Column(
-          children: [
-            // Marcador en tiempo real: el equipo local va a la izquierda.
-            _Scoreboard(live: live, teamName: teamName, compact: compact),
-            Text(
-              clock.clockText(now),
-              style: TextStyle(
-                fontSize: compact ? 44 : 64,
-                fontWeight: FontWeight.w900,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-            Text(sub, style: const TextStyle(fontSize: 16)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Scoreboard extends StatelessWidget {
-  const _Scoreboard({
-    required this.live,
-    required this.teamName,
-    this.compact = false,
-  });
-  final LiveMatch live;
-  final String teamName;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
     final home = live.info.isHome;
     final left = home ? teamName : live.info.opponent;
     final right = home ? live.info.opponent : teamName;
     final leftGoals = home ? live.ourScore : live.rivalScore;
     final rightGoals = home ? live.rivalScore : live.ourScore;
-    const name = TextStyle(fontSize: 16, fontWeight: FontWeight.w700);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Row(
+
+    Widget side(String name) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CrestRing(
+          highlight: name == teamName,
+          child: TeamAvatar(
+            name.isEmpty ? '?' : name,
+            size: compact ? 32 : 48,
+            onDark: true,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          name,
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            height: 1.15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+
+    final paused = clock.phase == ClockPhase.paused;
+    return Container(
+      width: double.infinity,
+      color: paused ? const Color(0xFF6B4A0B) : AppColors.night,
+      child: Stack(
         children: [
-          Expanded(
-            child: Text(
-              left,
-              textAlign: TextAlign.end,
-              overflow: TextOverflow.ellipsis,
-              style: name,
-            ),
+          const Positioned.fill(
+            child: CustomPaint(painter: PitchLinesPainter()),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              '$leftGoals - $rightGoals',
-              style: TextStyle(
-                fontSize: compact ? 26 : 36,
-                fontWeight: FontWeight.w900,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
+            padding: EdgeInsets.symmetric(
+              vertical: compact ? 8 : 14,
+              horizontal: 12,
             ),
-          ),
-          Expanded(
-            child: Text(right, overflow: TextOverflow.ellipsis, style: name),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: side(left)),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$leftGoals - $rightGoals',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: compact ? 38 : 56,
+                        height: 1.0,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -2,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: paused ? AppColors.amber : AppColors.green,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            paused ? Icons.pause : Icons.timer_outlined,
+                            size: compact ? 16 : 20,
+                            color: AppColors.night,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            clock.clockText(now),
+                            style: TextStyle(
+                              color: AppColors.night,
+                              fontSize: compact ? 22 : 30,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      sub,
+                      style: const TextStyle(
+                        color: Color(0xFF9FB3C8),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ],
+                ),
+                Expanded(child: side(right)),
+              ],
+            ),
           ),
         ],
       ),
@@ -342,7 +425,8 @@ class _Scoreboard extends StatelessWidget {
   }
 }
 
-/// Botones del cronómetro según la fase del partido.
+/// Acciones rápidas (gol, tarjeta, lesión...) y botones del cronómetro según
+/// la fase del partido.
 class _Controls extends ConsumerWidget {
   const _Controls({
     required this.live,
@@ -498,31 +582,59 @@ class _Controls extends ConsumerWidget {
       );
     }
 
-    // Goles y tarjetas: disponibles mientras el partido está en marcha
-    // (corriendo, en pausa o en el descanso).
+    // Goles, tarjetas y lesiones: disponibles mientras el partido está en
+    // marcha (corriendo, en pausa o en el descanso).
     final inPlay =
         clock.phase == ClockPhase.running ||
         clock.phase == ClockPhase.paused ||
         clock.phase == ClockPhase.betweenPeriods;
+    Widget quick(
+      IconData icon,
+      String label,
+      Color color,
+      VoidCallback onTap, {
+      bool solid = false,
+    }) => FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: solid ? color : color.withAlpha(30),
+        foregroundColor: solid ? Colors.white : color,
+      ),
+      onPressed: onTap,
+      icon: Icon(icon),
+      label: Text(label),
+    );
     final eventButtons = <Widget>[
       if (inPlay) ...[
-        FilledButton.tonalIcon(
-          onPressed: () => registerGoal(context, ref, live, matchId),
-          icon: const Icon(Icons.sports_soccer),
-          label: Text(l.goalBtn),
+        quick(
+          Icons.sports_soccer,
+          l.goalBtn,
+          AppColors.greenStrong,
+          () => registerGoal(context, ref, live, matchId),
+          solid: true,
         ),
-        OutlinedButton(
-          onPressed: () => registerOpponentGoal(context, ref, matchId),
-          child: Text(l.opponentGoalBtn),
+        quick(
+          Icons.sports_soccer_outlined,
+          l.opponentGoalBtn,
+          AppColors.rose,
+          () => registerOpponentGoal(context, ref, matchId),
         ),
-        OutlinedButton(
-          onPressed: () => registerOwnGoal(context, ref, live, matchId),
-          child: Text(l.ownGoalBtn),
+        quick(
+          Icons.undo,
+          l.ownGoalBtn,
+          AppColors.amber,
+          () => registerOwnGoal(context, ref, live, matchId),
         ),
-        FilledButton.tonalIcon(
-          onPressed: () => registerCard(context, ref, live, matchId),
-          icon: const Icon(Icons.style),
-          label: Text(l.cardBtn),
+        quick(
+          Icons.style,
+          l.cardBtn,
+          AppColors.amber,
+          () => registerCard(context, ref, live, matchId),
+        ),
+        quick(
+          Icons.healing,
+          l.injuryBtn,
+          AppColors.violet,
+          () => registerInjury(context, ref, live, matchId),
         ),
       ],
     ];
@@ -535,12 +647,12 @@ class _Controls extends ConsumerWidget {
       children: children,
     );
     final content = Padding(
-      padding: EdgeInsets.all(compact ? 4 : 8),
+      padding: EdgeInsets.all(compact ? 6 : 10),
       child: Column(
         children: [
           if (eventButtons.isNotEmpty) row(eventButtons),
           if (eventButtons.isNotEmpty && buttons.isNotEmpty)
-            SizedBox(height: compact ? 4 : 8),
+            SizedBox(height: compact ? 6 : 8),
           if (buttons.isNotEmpty) row(buttons),
         ],
       ),
@@ -584,13 +696,136 @@ class _SelectionHint extends StatelessWidget {
     final onField = p.isOnField(live.clock);
     return Container(
       width: double.infinity,
-      color: Theme.of(context).colorScheme.primaryContainer,
-      padding: const EdgeInsets.all(8),
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      decoration: BoxDecoration(
+        color: AppColors.green.withAlpha(36),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.green),
+      ),
+      padding: const EdgeInsets.all(10),
       child: Text(
         '${l.selectedPlayer('${p.number} ${p.player.fullName}')} · '
         '${onField ? l.pickIn : l.pickOut}',
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+/// Cambio con un toque: el primero queda seleccionado; al tocar uno de la otra
+/// zona se hace el cambio con el minuto actual. Vale en cualquier orden.
+Future<void> _selectOrSwap(
+  BuildContext context,
+  WidgetRef ref,
+  LiveMatch live,
+  int matchId,
+  LivePlayer p,
+) async {
+  final phase = live.clock.phase;
+  if (phase == ClockPhase.notStarted || phase == ClockPhase.finished) return;
+  if (p.sentOff) return; // un expulsado no interviene en cambios
+  final sel = ref.read(selectionProvider);
+  final notifier = ref.read(selectionProvider.notifier);
+  if (sel == null) return notifier.select(p.matchPlayerId);
+  if (sel == p.matchPlayerId) return notifier.select(null);
+
+  final other = live.playerById(sel);
+  if (other == null || other.isOnField(live.clock) == p.isOnField(live.clock)) {
+    // Misma zona: cambia la selección.
+    return notifier.select(p.matchPlayerId);
+  }
+  final out = other.isOnField(live.clock) ? other : p;
+  final inn = other.isOnField(live.clock) ? p : other;
+  notifier.select(null);
+  await runLive(
+    context,
+    () => ref
+        .read(liveRepositoryProvider)
+        .substitute(
+          matchId,
+          out.matchPlayerId,
+          inn.matchPlayerId,
+          DateTime.now(),
+        ),
+  );
+}
+
+/// Campo táctico con los jugadores en juego y, debajo, el banquillo. Tocar a
+/// uno del campo y a uno del banquillo (o al revés) hace el cambio.
+class _FieldPanel extends ConsumerWidget {
+  const _FieldPanel({
+    required this.live,
+    required this.now,
+    required this.matchId,
+  });
+  final LiveMatch live;
+  final DateTime now;
+  final int matchId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final selected = ref.watch(selectionProvider);
+    final nowSecond = live.clock.secondAt(now);
+    String minutes(LivePlayer p) =>
+        "${MinutesCalculator.minutes(p.playedSeconds(nowSecond))}'";
+    return SurfaceCard(
+      padding: const EdgeInsets.all(12),
+      child: ListView(
+        children: [
+          SectionHeader(
+            '${l.zoneField} (${live.onField.length})',
+            icon: Icons.stadium_outlined,
+          ),
+          const SizedBox(height: 10),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: PitchView(
+                aspectRatio: 0.95,
+                players: [
+                  for (final p in live.onField)
+                    PitchPlayer(
+                      number: p.number,
+                      name: p.player.firstName,
+                      position: p.player.position,
+                      highlight: p.yellowCount > 0,
+                      selected: selected == p.matchPlayerId,
+                      caption: minutes(p),
+                      onTap: () =>
+                          _selectOrSwap(context, ref, live, matchId, p),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          SectionHeader(
+            '${l.zoneBench} (${live.bench.length})',
+            icon: Icons.event_seat_outlined,
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final p in live.bench)
+                SizedBox(
+                  width: 112,
+                  height: 112,
+                  child: _PlayerTile(
+                    player: p,
+                    minutes: MinutesCalculator.minutes(
+                      p.playedSeconds(nowSecond),
+                    ),
+                    selected: selected == p.matchPlayerId,
+                    onTap: () => _selectOrSwap(context, ref, live, matchId, p),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -609,39 +844,6 @@ class _Zone extends ConsumerWidget {
   final int matchId;
   final bool onField;
 
-  /// Cambio con un toque: el primero queda seleccionado; al tocar uno de la
-  /// otra zona se hace el cambio con el minuto actual. Vale en cualquier orden.
-  Future<void> _tap(BuildContext context, WidgetRef ref, LivePlayer p) async {
-    final phase = live.clock.phase;
-    if (phase == ClockPhase.notStarted || phase == ClockPhase.finished) return;
-    if (p.sentOff) return; // un expulsado no interviene en cambios
-    final sel = ref.read(selectionProvider);
-    final notifier = ref.read(selectionProvider.notifier);
-    if (sel == null) return notifier.select(p.matchPlayerId);
-    if (sel == p.matchPlayerId) return notifier.select(null);
-
-    final other = live.playerById(sel);
-    if (other == null ||
-        other.isOnField(live.clock) == p.isOnField(live.clock)) {
-      // Misma zona: cambia la selección.
-      return notifier.select(p.matchPlayerId);
-    }
-    final out = other.isOnField(live.clock) ? other : p;
-    final inn = other.isOnField(live.clock) ? p : other;
-    notifier.select(null);
-    await runLive(
-      context,
-      () => ref
-          .read(liveRepositoryProvider)
-          .substitute(
-            matchId,
-            out.matchPlayerId,
-            inn.matchPlayerId,
-            DateTime.now(),
-          ),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
@@ -653,7 +855,7 @@ class _Zone extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
           child: Text(
             '${onField ? l.zoneField : l.zoneBench} (${players.length})',
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
@@ -666,10 +868,10 @@ class _Zone extends ConsumerWidget {
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: 160,
               mainAxisExtent: 132,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
             ),
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(12),
             children: [
               for (final p in players)
                 _PlayerTile(
@@ -678,7 +880,7 @@ class _Zone extends ConsumerWidget {
                     p.playedSeconds(nowSecond),
                   ),
                   selected: selected == p.matchPlayerId,
-                  onTap: () => _tap(context, ref, p),
+                  onTap: () => _selectOrSwap(context, ref, live, matchId, p),
                 ),
             ],
           ),
@@ -703,22 +905,25 @@ class _PlayerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final disabled = player.sentOff;
-    return Card(
-      elevation: selected ? 6 : 1,
+    final radius = BorderRadius.circular(16);
+    return Material(
       color: selected
-          ? scheme.primaryContainer
-          : (disabled ? scheme.surfaceContainerLowest : null),
+          ? AppColors.green.withAlpha(theme.isDark ? 50 : 36)
+          : disabled
+          ? scheme.surfaceContainerHighest
+          : theme.cardTheme.color,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: radius,
         side: BorderSide(
-          color: selected ? scheme.primary : Colors.transparent,
-          width: 4,
+          color: selected ? AppColors.green : scheme.outlineVariant,
+          width: selected ? 3 : 1,
         ),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: radius,
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(8),
@@ -732,14 +937,24 @@ class _PlayerTile extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        '${player.number}',
-                        style: TextStyle(
-                          fontSize: 40,
-                          fontWeight: FontWeight.w900,
-                          color: disabled ? scheme.onSurfaceVariant : null,
+                      Container(
+                        width: 48,
+                        height: 48,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: disabled ? scheme.outline : AppColors.night,
+                        ),
+                        child: Text(
+                          '${player.number}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
+                      const SizedBox(height: 4),
                       Text(
                         player.player.firstName,
                         maxLines: 1,
@@ -770,7 +985,7 @@ class _PlayerTile extends StatelessWidget {
                   ),
                 ),
               ),
-              // Tarjetas junto al jugador (los botones llegan en la fase 5).
+              // Tarjetas junto al jugador.
               Positioned(
                 right: 0,
                 top: 0,
