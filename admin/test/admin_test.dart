@@ -119,6 +119,19 @@ class FakeRepo implements AdminRepository {
     if (signInError != null) throw ApiException(signInError!);
   }
 
+  final recovered = <String>[];
+  @override
+  Future<void> forgotPassword(String email) async => recovered.add(email);
+  @override
+  Future<void> resetPassword(String token, String password) async =>
+      recovered.add('$token:$password');
+  String? renamed;
+  String? passwordChange;
+  @override
+  Future<void> updateName(String name) async => renamed = name;
+  @override
+  Future<void> changePassword(String current, String next) async =>
+      passwordChange = '$current>$next';
   @override
   Future<void> signOut() async {}
   @override
@@ -354,6 +367,20 @@ void main() {
     expect(find.textContaining('pendiente de aprobación'), findsOneWidget);
   });
 
+  testWidgets('recuperar contraseña: pide el correo y avisa', (t) async {
+    final repo = FakeRepo(signedInAtStart: false);
+    await t.pumpWidget(_app(repo));
+    await t.pumpAndSettle();
+    await t.tap(find.text('¿Has olvidado la contraseña?'));
+    await t.pumpAndSettle();
+    expect(find.text('Recupera tu contraseña'), findsOneWidget);
+    await t.enterText(find.byType(TextFormField), 'ana@club.test');
+    await t.tap(find.text('Enviar enlace'));
+    await t.pumpAndSettle();
+    expect(repo.recovered, ['ana@club.test']);
+    expect(find.text('Revisa tu correo'), findsOneWidget);
+  });
+
   Future<void> open(WidgetTester t, FakeRepo repo, String tab) async {
     t.view.physicalSize = const Size(1280, 1500);
     t.view.devicePixelRatio = 1;
@@ -367,6 +394,28 @@ void main() {
     await t.pump(const Duration(milliseconds: 200));
     await t.pump(const Duration(milliseconds: 200));
   }
+
+  testWidgets('ajustes: cambia el nombre y la contraseña', (t) async {
+    final repo = FakeRepo();
+    await open(t, repo, 'Ajustes');
+    await t.tap(find.text('Editar nombre'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'Ana María');
+    await t.tap(find.text('Guardar'));
+    await t.pumpAndSettle();
+    expect(repo.renamed, 'Ana María');
+
+    await t.tap(find.text('Cambiar contraseña'));
+    await t.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    await t.enterText(fields.at(0), 'vieja1234');
+    await t.enterText(fields.at(1), 'nueva1234');
+    await t.enterText(fields.at(2), 'nueva1234');
+    await t.tap(find.text('Cambiar'));
+    await t.pumpAndSettle();
+    expect(repo.passwordChange, 'vieja1234>nueva1234');
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets('estadísticas: balance y comparativa de equipos', (t) async {
     await open(t, FakeRepo(), 'Estadísticas');

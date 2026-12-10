@@ -421,7 +421,7 @@ class _LinesPainter extends CustomPainter {
 const _palette = [
   AppColors.green,
   Color(0xFF3B82F6),
-  Color(0xFF1B7F4B),
+  Color(0xFF2E7D5E),
   Color(0xFFF2A93B),
   Color(0xFF8B5CF6),
   Color(0xFF64748B),

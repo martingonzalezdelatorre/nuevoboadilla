@@ -385,7 +385,7 @@ class TeamAvatar extends StatelessWidget {
 
   static const _colors = [
     Color(0xFF2563EB),
-    Color(0xFF1B7F4B),
+    Color(0xFF2E7D5E),
     Color(0xFFD9363E),
     Color(0xFF7C3AED),
     Color(0xFFB7791F),

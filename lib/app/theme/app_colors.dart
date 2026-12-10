@@ -2,26 +2,26 @@ import 'package:flutter/material.dart';
 
 /// Colores y medidas de la identidad de Banquillo, comunes a la app y al panel.
 abstract final class AppColors {
-  static const night = Color(0xFF101C2B);
+  static const night = Color(0xFF16212F);
 
   /// Un tono más claro que [night], para degradados y elementos sobre él.
-  static const nightSoft = Color(0xFF182A40);
+  static const nightSoft = Color(0xFF1E2D40);
 
   /// Fondo claro de los paneles.
   static const mist = Color(0xFFF4F7FA);
 
   /// Verde de marca: acentos, enlaces e iconos.
-  static const green = Color(0xFF35BD75);
+  static const green = Color(0xFF5BB892);
 
   /// Verde de los botones: con texto blanco se lee también al sol.
-  static const greenStrong = Color(0xFF1B7F4B);
+  static const greenStrong = Color(0xFF2E7D5E);
 
   // Acentos para distinguir de un vistazo cada área (iconos y datos).
-  static const blue = Color(0xFF3B82F6);
-  static const amber = Color(0xFFF59E0B);
-  static const violet = Color(0xFF8B5CF6);
-  static const rose = Color(0xFFE5484D);
-  static const teal = Color(0xFF14B8A6);
+  static const blue = Color(0xFF5B8DC9);
+  static const amber = Color(0xFFD9A441);
+  static const violet = Color(0xFF8F80C4);
+  static const rose = Color(0xFFD76A6A);
+  static const teal = Color(0xFF52A9A4);
 
   /// Borde fino de tarjetas.
   static const line = Color(0xFFE3E9F0);
@@ -35,7 +35,7 @@ abstract final class AppColors {
   static const hero = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF101C2B), Color(0xFF14543A), Color(0xFF1B7F4B)],
+    colors: [Color(0xFF16212F), Color(0xFF1F4A3E), Color(0xFF2E7D5E)],
     stops: [0, 0.62, 1],
   );
 }

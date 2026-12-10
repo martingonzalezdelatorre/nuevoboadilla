@@ -30,13 +30,13 @@ final syncUserNameProvider = StreamProvider<String?>(
   (ref) => ref.watch(apiClientProvider).watchSetting(ApiClient.kUserName),
 );
 
-/// Hay servidor en el que iniciar sesión (se compiló con `API_URL`).
-final loginAvailableProvider = Provider<bool>((ref) => ApiClient.configured);
-
-/// Marca de que el login de bienvenida ya se pasó.
-final loginDoneProvider = StreamProvider<String?>(
-  (ref) => ref.watch(apiClientProvider).watchSetting(ApiClient.kLoginDone),
+/// Perfil de la cuenta conectada (`trainer`, `coordinator`…).
+final syncRoleProvider = StreamProvider<String?>(
+  (ref) => ref.watch(apiClientProvider).watchSetting(ApiClient.kRole),
 );
+
+/// La app pide iniciar sesión al abrirse. Solo los tests lo desactivan.
+final loginAvailableProvider = Provider<bool>((ref) => true);
 
 /// Hay un inicio de sesión en marcha desde el login de bienvenida.
 class SigningIn extends Notifier<bool> {

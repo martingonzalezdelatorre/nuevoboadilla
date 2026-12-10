@@ -10,13 +10,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// Actas de la RFFM (datos reales, reducidos al JSON del partido): un juvenil,
 /// con cambios anotados, y un infantil, sin ellos.
 void main() {
-  final juvenil = File('test/fixtures/rffm_acta_juvenil.html')
-      .readAsStringSync();
-  final infantil = File('test/fixtures/rffm_acta_infantil.html')
-      .readAsStringSync();
-  final juvenilText = File('test/fixtures/rffm_acta_juvenil.txt')
-      .readAsStringSync()
-      .replaceAll('\r\n', '\n');
+  final juvenil = File(
+    'test/fixtures/rffm_acta_juvenil.html',
+  ).readAsStringSync();
+  final infantil = File(
+    'test/fixtures/rffm_acta_infantil.html',
+  ).readAsStringSync();
+  final juvenilText = File(
+    'test/fixtures/rffm_acta_juvenil.txt',
+  ).readAsStringSync().replaceAll('\r\n', '\n');
 
   // Plantilla con algunos jugadores del juvenil (nombre y apellidos al revés
   // que en el acta, y uno con otro dorsal).
@@ -227,8 +229,10 @@ void main() {
           reason: p.player.fullName,
         );
       }
-      expect(plan.events.where((e) => e.type == EventType.substitution),
-          isEmpty);
+      expect(
+        plan.events.where((e) => e.type == EventType.substitution),
+        isEmpty,
+      );
     });
 
     test('goles propios y resultado', () {
@@ -281,7 +285,12 @@ void main() {
 
     test('la roja deja al jugador sin jugar desde ese minuto', () {
       final p = plan([
-        const ActaCard(code: '3', name: 'APELLIDO3, NOMBRE3', minute: 60, red: true),
+        const ActaCard(
+          code: '3',
+          name: 'APELLIDO3, NOMBRE3',
+          minute: 60,
+          red: true,
+        ),
       ]);
       final three = byNumber(p, 3);
       expect(three.sentOff, isTrue);
@@ -309,7 +318,12 @@ void main() {
 
     test('sin cambios en el acta, la roja también corta al suplente', () {
       final p = plan([
-        const ActaCard(code: '12', name: 'APELLIDO12, NOMBRE12', minute: 55, red: true),
+        const ActaCard(
+          code: '12',
+          name: 'APELLIDO12, NOMBRE12',
+          minute: 55,
+          red: true,
+        ),
       ], registered: false);
       // Suplente: entra en la 2.ª parte (45') y la roja es al 55'.
       expect(byNumber(p, 12).minutes, 10);
@@ -375,10 +389,14 @@ void main() {
       expect(a.home.players, hasLength(14));
       expect(a.away.players, hasLength(17));
       expect(a.home.players.where((p) => p.starter), hasLength(11));
-      expect(a.home.players.firstWhere((p) => p.number == 25).name,
-          'MONREAL ROBERTO, PABLO');
-      expect(a.away.players.firstWhere((p) => p.number == 31).name,
-          'CATALA FERNANDEZ DEL POZO, FRANCISCO');
+      expect(
+        a.home.players.firstWhere((p) => p.number == 25).name,
+        'MONREAL ROBERTO, PABLO',
+      );
+      expect(
+        a.away.players.firstWhere((p) => p.number == 31).name,
+        'CATALA FERNANDEZ DEL POZO, FRANCISCO',
+      );
       expect(a.home.subs, hasLength(3));
       expect(a.away.subs, hasLength(6));
       expect(a.home.goals.map((g) => g.minute), [31, 85, 88]);
@@ -414,11 +432,19 @@ void main() {
 
     test('aguanta líneas que el OCR junta en una', () {
       final joined = juvenilText
-          .replaceAll("\nGONZALEZ FERRERO, NICOLAS\n\n (31')", "\nGONZALEZ FERRERO, NICOLAS (31')")
-          .replaceAll('\n25\nMONREAL ROBERTO, PABLO', '\n25 MONREAL ROBERTO, PABLO');
+          .replaceAll(
+            "\nGONZALEZ FERRERO, NICOLAS\n\n (31')",
+            "\nGONZALEZ FERRERO, NICOLAS (31')",
+          )
+          .replaceAll(
+            '\n25\nMONREAL ROBERTO, PABLO',
+            '\n25 MONREAL ROBERTO, PABLO',
+          );
       final a = parseActaText(joined)!;
-      expect(a.home.players.firstWhere((p) => p.number == 25).name,
-          'MONREAL ROBERTO, PABLO');
+      expect(
+        a.home.players.firstWhere((p) => p.number == 25).name,
+        'MONREAL ROBERTO, PABLO',
+      );
       expect(a.home.goals.map((g) => g.minute), [31, 85, 88]);
     });
 

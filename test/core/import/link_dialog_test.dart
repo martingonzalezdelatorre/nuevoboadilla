@@ -10,9 +10,7 @@ void main() {
         locale: const Locale('es'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ImportSourceBar(allowLink: true, onText: onText),
-        ),
+        home: Scaffold(body: ImportSourceBar(allowLink: true, onText: onText)),
       ),
     );
     await tester.tap(find.text('Enlace'));

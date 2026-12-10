@@ -1,13 +1,42 @@
 import 'package:banquillo/app/widgets/settings_layout.dart';
+import 'package:banquillo/features/auth/presentation/account_actions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/admin_repository.dart';
 import '../data/providers.dart';
 import 'common.dart';
 
-/// Datos de la cuenta y cierre de sesión.
+/// Datos de la cuenta, cambio de nombre y de contraseña, y cierre de sesión.
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
+
+  Future<void> _run(
+    BuildContext context,
+    Future<void> Function() action,
+    String done,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await action();
+      messenger.showSnackBar(SnackBar(content: Text(done)));
+    } on ApiException catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(switch (e.status) {
+            403 => 'La contraseña actual no es correcta.',
+            400 =>
+              'Revisa los datos: la contraseña nueva necesita 8 caracteres.',
+            _ => 'El servidor ha fallado (${e.status}).',
+          }),
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No se pudo conectar con el servidor.')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -59,12 +88,49 @@ class SettingsPage extends ConsumerWidget {
             );
           }),
           const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: () => ref.read(repositoryProvider).signOut(),
-              icon: const Icon(Icons.logout),
-              label: const Text('Cerrar sesión'),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.edit_outlined),
+                  title: const Text('Editar nombre'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    final repo = ref.read(repositoryProvider);
+                    final name = await askName(
+                      context,
+                      profile.value?.fullName ?? '',
+                    );
+                    if (name == null || !context.mounted) return;
+                    await _run(context, () async {
+                      await repo.updateName(name);
+                      ref.invalidate(profileProvider);
+                    }, 'Nombre actualizado.');
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.lock_outline),
+                  title: const Text('Cambiar contraseña'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    final repo = ref.read(repositoryProvider);
+                    final r = await askPassword(context);
+                    if (r == null || !context.mounted) return;
+                    await _run(
+                      context,
+                      () => repo.changePassword(r.$1, r.$2),
+                      'Contraseña cambiada.',
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.logout),
+                  title: const Text('Cerrar sesión'),
+                  onTap: () => ref.read(repositoryProvider).signOut(),
+                ),
+              ],
             ),
           ),
         ],

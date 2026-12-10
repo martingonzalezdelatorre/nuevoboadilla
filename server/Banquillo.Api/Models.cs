@@ -4,6 +4,10 @@ namespace Banquillo.Api;
 
 public record LoginRequest(string? Email, string? Password);
 public record RefreshRequest(string? RefreshToken);
+public record ForgotRequest(string? Email);
+public record ProfileChanges(string? FullName);
+public record PasswordChange(string? CurrentPassword, string? NewPassword, string? RefreshToken);
+public record ResetRequest(string? Token, string? Password);
 
 public record ClubInput(string? Name);
 public record RegisterClubInput(

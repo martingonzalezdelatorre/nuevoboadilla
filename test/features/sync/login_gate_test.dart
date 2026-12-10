@@ -38,23 +38,55 @@ void main() {
     await close(t);
   });
 
-  testWidgets('se puede continuar sin cuenta y no vuelve a salir', (t) async {
+  testWidgets('lo primero es el login y no deja pasar sin cuenta', (t) async {
     await pump(t);
     expect(find.text('Bienvenido'), findsOneWidget);
-    await t.ensureVisible(find.text('Continuar sin cuenta'));
-    await t.tap(find.text('Continuar sin cuenta'));
-    await t.pumpAndSettle();
-    expect(find.text('dentro'), findsOneWidget);
+    expect(find.text('dentro'), findsNothing);
+    expect(find.text('Continuar sin cuenta'), findsNothing);
+    expect(find.text('¿Has olvidado la contraseña?'), findsOneWidget);
+    expect(
+      find.text('¿Tu club no está dado de alta? Regístralo'),
+      findsOneWidget,
+    );
+    await close(t);
+  });
 
+  testWidgets('el registro pide el club y los datos del usuario', (t) async {
+    await pump(t);
+    await t.ensureVisible(
+      find.text('¿Tu club no está dado de alta? Regístralo'),
+    );
+    await t.tap(find.text('¿Tu club no está dado de alta? Regístralo'));
+    await t.pumpAndSettle();
+    expect(find.text('Registra tu club'), findsOneWidget);
+    expect(find.text('Nombre del club'), findsOneWidget);
+    expect(find.text('Correo electrónico'), findsOneWidget);
+    await t.ensureVisible(find.text('Enviar solicitud'));
+    await t.tap(find.text('Enviar solicitud'));
+    await t.pumpAndSettle();
+    expect(find.text('Obligatorio'), findsWidgets);
+    expect(t.takeException(), isNull);
+    await close(t);
+  });
+
+  testWidgets('con sesión guardada entra; caducar el token no lo tapa', (
+    t,
+  ) async {
+    await t.runAsync(
+      () => ApiClient(db).setSetting(ApiClient.kClubName, 'CD Prueba'),
+    );
     await pump(t);
     expect(find.text('dentro'), findsOneWidget);
     await close(t);
   });
 
-  testWidgets('cerrar o caducar la sesión no tapa la app', (t) async {
-    await ApiClient(db).signOut();
+  testWidgets('cerrar la sesión vuelve a pedir el login', (t) async {
+    await t.runAsync(() async {
+      await ApiClient(db).setSetting(ApiClient.kClubName, 'CD Prueba');
+      await ApiClient(db).signOut();
+    });
     await pump(t);
-    expect(find.text('dentro'), findsOneWidget);
+    expect(find.text('Bienvenido'), findsOneWidget);
     await close(t);
   });
 

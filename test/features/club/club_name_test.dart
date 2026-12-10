@@ -1,4 +1,6 @@
 import 'package:banquillo/app/app.dart';
+import 'package:banquillo/features/sync/presentation/providers.dart'
+    show loginAvailableProvider;
 import 'package:banquillo/app/main_shell.dart';
 import 'package:banquillo/app/router.dart';
 import 'package:banquillo/core/database/app_database.dart';
@@ -60,7 +62,10 @@ void main() {
       });
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [databaseProvider.overrideWithValue(db)],
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            loginAvailableProvider.overrideWithValue(false),
+          ],
           child: const BanquilloApp(),
         ),
       );
@@ -89,8 +94,8 @@ void main() {
       await tester.tap(find.text('Continuar'));
       await settle(tester);
       expect(find.text('Introduzca Nombre del Club'), findsNothing);
-      // Menú principal: botón de la portada y pestaña del menú inferior.
-      expect(find.text('Ajustes'), findsNWidgets(2));
+      // Menú principal: la pestaña del menú inferior (los accesos de la portada van en una fila deslizable).
+      expect(find.text('Ajustes'), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
       final saved = await tester.runAsync(
         () => DriftClubRepository(db).watchClubName().first,
@@ -102,7 +107,7 @@ void main() {
     testWidgets('con club guardado entra directo a la app', (tester) async {
       final db = await mount(tester, club: 'CD Boadilla');
       expect(find.text('Introduzca Nombre del Club'), findsNothing);
-      expect(find.text('Ajustes'), findsNWidgets(2));
+      expect(find.text('Ajustes'), findsOneWidget);
       await close(tester, db);
     });
 
@@ -117,9 +122,7 @@ void main() {
       }
 
       Future<void> tap(String label, String path) async {
-        await tester.tap(
-          find.descendant(of: bar, matching: find.text(label)),
-        );
+        await tester.tap(find.descendant(of: bar, matching: find.text(label)));
         await settle(tester);
         expect(
           appRouter.routerDelegate.currentConfiguration.uri.path,

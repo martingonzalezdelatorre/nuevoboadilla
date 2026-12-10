@@ -1,4 +1,6 @@
 import 'package:banquillo/app/app.dart';
+import 'package:banquillo/features/sync/presentation/providers.dart'
+    show loginAvailableProvider;
 import 'package:banquillo/app/router.dart';
 import 'package:banquillo/core/database/app_database.dart';
 import 'package:banquillo/features/club/data/drift_club_repository.dart';
@@ -41,7 +43,10 @@ void main() {
     });
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          loginAvailableProvider.overrideWithValue(false),
+        ],
         child: const BanquilloApp(),
       ),
     );

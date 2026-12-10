@@ -14,6 +14,7 @@ class LoginView extends StatefulWidget {
     super.key,
     required this.description,
     required this.onSubmit,
+    this.onForgot,
     this.footer = const [],
   });
 
@@ -22,6 +23,9 @@ class LoginView extends StatefulWidget {
 
   /// Inicia sesión; devuelve el mensaje de error o `null` si ha ido bien.
   final Future<String?> Function(String email, String password) onSubmit;
+
+  /// Abre la recuperación de la contraseña; sin él no se ofrece el enlace.
+  final VoidCallback? onForgot;
 
   /// Enlaces y avisos bajo el botón.
   final List<Widget> footer;
@@ -61,7 +65,7 @@ class _LoginViewState extends State<LoginView> {
   }
 
   /// Tema propio del login: siempre oscuro, igual en la app y en el panel.
-  static final _theme = () {
+  static final theme = () {
     final scheme =
         ColorScheme.fromSeed(
           seedColor: AppColors.green,
@@ -109,50 +113,8 @@ class _LoginViewState extends State<LoginView> {
   }();
 
   @override
-  Widget build(BuildContext context) => Theme(
-    data: _theme,
-    child: AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        body: LayoutBuilder(
-          builder: (context, box) {
-            if (box.maxWidth >= kLoginSplitWidth) {
-              return Row(
-                children: [
-                  const Expanded(child: StadiumArt()),
-                  SizedBox(width: 480, child: _panel()),
-                ],
-              );
-            }
-            // En móvil el estadio solo va arriba si queda sitio de sobra.
-            if (box.maxHeight < 700) return _panel();
-            return Column(
-              children: [
-                SizedBox(
-                  height: box.maxHeight * 0.24,
-                  child: const StadiumArt(),
-                ),
-                Expanded(child: _panel(top: false)),
-              ],
-            );
-          },
-        ),
-      ),
-    ),
-  );
-
-  Widget _panel({bool top = true}) => SafeArea(
-    top: top,
-    child: Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Builder(builder: _content),
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      AuthShell(child: Builder(builder: _content));
 
   Widget _content(BuildContext context) {
     final theme = Theme.of(context);
@@ -164,7 +126,7 @@ class _LoginViewState extends State<LoginView> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const FittedBox(fit: BoxFit.scaleDown, child: _Brand()),
+            const FittedBox(fit: BoxFit.scaleDown, child: AuthBrand()),
             const SizedBox(height: 32),
             Text(
               'Bienvenido',
@@ -218,6 +180,14 @@ class _LoginViewState extends State<LoginView> {
               validator: (v) =>
                   (v == null || v.isEmpty) ? 'Introduce la contraseña' : null,
             ),
+            if (widget.onForgot != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _busy ? null : widget.onForgot,
+                  child: const Text('¿Has olvidado la contraseña?'),
+                ),
+              ),
             if (_error != null) ...[
               const SizedBox(height: 12),
               Semantics(
@@ -253,8 +223,8 @@ class _LoginViewState extends State<LoginView> {
   }
 }
 
-class _Brand extends StatelessWidget {
-  const _Brand();
+class AuthBrand extends StatelessWidget {
+  const AuthBrand();
 
   @override
   Widget build(BuildContext context) => const Row(
@@ -281,5 +251,58 @@ class _Brand extends StatelessWidget {
         ],
       ),
     ],
+  );
+}
+
+/// Marco de las pantallas de acceso (login, recuperación): estadio junto al
+/// formulario en ancho, arriba en móvil, y siempre en oscuro.
+class AuthShell extends StatelessWidget {
+  const AuthShell({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: _LoginViewState.theme,
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: LayoutBuilder(
+          builder: (context, box) {
+            if (box.maxWidth >= kLoginSplitWidth) {
+              return Row(
+                children: [
+                  const Expanded(child: StadiumArt()),
+                  SizedBox(width: 480, child: _panel()),
+                ],
+              );
+            }
+            // En móvil el estadio solo va arriba si queda sitio de sobra.
+            if (box.maxHeight < 700) return _panel();
+            return Column(
+              children: [
+                SizedBox(
+                  height: box.maxHeight * 0.24,
+                  child: const StadiumArt(),
+                ),
+                Expanded(child: _panel(top: false)),
+              ],
+            );
+          },
+        ),
+      ),
+    ),
+  );
+
+  Widget _panel({bool top = true}) => SafeArea(
+    top: top,
+    child: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: child,
+        ),
+      ),
+    ),
   );
 }

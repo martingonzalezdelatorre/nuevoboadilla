@@ -47,7 +47,6 @@ class DashboardLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PageFrame(
     title: title,
-    subtitle: _greeting(DateTime.now()),
     leading: leading,
     actions: [?action],
     children: [
@@ -55,61 +54,26 @@ class DashboardLayout extends StatelessWidget {
     ],
   );
 
-  static String _greeting(DateTime now) {
-    final hello = now.hour < 6
-        ? 'Buenas noches'
-        : now.hour < 14
-        ? 'Buenos días'
-        : now.hour < 21
-        ? 'Buenas tardes'
-        : 'Buenas noches';
-    return '$hello · así va la temporada';
-  }
-
   Widget _content(BuildContext context, double width) {
     const gap = SizedBox(height: 16, width: 16);
-    final next = DashboardMatches(
-      title: 'Próximos partidos',
-      icon: Icons.event_outlined,
-      matches: upcoming,
-      empty: 'No hay partidos programados.',
-      onAll: onAllMatches,
-    );
-    final last = DashboardMatches(
-      title: 'Últimos resultados',
-      icon: Icons.flag_outlined,
-      showForm: true,
-      matches: results,
-      empty: 'Todavía no hay partidos terminados.',
-      onAll: onAllMatches,
-    );
-    // En el móvil los accesos son la navegación principal: van arriba. Con
-    // el menú lateral a la vista (tablet y escritorio) sobran.
+    // En el móvil los accesos son la navegación principal: van arriba, en una
+    // sola fila deslizable. Con el menú lateral a la vista sobran.
     final phone = width < 700;
-    final shortcuts = _QuickLinks(links);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (live != null) ...[live!, gap],
         _NextMatchHero(upcoming.firstOrNull),
+        if (phone) ...[gap, _QuickLinks(links)],
         gap,
-        if (phone) ...[shortcuts, gap],
-        StatRow(stats),
+        _StatStrip(stats),
         gap,
-        if (width >= 860)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: next),
-              gap,
-              Expanded(child: last),
-            ],
-          )
-        else ...[
-          next,
-          gap,
-          last,
-        ],
+        _MatchTabs(
+          // Sin próximos, se abre en los resultados.
+          upcoming: upcoming,
+          results: results,
+          onAll: onAllMatches,
+        ),
         if (extra.isNotEmpty) ...[gap, ...extra],
       ],
     );
@@ -374,7 +338,7 @@ class _NoMatch extends StatelessWidget {
   );
 }
 
-/// Cuenta atrás en tres casillas, como un marcador.
+/// Cuenta atrás en una línea: «En 3 d 4 h 20 min».
 class _Countdown extends StatelessWidget {
   const _Countdown(this.date);
   final DateTime date;
@@ -382,58 +346,152 @@ class _Countdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final left = date.difference(DateTime.now());
-    if (left.isNegative) {
-      return const Text(
-        'PENDIENTE DE JUGAR',
-        style: TextStyle(
-          color: Color(0xFF9FB3C8),
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1,
-          fontSize: 12,
-        ),
-      );
-    }
-    Widget cell(int value, String label) => Container(
-      width: 58,
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white.withAlpha(16),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withAlpha(22)),
-      ),
-      child: Column(
-        children: [
-          Text(
-            value.toString().padLeft(2, '0'),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              height: 1.1,
-              fontWeight: FontWeight.w900,
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
-          ),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Color(0xFF9FB3C8),
-              fontSize: 9.5,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.2,
-            ),
-          ),
-        ],
-      ),
-    );
+    final text = left.isNegative
+        ? 'PENDIENTE DE JUGAR'
+        : left.inDays > 0
+        ? 'En ${left.inDays} d ${left.inHours % 24} h'
+        : left.inHours > 0
+        ? 'En ${left.inHours} h ${left.inMinutes % 60} min'
+        : 'En ${left.inMinutes} min';
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        cell(left.inDays, 'DÍAS'),
-        const SizedBox(width: 8),
-        cell(left.inHours % 24, 'HORAS'),
-        const SizedBox(width: 8),
-        cell(left.inMinutes % 60, 'MIN'),
+        const Icon(Icons.schedule, size: 16, color: Color(0xFF9FB3C8)),
+        const SizedBox(width: 6),
+        Text(
+          text,
+          style: const TextStyle(
+            color: Color(0xFF9FB3C8),
+            fontWeight: FontWeight.w800,
+            fontSize: 13.5,
+          ),
+        ),
       ],
+    );
+  }
+}
+
+/// Las cuatro cifras del club en una sola tarjeta, sin adornos.
+class _StatStrip extends StatelessWidget {
+  const _StatStrip(this.stats);
+  final List<ClubStat> stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return SurfaceCard(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          for (final (i, s) in stats.indexed) ...[
+            if (i > 0)
+              Container(
+                width: 1,
+                height: 30,
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            Expanded(
+              child: Column(
+                children: [
+                  Text(
+                    '${s.value}',
+                    style: const TextStyle(
+                      fontSize: 22,
+                      height: 1.1,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      s.label,
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Próximos partidos y últimos resultados en una sola tarjeta con dos
+/// pestañas; solo se ven tres filas cada vez.
+class _MatchTabs extends StatefulWidget {
+  const _MatchTabs({required this.upcoming, required this.results, this.onAll});
+  final List<MatchItem> upcoming;
+  final List<MatchItem> results;
+  final VoidCallback? onAll;
+
+  @override
+  State<_MatchTabs> createState() => _MatchTabsState();
+}
+
+class _MatchTabsState extends State<_MatchTabs> {
+  late int _tab = widget.upcoming.isEmpty && widget.results.isNotEmpty ? 1 : 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final results = _tab == 1;
+    final all = results ? widget.results : widget.upcoming;
+    final shown = all.take(3).toList();
+    return SurfaceCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+            child: SegmentedButton<int>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: 0, label: Text('Próximos')),
+                ButtonSegment(value: 1, label: Text('Resultados')),
+              ],
+              selected: {_tab},
+              onSelectionChanged: (v) => setState(() => _tab = v.first),
+            ),
+          ),
+          if (shown.isEmpty)
+            EmptyState(
+              message: results
+                  ? 'Todavía no hay partidos terminados.'
+                  : 'No hay partidos programados.',
+              icon: Icons.sports_soccer_outlined,
+            )
+          else
+            for (final m in shown) ...[
+              const Divider(height: 1, indent: 18, endIndent: 18),
+              _Ticket(m),
+            ],
+          if (results && widget.results.isNotEmpty || widget.onAll != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 4, 10, 8),
+              child: Row(
+                children: [
+                  if (results && widget.results.isNotEmpty)
+                    _Form(widget.results),
+                  const Spacer(),
+                  if (widget.onAll != null && all.isNotEmpty)
+                    TextButton(
+                      onPressed: widget.onAll,
+                      child: const Text('Ver todos'),
+                    ),
+                ],
+              ),
+            )
+          else
+            const SizedBox(height: 6),
+        ],
+      ),
     );
   }
 }
@@ -675,65 +733,18 @@ class _QuickLinks extends StatelessWidget {
   const _QuickLinks(this.links);
   final List<QuickLink> links;
 
-  static const _colors = [
-    AppColors.greenStrong,
-    AppColors.blue,
-    AppColors.rose,
-    AppColors.violet,
-    AppColors.amber,
-    AppColors.teal,
-    Color(0xFF64748B),
-  ];
-
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      const gap = 12.0;
-      // Tres o cuatro por fila, según cuántos haya.
-      final per = (links.length == 5 || links.length == 6 ? 3 : 4).clamp(
-        1,
-        links.length,
-      );
-      final width = (box.maxWidth - gap * (per - 1)) / per - 0.01;
-      final compact = box.maxWidth < 600;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [
-          for (final (i, link) in links.indexed)
-            SizedBox(
-              width: width,
-              child: SurfaceCard(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: compact ? 12 : 16,
-                ),
-                radius: 18,
-                onTap: link.onTap,
-                child: Column(
-                  children: [
-                    IconChip(
-                      link.icon,
-                      color: _colors[i % _colors.length],
-                      size: compact ? 40 : 46,
-                    ),
-                    const SizedBox(height: 8),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        link.label,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: compact ? 12 : 14,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      );
-    },
+  Widget build(BuildContext context) => SizedBox(
+    height: 44,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      itemCount: links.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 8),
+      itemBuilder: (context, i) => ActionChip(
+        avatar: Icon(links[i].icon, size: 18),
+        label: Text(links[i].label),
+        onPressed: links[i].onTap,
+      ),
+    ),
   );
 }

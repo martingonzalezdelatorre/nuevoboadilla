@@ -75,6 +75,10 @@ abstract class AdminRepository {
   Stream<List<LineupPlayer>> watchLineup(String matchId);
   Future<Profile?> loadProfile();
   Future<void> signIn(String email, String password);
+  Future<void> forgotPassword(String email);
+  Future<void> resetPassword(String token, String password);
+  Future<void> updateName(String name);
+  Future<void> changePassword(String current, String next);
   Future<void> signOut();
   bool get signedIn;
   Stream<bool> authChanges();
@@ -147,6 +151,33 @@ class ApiAdminRepository implements AdminRepository {
     await _prefs.setString(_kEmail, email.trim());
     _auth.add(true);
   }
+
+  @override
+  Future<void> forgotPassword(String email) async {
+    final res = await _post('forgot-password', {'email': email.trim()});
+    if (res.statusCode != 202) throw ApiException(res.statusCode);
+  }
+
+  @override
+  Future<void> resetPassword(String token, String password) async {
+    final res = await _post('reset-password', {
+      'token': token,
+      'password': password,
+    });
+    if (res.statusCode != 204) throw ApiException(res.statusCode);
+  }
+
+  @override
+  Future<void> updateName(String name) =>
+      _send('PUT', 'me', {'full_name': name.trim()});
+
+  @override
+  Future<void> changePassword(String current, String next) =>
+      _send('POST', 'me/password', {
+        'current_password': current,
+        'new_password': next,
+        'refresh_token': _prefs.getString(_kRefresh),
+      });
 
   @override
   Future<void> signOut() async {

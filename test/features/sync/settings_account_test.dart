@@ -20,6 +20,7 @@ void main() {
       await api.setSetting(ApiClient.kClubName, 'CD Prueba');
       await api.setSetting(ApiClient.kUserName, 'Ana Ruiz');
       await api.setSetting(ApiClient.kEmail, 'ana@club.test');
+      await api.setSetting(ApiClient.kRole, 'trainer');
     });
     await t.pumpWidget(
       ProviderScope(
@@ -36,6 +37,10 @@ void main() {
     expect(find.text('Datos de la cuenta'), findsOneWidget);
     expect(find.text('ana@club.test'), findsWidgets);
     expect(find.text('AR'), findsOneWidget);
+    expect(find.text('Entrenador'), findsOneWidget);
+    expect(find.text('Editar nombre'), findsOneWidget);
+    expect(find.text('Cambiar contraseña'), findsOneWidget);
+    expect(find.text('Cerrar sesión'), findsOneWidget);
     expect(t.takeException(), isNull);
 
     await t.pumpWidget(const SizedBox());

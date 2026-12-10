@@ -18,6 +18,36 @@ public static class Endpoints
         })
             .WithSummary("Mi perfil").Produces<ProfileResponse>();
 
+        api.MapPut("/me", async (ProfileChanges body, ClaimsPrincipal me, Schema db) =>
+        {
+            var name = (body.FullName ?? "").Trim();
+            if (name.Length is 0 or > 200) return Results.BadRequest();
+            var id = me.UserId();
+            var changed = await db.Accounts.Where(a => a.Id == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.FullName, name));
+            return changed == 0 ? Results.NotFound() : Results.NoContent();
+        })
+            .WithSummary("Cambiar mi nombre").Produces(204).Produces(400).Produces(404);
+
+        // Pide la contraseña actual. Cierra las demás sesiones de la cuenta y
+        // conserva la del dispositivo que la cambia.
+        api.MapPost("/me/password", async (PasswordChange body, ClaimsPrincipal me, Schema db) =>
+        {
+            if ((body.NewPassword?.Length ?? 0) is < 8 or > 128) return Results.BadRequest();
+            var id = me.UserId();
+            var user = await Auth.FindUser(db, id);
+            if (user is null) return Results.NotFound();
+            if (!Auth.VerifyPassword(user.PasswordHash, body.CurrentPassword ?? ""))
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            var hash = Auth.HashPassword(body.NewPassword!);
+            await db.Accounts.Where(a => a.Id == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.PasswordHash, hash));
+            var keep = Auth.Sha(body.RefreshToken);
+            await db.RefreshTokens.Where(t => t.UserId == id && t.TokenHash != keep).ExecuteDeleteAsync();
+            return Results.NoContent();
+        })
+            .WithSummary("Cambiar mi contraseña").Produces(204).Produces(400).Produces(403);
+
         api.MapGet("/teams", async (Guid? club_id, ClaimsPrincipal me, Schema db) =>
             await db.VisibleTeams(me.Who(), club_id)
                 .OrderBy(t => t.Name)

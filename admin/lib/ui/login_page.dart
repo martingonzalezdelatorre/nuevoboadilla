@@ -31,6 +31,7 @@ class LoginPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => LoginView(
     description: 'Accede a tu club para gestionar tus equipos',
     onSubmit: (email, password) => _signIn(ref, email, password),
+    onForgot: () => context.go('/olvido'),
     footer: [
       TextButton(
         onPressed: () => context.go('/registro'),

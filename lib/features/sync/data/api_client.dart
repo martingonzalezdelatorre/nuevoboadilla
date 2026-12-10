@@ -39,9 +39,7 @@ class ApiClient {
   static const kClubName = 'sync.clubName';
   static const kEmail = 'sync.email';
   static const kUserName = 'sync.userName';
-
-  /// El login de bienvenida ya se pasó: no se vuelve a mostrar.
-  static const kLoginDone = 'login.done';
+  static const kRole = 'sync.role';
 
   // ---------------------------------------------------------- ajustes ---
 
@@ -80,6 +78,44 @@ class ApiClient {
         body: jsonEncode(body),
       );
 
+  /// Alta pública de un club: queda pendiente hasta que lo aprueba el
+  /// administrador, así que no inicia sesión.
+  Future<void> registerClub({
+    required String club,
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final res = await _auth('register-club', {
+      'club_name': club,
+      'full_name': name,
+      'email': email,
+      'password': password,
+      'accept_privacy': true,
+    });
+    if (res.statusCode == 409) {
+      throw const SyncException(
+        'Ya hay un club con ese nombre o una cuenta con ese correo.',
+      );
+    }
+    if (res.statusCode == 429) {
+      throw const SyncException(
+        'Demasiados intentos. Prueba dentro de un rato.',
+      );
+    }
+    if (res.statusCode != 202) throw SyncException('Error ${res.statusCode}');
+  }
+
+  /// Pide el correo de recuperación. La API responde igual exista o no la
+  /// cuenta, así que solo falla por conexión o exceso de intentos.
+  Future<void> forgotPassword(String email) async {
+    final res = await _auth('forgot-password', {'email': email.trim()});
+    if (res.statusCode == 429) {
+      throw const SyncException('Demasiados intentos. Prueba más tarde.');
+    }
+    if (res.statusCode != 202) throw SyncException('Error ${res.statusCode}');
+  }
+
   Future<void> signIn(String email, String password) async {
     final res = await _auth('login', {
       'email': email.trim(),
@@ -101,6 +137,40 @@ class ApiClient {
     await setSetting(kClubName, profile['club_name'] as String);
     await setSetting(kEmail, email.trim());
     await setSetting(kUserName, profile['full_name'] as String? ?? '');
+    await setSetting(kRole, profile['role'] as String);
+  }
+
+  /// Cambia el nombre de la cuenta, en el servidor y en el dispositivo.
+  Future<void> updateName(String name) async {
+    final res = await _client.put(
+      Uri.parse('$baseUrl/api/me'),
+      headers: {..._json, 'Authorization': 'Bearer ${await _token()}'},
+      body: jsonEncode({'full_name': name.trim()}),
+    );
+    if (res.statusCode != 204) throw SyncException('Error ${res.statusCode}');
+    await setSetting(kUserName, name.trim());
+  }
+
+  /// Cambia la contraseña; el servidor pide la actual.
+  Future<void> changePassword(String current, String next) async {
+    final res = await _client.post(
+      Uri.parse('$baseUrl/api/me/password'),
+      headers: {..._json, 'Authorization': 'Bearer ${await _token()}'},
+      body: jsonEncode({
+        'current_password': current,
+        'new_password': next,
+        'refresh_token': await getSetting(_kRefresh),
+      }),
+    );
+    if (res.statusCode == 403) {
+      throw const SyncException('La contraseña actual no es correcta.');
+    }
+    if (res.statusCode == 400) {
+      throw const SyncException(
+        'La contraseña nueva debe tener entre 8 y 128 caracteres.',
+      );
+    }
+    if (res.statusCode != 204) throw SyncException('Error ${res.statusCode}');
   }
 
   Future<void> signOut() async {
@@ -113,10 +183,10 @@ class ApiClient {
       kClubName,
       kEmail,
       kUserName,
+      kRole,
     ]) {
       await setSetting(k, null);
     }
-    await setSetting(kLoginDone, '1');
     if (refresh == null) return;
     try {
       await _auth('logout', {'refresh_token': refresh});

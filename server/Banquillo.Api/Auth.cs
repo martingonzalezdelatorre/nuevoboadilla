@@ -26,6 +26,9 @@ public static class Auth
 
     public static string HashPassword(string password) => Hasher.HashPassword("", password);
 
+    public static bool VerifyPassword(string hash, string password) =>
+        Hasher.VerifyHashedPassword("", hash, password) != PasswordVerificationResult.Failed;
+
     public static Guid UserId(this ClaimsPrincipal p) => Guid.Parse(p.FindFirstValue("sub")!);
     public static Guid? ClubId(this ClaimsPrincipal p) =>
         Guid.TryParse(p.FindFirstValue("club_id"), out var id) ? id : null;
@@ -116,6 +119,43 @@ public static class Auth
         })
             .WithSummary("Renovar la sesión").Produces<SessionResponse>().Produces(401);
 
+        // Siempre responde igual, exista o no el correo, para no revelar cuentas.
+        auth.MapPost("/forgot-password", async (ForgotRequest body, Schema db, IConfiguration config, Mailer mail) =>
+        {
+            var email = (body.Email ?? "").Trim();
+            if (email.Length is 0 or > 256 || !email.Contains('@')) return Results.Accepted();
+            var user = await db.UsersWithClub().Where(u => u.Email == email).FirstOrDefaultAsync();
+            if (user is not null && user.ClubStatus != "pending")
+            {
+                var link = (config["App:ResetUrl"] ?? "http://localhost:5090/#/restablecer")
+                    + "?token=" + Uri.EscapeDataString(ResetToken(user, config));
+                await mail.SendAsync(email, "Restablece tu contraseña de Banquillo",
+                    $"Hola {user.FullName},\n\nPulsa el enlace para elegir una contraseña nueva " +
+                    $"(caduca en 1 hora y sirve una sola vez):\n\n{link}\n\n" +
+                    "Si no lo has pedido tú, ignora este correo.");
+            }
+            return Results.Accepted();
+        })
+            .RequireRateLimiting("register")
+            .WithSummary("Pedir el correo de recuperación de la contraseña").Produces(202).Produces(429);
+
+        auth.MapPost("/reset-password", async (ResetRequest body, Schema db, IConfiguration config) =>
+        {
+            var password = body.Password ?? "";
+            if (password.Length is < 8 or > 128 || !ReadResetToken(body.Token, config, out var id, out var mark))
+                return Results.BadRequest();
+            var user = await FindUser(db, id);
+            // Con la contraseña cambiada, la huella ya no coincide: el enlace sirve una vez.
+            if (user is null || Mark(user.PasswordHash) != mark) return Results.BadRequest();
+            var hash = HashPassword(password);
+            await db.Accounts.Where(a => a.Id == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.PasswordHash, hash));
+            await db.RefreshTokens.Where(t => t.UserId == id).ExecuteDeleteAsync();
+            return Results.NoContent();
+        })
+            .WithSummary("Elegir una contraseña nueva con el enlace del correo")
+            .Produces(204).Produces(400);
+
         auth.MapPost("/logout", async (RefreshRequest body, Schema db) =>
         {
             var hash = Sha(body.RefreshToken);
@@ -125,7 +165,43 @@ public static class Auth
             .WithSummary("Cerrar la sesión").Produces(204);
     }
 
-    static byte[] Sha(string? value) => SHA256.HashData(Encoding.UTF8.GetBytes(value ?? ""));
+    const string ResetAudience = "banquillo-reset";
+
+    static string Mark(string passwordHash) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(passwordHash)))[..16];
+
+    /// Token firmado de un solo uso (lleva la huella de la contraseña actual) y
+    /// una hora de vida. Con otra audiencia, no vale como token de sesión.
+    static string ResetToken(User user, IConfiguration config) =>
+        new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
+            Issuer, ResetAudience,
+            [new Claim("sub", user.Id.ToString()), new Claim("mark", Mark(user.PasswordHash))],
+            expires: DateTime.UtcNow.AddHours(1),
+            signingCredentials: new SigningCredentials(Key(config), SecurityAlgorithms.HmacSha256)));
+
+    static bool ReadResetToken(string? token, IConfiguration config, out Guid id, out string mark)
+    {
+        id = Guid.Empty;
+        mark = "";
+        if (string.IsNullOrEmpty(token)) return false;
+        try
+        {
+            var principal = new JwtSecurityTokenHandler { MapInboundClaims = false }.ValidateToken(token,
+                new TokenValidationParameters
+                {
+                    ValidIssuer = Issuer, ValidAudience = ResetAudience,
+                    IssuerSigningKey = Key(config), ClockSkew = TimeSpan.Zero,
+                }, out _);
+            mark = principal.FindFirstValue("mark") ?? "";
+            return Guid.TryParse(principal.FindFirstValue("sub"), out id) && mark.Length > 0;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    public static byte[] Sha(string? value) => SHA256.HashData(Encoding.UTF8.GetBytes(value ?? ""));
 
     static async Task<SessionResponse> Session(Schema db, User user, IConfiguration config)
     {

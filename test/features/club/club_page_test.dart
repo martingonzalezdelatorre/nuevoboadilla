@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:banquillo/features/sync/presentation/providers.dart'
+    show loginAvailableProvider;
 import 'dart:typed_data';
 
 import 'package:banquillo/app/app.dart';
@@ -56,6 +58,7 @@ void main() {
         ProviderScope(
           overrides: [
             databaseProvider.overrideWithValue(db),
+            loginAvailableProvider.overrideWithValue(false),
             crestPickerProvider.overrideWithValue(() async => pick),
           ],
           child: const BanquilloApp(),

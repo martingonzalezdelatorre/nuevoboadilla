@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:banquillo/features/sync/presentation/providers.dart'
+    show loginAvailableProvider;
 
 import 'package:banquillo/app/app.dart';
 import 'package:banquillo/app/router.dart';
@@ -35,11 +37,14 @@ void main() {
     }
 
     // El portapapeles trae la página del acta.
-    final page = File('test/fixtures/rffm_acta_juvenil.html').readAsStringSync();
+    final page = File(
+      'test/fixtures/rffm_acta_juvenil.html',
+    ).readAsStringSync();
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
-      (call) async =>
-          call.method == 'Clipboard.getData' ? <String, dynamic>{'text': page} : null,
+      (call) async => call.method == 'Clipboard.getData'
+          ? <String, dynamic>{'text': page}
+          : null,
     );
     addTearDown(
       () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -68,13 +73,16 @@ void main() {
           importedRivalScore: 9,
         ),
       ]);
-      matchId = (await DriftMatchRepository(db).watchMatches(teamId).first)
-          .single
-          .id!;
+      matchId = (await DriftMatchRepository(
+        db,
+      ).watchMatches(teamId).first).single.id!;
     });
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          loginAvailableProvider.overrideWithValue(false),
+        ],
         child: const BanquilloApp(),
       ),
     );

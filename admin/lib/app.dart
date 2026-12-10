@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'data/providers.dart';
 import 'ui/admin_page.dart';
 import 'ui/dashboard_page.dart';
+import 'ui/recovery_pages.dart';
 import 'ui/login_page.dart';
 import 'ui/matches_page.dart';
 import 'ui/players_page.dart';
@@ -105,15 +106,24 @@ GoRouter buildRouter({
       final public = const [
         '/login',
         '/registro',
+        '/olvido',
+        '/restablecer',
       ].contains(state.matchedLocation);
       final ok = signedIn();
       if (!ok && !public) return '/login';
-      if (ok && public) return '/';
+      // El enlace del correo se puede abrir con otra sesión iniciada.
+      if (ok && public && state.matchedLocation != '/restablecer') return '/';
       return null;
     },
     routes: [
       GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
       GoRoute(path: '/registro', builder: (_, _) => const RegisterPage()),
+      GoRoute(path: '/olvido', builder: (_, _) => const ForgotPage()),
+      GoRoute(
+        path: '/restablecer',
+        builder: (_, state) =>
+            ResetPage(token: state.uri.queryParameters['token'] ?? ''),
+      ),
       ShellRoute(
         builder: (_, state, child) =>
             AdminShell(location: state.uri.path, child: child),

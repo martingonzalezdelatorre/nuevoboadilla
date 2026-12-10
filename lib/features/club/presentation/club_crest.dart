@@ -17,6 +17,8 @@ class ClubCrest extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = bytes;
+    // Decodifica a tamaño de pantalla, no al de la imagen original.
+    final px = (size * MediaQuery.devicePixelRatioOf(context)).ceil();
     return SizedBox(
       width: size,
       height: size,
@@ -24,6 +26,8 @@ class ClubCrest extends StatelessWidget {
           ? Icon(Icons.shield_outlined, size: size * 0.8, color: color)
           : Image.memory(
               b,
+              cacheWidth: px,
+              cacheHeight: px,
               fit: BoxFit.contain,
               gaplessPlayback: true,
               // Un fichero que no sea imagen no debe romper la pantalla.

@@ -5,31 +5,35 @@ import '../../club/presentation/providers.dart';
 import '../../sync/data/api_client.dart';
 import '../../sync/presentation/providers.dart';
 import '../../teams/presentation/providers.dart';
+import 'auth_forms.dart';
 import 'login_view.dart';
+import 'register_view.dart';
 
-/// Muestra el login al abrir la app por primera vez. La cuenta es opcional: se
-/// puede seguir sin ella y conectarse después en Ajustes. Una vez pasado, no
-/// vuelve a salir (que caduque la sesión nunca tapa un partido).
+/// Lo primero que pide la app es iniciar sesión: de la cuenta salen el club, los
+/// equipos y los jugadores. Que caduque el token no vuelve a pedirlo (nunca tapa
+/// un partido); solo cerrar la sesión en Ajustes lo hace. El nombre del club se
+/// escribe al registrar el club, no al abrir la app.
 class LoginGate extends ConsumerWidget {
   const LoginGate({super.key, required this.child});
   final Widget child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Sin API (app solo local) no hay en qué iniciar sesión.
     if (!ref.watch(loginAvailableProvider)) return child;
     // Mientras se entra y se descargan los equipos, se queda el login.
     if (ref.watch(signingInProvider)) return const _AppLoginPage();
 
     final session = ref.watch(syncClubProvider);
-    final done = ref.watch(loginDoneProvider);
-    if (session.isLoading || done.isLoading) {
+    if (session.isLoading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    if (session.value != null || done.value != null) return child;
+    if (session.value != null) return child;
     return const _AppLoginPage();
   }
 }
+
+const _noServer =
+    'Esta versión se instaló sin la dirección del servidor (API_URL).';
 
 class _AppLoginPage extends ConsumerWidget {
   const _AppLoginPage();
@@ -40,6 +44,7 @@ class _AppLoginPage extends ConsumerWidget {
     String email,
     String password,
   ) async {
+    if (!ApiClient.configured) return _noServer;
     final api = ref.read(apiClientProvider);
     final sync = ref.read(syncServiceProvider);
     final teams = ref.read(teamRepositoryProvider);
@@ -82,20 +87,57 @@ class _AppLoginPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => LoginView(
-    description: 'Accede con tu cuenta de entrenador para recibir tus equipos',
+    description:
+        'Inicia sesión con tu cuenta para cargar tu club, tus equipos y tus jugadores',
     onSubmit: (email, password) => _signIn(context, ref, email, password),
+    onForgot: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => ForgotPasswordView(
+          onBack: () => Navigator.of(context).pop(),
+          onSubmit: (email) async {
+            if (!ApiClient.configured) return _noServer;
+            try {
+              await ref.read(apiClientProvider).forgotPassword(email);
+              return null;
+            } on SyncException catch (e) {
+              return e.message;
+            } catch (_) {
+              return 'No se pudo conectar con el servidor.';
+            }
+          },
+        ),
+      ),
+    ),
     footer: [
       TextButton(
         onPressed: ref.watch(signingInProvider)
             ? null
-            : () => ref
-                  .read(apiClientProvider)
-                  .setSetting(ApiClient.kLoginDone, '1'),
-        child: const Text('Continuar sin cuenta'),
-      ),
-      const Text(
-        '¿No tienes cuenta? Contacta con tu club',
-        textAlign: TextAlign.center,
+            : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => RegisterView(
+                    onBack: () => Navigator.of(context).pop(),
+                    onSubmit: (d) async {
+                      if (!ApiClient.configured) return _noServer;
+                      try {
+                        await ref
+                            .read(apiClientProvider)
+                            .registerClub(
+                              club: d.club,
+                              name: d.name,
+                              email: d.email,
+                              password: d.password,
+                            );
+                        return null;
+                      } on SyncException catch (e) {
+                        return e.message;
+                      } catch (_) {
+                        return 'No se pudo conectar con el servidor.';
+                      }
+                    },
+                  ),
+                ),
+              ),
+        child: const Text('¿Tu club no está dado de alta? Regístralo'),
       ),
     ],
   );

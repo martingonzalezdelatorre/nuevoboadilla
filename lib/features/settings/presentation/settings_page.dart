@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/theme_mode_provider.dart';
 import '../../../app/widgets/settings_layout.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../auth/presentation/account_actions.dart';
 import '../../club/presentation/club_crest.dart';
 import '../../club/presentation/providers.dart';
 import '../../sync/presentation/providers.dart';
@@ -56,10 +57,12 @@ class _Account extends ConsumerWidget {
     // Las sesiones abiertas antes de guardar estos datos no los tienen.
     final name = ref.watch(syncUserNameProvider).value ?? '';
     final email = ref.watch(syncEmailProvider).value ?? '';
+    final role = ref.watch(syncRoleProvider).value ?? '';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AccountHeader(name: name.isEmpty ? 'Entrenador' : name, detail: email),
+        AccountHeader(name: name.isEmpty ? 'Mi cuenta' : name, detail: email),
+        const SizedBox(height: 12),
         InfoCard(
           title: 'Datos de la cuenta',
           rows: [
@@ -72,12 +75,28 @@ class _Account extends ConsumerWidget {
               label: AppLocalizations.of(context).club,
               value: club,
             ),
+            if (role.isNotEmpty)
+              (
+                icon: Icons.badge_outlined,
+                label: 'Perfil',
+                value: _roleName(role),
+              ),
           ],
         ),
+        const SizedBox(height: 12),
+        const AccountActions(),
       ],
     );
   }
 }
+
+String _roleName(String role) => switch (role) {
+  'admin' => 'Administrador general',
+  'club_admin' => 'Administrador del club',
+  'coordinator' => 'Coordinador',
+  'trainer' => 'Entrenador',
+  _ => role,
+};
 
 class _Appearance extends ConsumerWidget {
   const _Appearance();

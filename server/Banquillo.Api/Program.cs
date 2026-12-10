@@ -10,6 +10,7 @@ using Microsoft.IdentityModel.Tokens;
 var builder = WebApplication.CreateBuilder(args);
 var connection = builder.Configuration.GetConnectionString("Banquillo");
 builder.Services.AddDbContext<Schema>(o => o.UseSqlServer(connection));
+builder.Services.AddSingleton<Mailer>();
 
 if (args is ["create-user" or "create-admin", ..])
 {
