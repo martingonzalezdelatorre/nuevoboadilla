@@ -11,6 +11,7 @@ import '../../match_setup/domain/match_setup.dart';
 import '../../match_setup/presentation/matches_page.dart';
 import '../../match_setup/presentation/providers.dart';
 import '../../teams/domain/team.dart';
+import '../../sync/presentation/providers.dart' show canManageTeamsProvider;
 import '../../teams/presentation/providers.dart';
 import 'dashboard_layout.dart';
 import 'menu_pages.dart' show newMatch;
@@ -23,6 +24,7 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final teams = ref.watch(teamsProvider).value;
+    final canManage = ref.watch(canManageTeamsProvider);
     final club = ref.watch(clubNameProvider).value ?? '';
     final crest = ref.watch(clubCrestProvider).value;
 
@@ -59,7 +61,7 @@ class HomePage extends ConsumerWidget {
       body: DashboardLayout(
         title: club.isEmpty ? l.appTitle : club,
         leading: crest == null ? null : ClubCrest(bytes: crest, size: 56),
-        action: teams == null
+        action: teams == null || (teams.isEmpty && !canManage)
             ? null
             : FilledButton.icon(
                 style: FilledButton.styleFrom(

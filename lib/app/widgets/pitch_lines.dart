@@ -83,7 +83,7 @@ class CrestRing extends StatelessWidget {
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       border: Border.all(
-        color: highlight ? context.bq.accent : Colors.white.withAlpha(50),
+        color: highlight ? context.bq.inkAccent : Colors.white.withAlpha(50),
         width: 2,
       ),
     ),

@@ -26,7 +26,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -46,6 +46,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 4) {
         await m.addColumn(matches, matches.importedOurScore);
         await m.addColumn(matches, matches.importedRivalScore);
+      }
+      // v5: ficha del jugador (fecha de nacimiento y código de jugador).
+      if (from < 5) {
+        await m.addColumn(players, players.birthDate);
+        await m.addColumn(players, players.playerCode);
       }
     },
     beforeOpen: (details) async {

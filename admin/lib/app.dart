@@ -10,12 +10,13 @@ import 'ui/dashboard_page.dart';
 import 'ui/recovery_pages.dart';
 import 'ui/login_page.dart';
 import 'ui/matches_page.dart';
-import 'ui/players_page.dart';
+import 'ui/team_page.dart';
 import 'ui/register_page.dart';
 import 'ui/reports_page.dart';
 import 'ui/settings_page.dart';
 import 'ui/shell.dart';
 import 'ui/stats_page.dart';
+import 'ui/team_management.dart';
 import 'ui/teams_page.dart';
 
 /// Tema del panel: el de la app, con el verde de marca como color principal.
@@ -130,14 +131,26 @@ GoRouter buildRouter({
         routes: [
           GoRoute(path: '/', builder: (_, _) => const DashboardPage()),
           GoRoute(path: '/teams', builder: (_, _) => const TeamsPage()),
+          GoRoute(
+            path: '/manage-teams',
+            builder: (_, _) => const ManageTeamsPage(),
+          ),
           GoRoute(path: '/matches', builder: (_, _) => const MatchesPage()),
           GoRoute(path: '/stats', builder: (_, _) => const StatsPage()),
           GoRoute(path: '/reports', builder: (_, _) => const ReportsPage()),
           GoRoute(path: '/admin', builder: (_, _) => const AdminPage()),
           GoRoute(
+            path: '/teams/:id',
+            builder: (_, state) => TeamPage(
+              teamId: state.pathParameters['id']!,
+              initialTab: state.uri.queryParameters['tab'],
+            ),
+          ),
+          // Enlace antiguo a la plantilla.
+          GoRoute(
             path: '/admin/team/:id',
-            builder: (_, state) =>
-                PlayersPage(teamId: state.pathParameters['id']!),
+            redirect: (_, state) =>
+                '/teams/${state.pathParameters['id']}?tab=plantilla',
           ),
           GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
         ],

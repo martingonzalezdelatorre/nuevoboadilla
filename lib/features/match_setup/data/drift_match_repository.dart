@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../teams/data/drift_team_repository.dart';
+import '../../teams/domain/player_identity.dart';
 import '../../teams/domain/team.dart' as d;
 import '../domain/acta_import.dart';
 import '../domain/match_repository.dart';
@@ -223,6 +225,19 @@ class DriftMatchRepository implements MatchRepository {
     )..where((t) => t.id.equals(matchId))).getSingle();
     if (MatchStatus.parse(match.status) == MatchStatus.inProgress) {
       throw StateError('El partido está en juego: no se puede importar.');
+    }
+
+    // Un jugador nuevo del acta no puede estar ya en otro equipo.
+    final teams = DriftTeamRepository(_db);
+    for (final p in plan.players.where((p) => p.isNew)) {
+      final c = await teams.findPlayerConflict(
+        teamId: match.teamId,
+        firstName: p.created!.firstName,
+        lastName: p.created!.lastName,
+      );
+      if (c != null) {
+        throw PlayerExistsException(p.created!.fullName, c.teamName);
+      }
     }
 
     // Se parte de cero: fuera la convocatoria, los tramos (en cascada) y

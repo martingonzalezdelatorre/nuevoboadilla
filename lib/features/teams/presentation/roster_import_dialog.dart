@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/import/import_source_bar.dart';
 import '../../../l10n/app_localizations.dart';
+import '../domain/player_identity.dart';
 import '../domain/roster_import.dart';
 import '../domain/team.dart';
 import 'providers.dart';
@@ -52,10 +53,46 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
     if (widget.initialText != null) _load(widget.initialText!);
   }
 
+  /// Jugadores de la lista que ya están en otro equipo, por clave de nombre.
+  Map<String, PlayerConflict> _elsewhere = const {};
+  int _checkRun = 0;
+
   void _load(String text) {
     _text.text = text;
-    _entries = parseRoster(text, roster: widget.roster);
+    _parse(text);
   }
+
+  void _parse(String text) {
+    _entries = parseRoster(text, roster: widget.roster);
+    _checkElsewhere();
+  }
+
+  /// Busca en los demás equipos a los que se van a importar.
+  Future<Map<String, PlayerConflict>> _findElsewhere(
+    Iterable<ImportEntry> entries,
+  ) async {
+    final repo = ref.read(teamRepositoryProvider);
+    final found = <String, PlayerConflict>{};
+    for (final e in entries.where((e) => !e.alreadyInRoster)) {
+      final c = await repo.findPlayerConflict(
+        teamId: widget.teamId,
+        firstName: e.firstName,
+        lastName: e.lastName,
+      );
+      if (c != null) found[playerNameKey(e.firstName, e.lastName)] = c;
+    }
+    return found;
+  }
+
+  Future<void> _checkElsewhere() async {
+    final run = ++_checkRun;
+    final found = await _findElsewhere(_entries);
+    if (!mounted || run != _checkRun) return;
+    setState(() => _elsewhere = found);
+  }
+
+  PlayerConflict? _conflictOf(ImportEntry e) =>
+      _elsewhere[playerNameKey(e.firstName, e.lastName)];
 
   @override
   void dispose() {
@@ -65,9 +102,30 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
 
   Future<void> _import(List<ImportEntry> entries) async {
     setState(() => _saving = true);
-    await ref.read(teamRepositoryProvider).addPlayers([
-      for (final e in entries) e.toPlayer(widget.teamId),
-    ]);
+    final messenger = ScaffoldMessenger.of(context);
+    final l = AppLocalizations.of(context);
+    // Se vuelve a comprobar por si otro equipo cambió desde la vista previa.
+    final elsewhere = await _findElsewhere(entries);
+    final ok = [
+      for (final e in entries)
+        if (!elsewhere.containsKey(playerNameKey(e.firstName, e.lastName))) e,
+    ];
+    try {
+      await ref.read(teamRepositoryProvider).addPlayers([
+        for (final e in ok) e.toPlayer(widget.teamId),
+      ]);
+    } on PlayerExistsException catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l.playerExistsInTeam(e.playerName, e.teamName))),
+      );
+      if (mounted) setState(() => _saving = false);
+      return;
+    }
+    if (elsewhere.isNotEmpty) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l.importOmittedOtherTeams(elsewhere.length))),
+      );
+    }
     if (mounted) Navigator.pop(context);
   }
 
@@ -75,7 +133,9 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final fresh = _entries.where((e) => !e.alreadyInRoster).toList();
+    final fresh = _entries
+        .where((e) => !e.alreadyInRoster && _conflictOf(e) == null)
+        .toList();
     return AlertDialog(
       title: Text(l.importPlayers),
       content: SizedBox(
@@ -98,9 +158,7 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
                   border: OutlineInputBorder(),
                   hintText: 'GARCIA RUIZ, MARCOS\n7 SANZ ROMERO, MARIO',
                 ),
-                onChanged: (v) => setState(
-                  () => _entries = parseRoster(v, roster: widget.roster),
-                ),
+                onChanged: (v) => setState(() => _parse(v)),
               ),
               const SizedBox(height: 8),
               for (final e in _entries)
@@ -109,8 +167,13 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
                   child: Text(
                     e.alreadyInRoster
                         ? l.importSkipped(e.fullName)
+                        : _conflictOf(e) != null
+                        ? l.importOtherTeam(
+                            e.fullName,
+                            _conflictOf(e)!.teamName,
+                          )
                         : '${e.number}  ${e.fullName}',
-                    style: e.alreadyInRoster
+                    style: e.alreadyInRoster || _conflictOf(e) != null
                         ? TextStyle(color: scheme.error)
                         : null,
                   ),

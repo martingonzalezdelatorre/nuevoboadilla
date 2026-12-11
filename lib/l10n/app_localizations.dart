@@ -1369,6 +1369,210 @@ abstract class AppLocalizations {
   /// **'Suplente'**
   String get playedAsSub;
 
+  /// No description provided for @playerExistsInTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} ya está dado de alta en el equipo {team}'**
+  String playerExistsInTeam(Object name, Object team);
+
+  /// No description provided for @importOtherTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'{name}: ya está en el equipo {team}, no se importa'**
+  String importOtherTeam(Object name, Object team);
+
+  /// No description provided for @importOmittedOtherTeams.
+  ///
+  /// In es, this message translates to:
+  /// **'Se omitieron {count} jugadores que ya están en otros equipos.'**
+  String importOmittedOtherTeams(Object count);
+
+  /// No description provided for @actaPlayersOtherTeams.
+  ///
+  /// In es, this message translates to:
+  /// **'No se puede importar el acta: hay jugadores que ya están dados de alta en otro equipo. Corrige el acta o da de baja antes a esos jugadores en el otro equipo.'**
+  String get actaPlayersOtherTeams;
+
+  /// No description provided for @teamsNoPermission.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu perfil de entrenador no permite crear ni editar equipos. Pídeselo al coordinador del club.'**
+  String get teamsNoPermission;
+
+  /// No description provided for @birthDate.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha de nacimiento'**
+  String get birthDate;
+
+  /// No description provided for @clearBirthDate.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar fecha'**
+  String get clearBirthDate;
+
+  /// No description provided for @playerCode.
+  ///
+  /// In es, this message translates to:
+  /// **'Código de jugador'**
+  String get playerCode;
+
+  /// No description provided for @fieldName.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre'**
+  String get fieldName;
+
+  /// No description provided for @fieldTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Equipo'**
+  String get fieldTeam;
+
+  /// No description provided for @fieldAge.
+  ///
+  /// In es, this message translates to:
+  /// **'Edad'**
+  String get fieldAge;
+
+  /// No description provided for @fieldCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Categoría'**
+  String get fieldCategory;
+
+  /// No description provided for @ageYears.
+  ///
+  /// In es, this message translates to:
+  /// **'{years} años'**
+  String ageYears(Object years);
+
+  /// No description provided for @compCompetition.
+  ///
+  /// In es, this message translates to:
+  /// **'Competición'**
+  String get compCompetition;
+
+  /// No description provided for @compGroup.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de grupo'**
+  String get compGroup;
+
+  /// No description provided for @compTeam.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de equipo'**
+  String get compTeam;
+
+  /// No description provided for @compPoints.
+  ///
+  /// In es, this message translates to:
+  /// **'Puntos de equipo'**
+  String get compPoints;
+
+  /// No description provided for @sheetSeason.
+  ///
+  /// In es, this message translates to:
+  /// **'Temporada'**
+  String get sheetSeason;
+
+  /// No description provided for @sheetMatches.
+  ///
+  /// In es, this message translates to:
+  /// **'Partidos'**
+  String get sheetMatches;
+
+  /// No description provided for @sheetGoals.
+  ///
+  /// In es, this message translates to:
+  /// **'Goles'**
+  String get sheetGoals;
+
+  /// No description provided for @sheetCards.
+  ///
+  /// In es, this message translates to:
+  /// **'Tarjetas'**
+  String get sheetCards;
+
+  /// No description provided for @sheetCalled.
+  ///
+  /// In es, this message translates to:
+  /// **'Convocados'**
+  String get sheetCalled;
+
+  /// No description provided for @sheetStarter.
+  ///
+  /// In es, this message translates to:
+  /// **'Titular'**
+  String get sheetStarter;
+
+  /// No description provided for @sheetSub.
+  ///
+  /// In es, this message translates to:
+  /// **'Suplente'**
+  String get sheetSub;
+
+  /// No description provided for @sheetPlayed.
+  ///
+  /// In es, this message translates to:
+  /// **'Jugados'**
+  String get sheetPlayed;
+
+  /// No description provided for @sheetTotalGoals.
+  ///
+  /// In es, this message translates to:
+  /// **'Total goles'**
+  String get sheetTotalGoals;
+
+  /// No description provided for @sheetGoalsAvg.
+  ///
+  /// In es, this message translates to:
+  /// **'Media goles por partido'**
+  String get sheetGoalsAvg;
+
+  /// No description provided for @sheetYellow.
+  ///
+  /// In es, this message translates to:
+  /// **'Amarillas'**
+  String get sheetYellow;
+
+  /// No description provided for @sheetRed.
+  ///
+  /// In es, this message translates to:
+  /// **'Rojas'**
+  String get sheetRed;
+
+  /// No description provided for @sheetDoubleYellow.
+  ///
+  /// In es, this message translates to:
+  /// **'Doble amarilla'**
+  String get sheetDoubleYellow;
+
+  /// No description provided for @sheetAssists.
+  ///
+  /// In es, this message translates to:
+  /// **'Asistencias'**
+  String get sheetAssists;
+
+  /// No description provided for @sheetMinutesTotal.
+  ///
+  /// In es, this message translates to:
+  /// **'Minutos totales'**
+  String get sheetMinutesTotal;
+
+  /// No description provided for @sheetMinutesAvg.
+  ///
+  /// In es, this message translates to:
+  /// **'Media de minutos'**
+  String get sheetMinutesAvg;
+
+  /// No description provided for @sheetPhoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Foto del jugador'**
+  String get sheetPhoto;
+
   /// No description provided for @importCalendar.
   ///
   /// In es, this message translates to:
@@ -1853,6 +2057,120 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Un equipo reúne a sus jugadores, partidos y estadísticas.'**
   String get teamsEmptyHint;
+
+  /// No description provided for @teamsSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestiona los equipos de tu club'**
+  String get teamsSubtitle;
+
+  /// No description provided for @teamsSearchHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar equipo o categoría'**
+  String get teamsSearchHint;
+
+  /// No description provided for @teamsFilterAll.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos'**
+  String get teamsFilterAll;
+
+  /// No description provided for @teamsNoMatch.
+  ///
+  /// In es, this message translates to:
+  /// **'Ningún equipo coincide con los filtros.'**
+  String get teamsNoMatch;
+
+  /// No description provided for @teamsNoCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin categoría'**
+  String get teamsNoCategory;
+
+  /// No description provided for @teamsFootball.
+  ///
+  /// In es, this message translates to:
+  /// **'Fútbol {n}'**
+  String teamsFootball(int n);
+
+  /// No description provided for @teamsCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =0{Sin equipos} one{1 equipo} other{{count} equipos}}'**
+  String teamsCount(int count);
+
+  /// No description provided for @teamsCategoryCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =0{Sin categorías} one{1 categoría} other{{count} categorías}}'**
+  String teamsCategoryCount(int count);
+
+  /// No description provided for @teamsLiveCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, one{1 jugando ahora} other{{count} jugando ahora}}'**
+  String teamsLiveCount(int count);
+
+  /// No description provided for @teamsRecordLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Ganados {w}, empatados {d}, perdidos {l}'**
+  String teamsRecordLabel(int w, int d, int l);
+
+  /// No description provided for @teamPlayersCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =0{Sin jugadores} one{1 jugador} other{{count} jugadores}}'**
+  String teamPlayersCount(int count);
+
+  /// No description provided for @teamActions.
+  ///
+  /// In es, this message translates to:
+  /// **'Acciones de {name}'**
+  String teamActions(Object name);
+
+  /// No description provided for @teamFormSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre y categoría del equipo'**
+  String get teamFormSubtitle;
+
+  /// No description provided for @teamFormDataTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos del equipo'**
+  String get teamFormDataTitle;
+
+  /// No description provided for @teamFormHintName.
+  ///
+  /// In es, this message translates to:
+  /// **'Cómo lo llamas en el club: Infantil A, Juvenil B…'**
+  String get teamFormHintName;
+
+  /// No description provided for @teamFormHintCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Marca el tipo de fútbol (7 u 11) del equipo.'**
+  String get teamFormHintCategory;
+
+  /// No description provided for @back.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver'**
+  String get back;
+
+  /// No description provided for @retry.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get retry;
+
+  /// No description provided for @teamsLoadError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los equipos.'**
+  String get teamsLoadError;
 
   /// No description provided for @summaryFinalResult.
   ///

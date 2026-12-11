@@ -54,7 +54,7 @@ class LiveScoreboard extends StatelessWidget {
       fontSize: compact ? 40 : 52,
     );
     final clockStyle = t.timer.copyWith(
-      color: paused ? t.yellowCard : t.accent,
+      color: paused ? t.yellowCard : t.inkAccent,
       fontSize: compact ? 26 : 34,
     );
 
@@ -196,9 +196,9 @@ class _Team extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(BqRadius.sm),
-            color: mine ? t.accent : Colors.transparent,
+            color: mine ? t.inkAccent : Colors.transparent,
             border: Border.all(
-              color: mine ? t.accent : t.onInkMuted.withAlpha(110),
+              color: mine ? t.inkAccent : t.onInkMuted.withAlpha(110),
               width: 1.5,
             ),
           ),

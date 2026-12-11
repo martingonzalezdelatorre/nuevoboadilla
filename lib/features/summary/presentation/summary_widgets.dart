@@ -106,7 +106,7 @@ class _Side extends StatelessWidget {
             borderRadius: BorderRadius.circular(BqRadius.sm),
             // El equipo propio lleva el acento lima.
             border: Border.all(
-              color: us ? t.accent : t.onInkMuted.withAlpha(110),
+              color: us ? t.inkAccent : t.onInkMuted.withAlpha(110),
               width: 2,
             ),
           ),

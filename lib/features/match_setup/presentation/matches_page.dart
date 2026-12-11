@@ -128,13 +128,11 @@ List<Widget> matchActions(
       onPressed: onImport,
     ),
     const SizedBox(width: BqSpace.sm),
-    Flexible(
-      child: BqButton(
-        label: l.newMatch,
-        icon: Icons.add,
-        kind: BqButtonKind.accent,
-        onPressed: onNew,
-      ),
+    BqButton(
+      label: l.newMatch,
+      icon: Icons.add,
+      kind: BqButtonKind.accent,
+      onPressed: onNew,
     ),
   ];
 }

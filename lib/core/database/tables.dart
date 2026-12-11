@@ -33,6 +33,9 @@ class Players extends Table {
   IntColumn get defaultNumber => integer()(); // dorsal habitual
   TextColumn get position => text().nullable()();
   BlobColumn get photo => blob().nullable()(); // bytes reducidos (~256 px)
+  // Ficha de la federación (solo locales, no se sincronizan).
+  DateTimeColumn get birthDate => dateTime().nullable()();
+  TextColumn get playerCode => text().nullable()();
   BoolColumn get active => boolean().withDefault(const Constant(true))();
 }
 

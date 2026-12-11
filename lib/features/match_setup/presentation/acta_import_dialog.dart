@@ -87,6 +87,33 @@ class _ActaImportDialogState extends ConsumerState<_ActaImportDialog> {
     });
   }
 
+  /// Avisos de jugadores nuevos del acta que ya están en otro equipo.
+  List<String> _elsewhere = const [];
+
+  /// Un jugador no puede estar en dos equipos: si algún jugador nuevo del
+  /// acta ya existe en otro equipo no se importa nada hasta corregirlo.
+  Future<void> _confirm(ActaImportPlan plan) async {
+    final l = AppLocalizations.of(context);
+    final repo = ref.read(teamRepositoryProvider);
+    final found = <String>[];
+    for (final p in plan.players.where((p) => p.isNew)) {
+      final c = await repo.findPlayerConflict(
+        teamId: widget.match.teamId,
+        firstName: p.player.firstName,
+        lastName: p.player.lastName,
+      );
+      if (c != null) {
+        found.add(l.playerExistsInTeam(p.player.fullName, c.teamName));
+      }
+    }
+    if (!mounted) return;
+    if (found.isNotEmpty) {
+      setState(() => _elsewhere = found);
+      return;
+    }
+    Navigator.pop(context, plan);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -157,14 +184,42 @@ class _ActaImportDialogState extends ConsumerState<_ActaImportDialog> {
 
     return AlertDialog(
       title: Text(l.importActa),
-      content: SizedBox(width: 420, child: SingleChildScrollView(child: body)),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              body,
+              if (_elsewhere.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  l.actaPlayersOtherTeams,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.error,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                for (final m in _elsewhere)
+                  Text(
+                    m,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l.cancel),
         ),
         FilledButton(
-          onPressed: plan == null ? null : () => Navigator.pop(context, plan),
+          onPressed: plan == null ? null : () => _confirm(plan!),
           child: Text(l.importActa),
         ),
       ],

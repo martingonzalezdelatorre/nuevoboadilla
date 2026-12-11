@@ -197,6 +197,8 @@ class SyncService {
         position: row['position'] as String? ?? local?.position,
         photo: local?.photo,
         active: local?.active ?? true,
+        birthDate: local?.birthDate,
+        playerCode: local?.playerCode,
       );
       final snapshot = _playerSnapshot(player);
       if (isLinked) {
@@ -204,10 +206,10 @@ class SyncService {
         final key = 'sync.playersnapshot.${local!.id}';
         final before = await _rest.getSetting(key);
         if (before != _playerSnapshot(local) || before == snapshot) continue;
-        await teams.savePlayer(player);
+        await teams.savePlayer(player, checkUnique: false);
         await _rest.setSetting(key, snapshot);
       } else {
-        final localId = await teams.savePlayer(player);
+        final localId = await teams.savePlayer(player, checkUnique: false);
         await _rest.setSetting('sync.player.$localId', id);
         await _rest.setSetting('sync.playersnapshot.$localId', snapshot);
       }
@@ -215,7 +217,7 @@ class SyncService {
 
     // Dados de baja en el panel: se desactivan, sin borrar su historial.
     for (final p in linked.values) {
-      await teams.savePlayer(p.copyWith(active: false));
+      await teams.savePlayer(p.copyWith(active: false), checkUnique: false);
       await _rest.setSetting('sync.player.${p.id}', null);
     }
   }

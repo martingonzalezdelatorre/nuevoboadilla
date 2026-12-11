@@ -12,7 +12,7 @@ import 'live_match_page.dart' show runLive;
 import 'live_sheets.dart';
 import 'providers.dart';
 
-enum _More { pause, endPeriod, ownGoal, undoSub, endMatch }
+enum _More { injury, pause, endPeriod, ownGoal, undoSub, endMatch }
 
 /// Barra de acciones al alcance del pulgar, abajo del todo: gol, gol rival,
 /// tarjeta, lesión y «más» (reloj y otras). En [vertical] (móvil apaisado) se
@@ -61,7 +61,11 @@ class LiveActionBar extends ConsumerWidget {
     }
   }
 
-  Future<void> _more(BuildContext context, WidgetRef ref) async {
+  Future<void> _more(
+    BuildContext context,
+    WidgetRef ref, {
+    bool withInjury = false,
+  }) async {
     final l = AppLocalizations.of(context);
     final phase = live.clock.phase;
     final canPause = phase == ClockPhase.running;
@@ -92,6 +96,7 @@ class LiveActionBar extends ConsumerWidget {
               if (canEndPeriod)
                 tile(Icons.flag_outlined, l.liveEndPeriod, _More.endPeriod),
               tile(Icons.sports_soccer, l.ownGoalBtn, _More.ownGoal),
+              if (withInjury) tile(Icons.healing, l.injuryBtn, _More.injury),
               if (canUndo) tile(Icons.undo, l.undoSub, _More.undoSub),
               tile(
                 Icons.sports_score,
@@ -106,6 +111,8 @@ class LiveActionBar extends ConsumerWidget {
     );
     if (choice == null || !context.mounted) return;
     switch (choice) {
+      case _More.injury:
+        await registerInjury(context, ref, live, matchId);
       case _More.pause:
         await runLive(context, () => repo.pause(matchId, _now()));
       case _More.endPeriod:
@@ -166,42 +173,43 @@ class LiveActionBar extends ConsumerWidget {
       case ClockPhase.running:
       case ClockPhase.paused:
       case ClockPhase.betweenPeriods:
-        Widget? primary;
+        // Reanudar / siguiente parte: primer botón de la fila, en lima, para
+        // no quitar alto al campo.
+        _ActionButton? primary;
         if (clock.phase == ClockPhase.paused) {
-          primary = BqButton(
+          primary = _ActionButton(
+            flex: 4,
             label: l.liveResume,
-            icon: Icons.play_arrow,
-            kind: BqButtonKind.accent,
-            large: true,
-            expand: true,
-            onPressed: () =>
-                runLive(context, () => repo.resume(matchId, _now())),
+            kind: _ActionKind.accent,
+            leading: Icon(Icons.play_arrow, size: 28, color: t.onAccent),
+            onTap: () => runLive(context, () => repo.resume(matchId, _now())),
           );
-        } else if (clock.phase == ClockPhase.betweenPeriods) {
-          primary = clock.hasNextPeriod
-              ? BqButton(
-                  label: l.liveStartPeriod(clock.periods.length + 1),
-                  icon: Icons.play_arrow,
-                  kind: BqButtonKind.accent,
-                  large: true,
-                  expand: true,
-                  onPressed: () => runLive(
-                    context,
-                    () => repo.startNextPeriod(matchId, _now()),
-                  ),
-                )
-              : null;
+        } else if (clock.phase == ClockPhase.betweenPeriods &&
+            clock.hasNextPeriod) {
+          primary = _ActionButton(
+            flex: 4,
+            label: l.liveStartPeriod(clock.periods.length + 1),
+            kind: _ActionKind.accent,
+            leading: Icon(Icons.play_arrow, size: 28, color: t.onAccent),
+            onTap: () =>
+                runLive(context, () => repo.startNextPeriod(matchId, _now())),
+          );
         }
+        final lead = primary != null;
         children = [
-          ?primary,
           _EventRow(
             vertical: vertical,
             children: [
+              ?primary,
               _ActionButton(
                 flex: 3,
                 label: l.goalBtn,
-                kind: _ActionKind.accent,
-                leading: Icon(BqEvent.goal.icon, size: 28, color: t.onAccent),
+                kind: lead ? _ActionKind.plain : _ActionKind.accent,
+                leading: Icon(
+                  BqEvent.goal.icon,
+                  size: 28,
+                  color: lead ? t.text : t.onAccent,
+                ),
                 onTap: () => registerGoal(context, ref, live, matchId),
               ),
               _ActionButton(
@@ -216,17 +224,18 @@ class LiveActionBar extends ConsumerWidget {
                 leading: const BqEventBadge(BqEvent.yellowCard, size: 26),
                 onTap: () => registerCard(context, ref, live, matchId),
               ),
-              _ActionButton(
-                flex: 3,
-                label: l.injuryBtn,
-                leading: const BqEventBadge(BqEvent.injury, size: 26),
-                onTap: () => registerInjury(context, ref, live, matchId),
-              ),
+              if (!lead)
+                _ActionButton(
+                  flex: 3,
+                  label: l.injuryBtn,
+                  leading: const BqEventBadge(BqEvent.injury, size: 26),
+                  onTap: () => registerInjury(context, ref, live, matchId),
+                ),
               _ActionButton(
                 flex: 2,
                 label: l.liveMore,
                 leading: Icon(Icons.more_horiz, size: 28, color: t.text),
-                onTap: () => _more(context, ref),
+                onTap: () => _more(context, ref, withInjury: lead),
               ),
             ],
           ),
@@ -339,22 +348,25 @@ class _ActionButtonState extends State<_ActionButton> {
             onHighlightChanged: (v) => setState(() => _down = v),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: BqSpace.xs),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  widget.leading,
-                  const SizedBox(height: BqSpace.xs),
-                  Text(
-                    widget.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: accent ? t.onAccent : t.text,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    widget.leading,
+                    const SizedBox(height: BqSpace.xs),
+                    Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: accent ? t.onAccent : t.text,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

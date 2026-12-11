@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/design/bq_event.dart';
-import '../../../app/design/bq_player_card.dart';
 import '../../../app/design/bq_tokens.dart';
 import '../../teams/domain/position_group.dart';
 import '../../../l10n/app_localizations.dart';
@@ -314,7 +313,7 @@ class _BenchTile extends StatelessWidget {
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        BqJersey(number: player.number, size: 26),
+                        _BenchNumber(player.number),
                         if (off)
                           const Positioned(
                             right: -8,
@@ -528,11 +527,11 @@ class _Chapa extends StatelessWidget {
                       shape: BoxShape.circle,
                       color: t.onInk,
                       border: Border.all(
-                        color: sel ? t.accent : t.ink,
+                        color: sel ? t.inkAccent : t.ink,
                         width: sel ? 4 : 2,
                       ),
                       boxShadow: sel
-                          ? [BoxShadow(color: t.accent, blurRadius: 10)]
+                          ? [BoxShadow(color: t.inkAccent, blurRadius: 10)]
                           : null,
                     ),
                     child: Text(
@@ -632,4 +631,26 @@ class _PitchPainter extends CustomPainter {
   @override
   bool shouldRepaint(_PitchPainter old) =>
       old.color != color || old.line != line;
+}
+
+/// Dorsal del banquillo: contorno bajo y ancho, para que quepan dos cifras
+/// en las fichas de 56 dp.
+class _BenchNumber extends StatelessWidget {
+  const _BenchNumber(this.number);
+  final int number;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.bq;
+    return Container(
+      width: 36,
+      height: 24,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(BqRadius.sm),
+        border: Border.all(color: t.outline, width: 1.5),
+      ),
+      child: Text('$number', style: t.number.copyWith(fontSize: 15)),
+    );
+  }
 }

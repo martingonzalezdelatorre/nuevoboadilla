@@ -1,164 +1,142 @@
+import 'package:banquillo/app/design/bq_button.dart';
+import 'package:banquillo/app/design/bq_player_card.dart' show BqJersey;
+import 'package:banquillo/app/design/bq_tokens.dart';
+import 'package:banquillo/features/teams/presentation/teams_visuals.dart';
 import 'package:banquillo/features/teams/domain/team.dart' show playerPositions;
-import 'package:banquillo/app/theme/app_colors.dart';
-import 'package:banquillo/app/widgets/page_frame.dart';
-import 'package:banquillo/app/widgets/team_header.dart';
-import 'package:banquillo/features/club/domain/club_summary.dart';
-import 'package:banquillo/features/stats/presentation/stats_overview.dart';
-import 'package:banquillo/features/teams/domain/season.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/models.dart';
 import '../data/providers.dart';
 import 'common.dart';
 import 'roster_import_dialog.dart';
+import 'team_page.dart' show whenTeamsData;
 
-/// Plantilla de un equipo, para el administrador del club.
-class PlayersPage extends ConsumerStatefulWidget {
-  const PlayersPage({super.key, required this.teamId});
+/// Minúsculas sin tildes ni espacios de más, para comparar nombres.
+String normName(String s) {
+  const from = 'áàäâéèëêíìïîóòöôúùüûñ';
+  const to = 'aaaaeeeeiiiioooouuuun';
+  final b = StringBuffer();
+  for (final c in s.toLowerCase().runes) {
+    final ch = String.fromCharCode(c);
+    final i = from.indexOf(ch);
+    b.write(i >= 0 ? to[i] : ch);
+  }
+  return b.toString().trim().replaceAll(RegExp(r'\s+'), ' ');
+}
+
+/// Lo que se sabe de un jugador por las alineaciones de sus partidos.
+class PlayerTally {
+  int called = 0, starts = 0, sentOff = 0;
+}
+
+/// Cuenta convocatorias, titularidades y expulsiones de cada jugador de la
+/// plantilla. Se une por nombre y, si no coincide, por dorsal. (La API no
+/// guarda goles, asistencias, tarjetas amarillas ni minutos.)
+Map<String, PlayerTally> tallyPlayers(
+  List<RosterPlayer> roster,
+  Iterable<List<LineupPlayer>> lineups,
+) {
+  roster = [
+    for (final p in roster)
+      if (p.id != null) p,
+  ];
+  final byName = {for (final p in roster) normName(p.fullName): p.id!};
+  final byNumber = <int, String?>{};
+  for (final p in roster) {
+    byNumber[p.number] = byNumber.containsKey(p.number) ? null : p.id;
+  }
+  final out = {for (final p in roster) p.id!: PlayerTally()};
+  for (final lineup in lineups) {
+    for (final l in lineup) {
+      final id = byName[normName(l.name)] ?? byNumber[l.number];
+      final t = id == null ? null : out[id];
+      if (t == null) continue;
+      t.called++;
+      if (l.starter) t.starts++;
+      if (l.sentOff) t.sentOff++;
+    }
+  }
+  return out;
+}
+
+/// Plantilla de un equipo: alta, importación, edición y datos por jugador.
+/// La ven y la cambian el administrador de club, el coordinador y los
+/// entrenadores del equipo.
+class RosterSection extends ConsumerWidget {
+  const RosterSection({super.key, required this.teamId});
 
   final String teamId;
 
   @override
-  ConsumerState<PlayersPage> createState() => _PlayersPageState();
-}
-
-class _PlayersPageState extends ConsumerState<PlayersPage> {
-  int _tab = 0;
-
-  String get teamId => widget.teamId;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!(ref.watch(profileProvider).value?.isClubAdmin ?? false)) {
-      return const PageBody(
-        title: 'Plantilla',
-        children: [EmptyNote('Solo para el administrador del club.')],
-      );
-    }
-    final team = ref.watch(teamNamesProvider)[teamId];
+  Widget build(BuildContext context, WidgetRef ref) {
     final players = ref.watch(playersProvider(teamId));
-    final teamMatches = [
-      for (final m in ref.watch(matchesProvider).value ?? const <MatchInfo>[])
-        if (m.teamId == teamId) m,
-    ]..sort((a, b) => a.date.compareTo(b.date));
-    return PageBody(
-      title: team == null ? 'Plantilla' : 'Plantilla · ${team.name}',
-      subtitle: 'Jugadores, calendario y resultados del equipo',
-      tabs: PageTabs(
-        labels: const ['Jugadores', 'Calendario', 'Resultados'],
-        selected: _tab,
-        onTab: (i) => setState(() => _tab = i),
-      ),
-      actions: [
-        TextButton.icon(
-          onPressed: () => context.go('/admin'),
-          icon: const Icon(Icons.arrow_back),
-          label: const Text('Mi club'),
-        ),
-        OutlinedButton.icon(
-          // Hace falta la plantilla actual para no repetir jugadores.
-          onPressed: players.value == null
-              ? null
-              : () => showRosterImport(
-                  context,
-                  teamId: teamId,
-                  roster: players.value!,
-                ),
-          icon: const Icon(Icons.upload),
-          label: const Text('Importar jugadores'),
-        ),
-        FilledButton.icon(
-          onPressed: () => _edit(context, ref, null),
-          icon: const Icon(Icons.person_add),
-          label: const Text('Nuevo jugador'),
-        ),
-      ],
+    final lineups = ref.watch(teamLineupsProvider(teamId)).value;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TeamHeaderCard(
-          name: team?.name ?? '',
-          club: ref.watch(profileProvider).value?.clubName,
-          category: team?.categoryLabel ?? '',
-          season: seasonLabel(DateTime.now()),
-          figures: [
-            ('${players.value?.length ?? 0}', 'Jugadores'),
-            ('${teamMatches.length}', 'Partidos'),
+        Wrap(
+          spacing: BqSpace.sm,
+          runSpacing: BqSpace.sm,
+          children: [
+            BqButton(
+              label: 'Importar jugadores',
+              icon: Icons.upload,
+              kind: BqButtonKind.outline,
+              // Hace falta la plantilla actual para no repetir jugadores.
+              onPressed: players.value == null
+                  ? null
+                  : () => showRosterImport(
+                      context,
+                      teamId: teamId,
+                      roster: players.value!,
+                    ),
+            ),
+            BqButton(
+              label: 'Nuevo jugador',
+              icon: Icons.person_add,
+              onPressed: () => _edit(context, ref, null),
+            ),
           ],
         ),
-        const SizedBox(height: 16),
-        if (_tab == 1)
-          ..._calendar(teamMatches)
-        else if (_tab == 2)
-          ..._results(teamMatches)
-        else
-          whenData(players, (list) {
-            if (list.isEmpty) {
-              return const EmptyNote('Este equipo todavía no tiene jugadores.');
-            }
-            return Column(
-              children: [
-                for (final p in list)
-                  ListCard(
-                    leading: CircleAvatar(
-                      radius: 21,
-                      backgroundColor: AppColors.greenStrong,
-                      foregroundColor: Colors.white,
-                      child: Text(
-                        '${p.number}',
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    title: p.fullName,
-                    subtitle: p.position,
-                    trailing: Wrap(
-                      children: [
-                        IconButton(
-                          tooltip: 'Editar jugador',
-                          icon: const Icon(Icons.edit_outlined),
-                          onPressed: () => _edit(context, ref, p),
-                        ),
-                        IconButton(
-                          tooltip: 'Dar de baja',
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => _delete(context, ref, p),
-                        ),
-                      ],
-                    ),
+        const SizedBox(height: BqSpace.lg),
+        whenTeamsData(players, (list) {
+          if (list.isEmpty) {
+            return const EmptyNote('Este equipo todavía no tiene jugadores.');
+          }
+          final tally = lineups == null
+              ? null
+              : tallyPlayers(list, lineups.values);
+          final sorted = [...list]..sort((a, b) => a.number - b.number);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TeamSectionTitle('Plantilla', count: list.length),
+              const SizedBox(height: BqSpace.md),
+              if (tally != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: BqSpace.md),
+                  child: Text(
+                    'Convocado, titular y expulsado salen de las alineaciones '
+                    'de los partidos. Goles, asistencias, amarillas y minutos '
+                    'aún no se sincronizan con la API.',
+                    style: TextStyle(color: context.bq.textMuted, fontSize: 13),
                   ),
+                ),
+              for (final p in sorted) ...[
+                _PlayerTile(
+                  player: p,
+                  tally: tally?[p.id],
+                  onEdit: () => _edit(context, ref, p),
+                  onDelete: () => _delete(context, ref, p),
+                ),
+                const SizedBox(height: BqSpace.sm),
               ],
-            );
-          }),
+            ],
+          );
+        }),
       ],
     );
-  }
-
-  List<Widget> _calendar(List<MatchInfo> matches) {
-    final upcoming = [
-      for (final m in matches)
-        if (m.status != MatchStatus.finished) m,
-    ];
-    if (upcoming.isEmpty) {
-      return const [EmptyNote('No hay partidos programados ni en juego.')];
-    }
-    return [for (final m in upcoming) MatchCard(match: m)];
-  }
-
-  List<Widget> _results(List<MatchInfo> matches) {
-    final finished = [
-      for (final m in matches.reversed)
-        if (m.status == MatchStatus.finished) m,
-    ];
-    if (finished.isEmpty) {
-      return const [EmptyNote('Todavía no hay partidos terminados.')];
-    }
-    return [
-      ResultsOverview([
-        for (final m in finished) ClubResult(m.date, m.ourScore, m.rivalScore),
-      ]),
-      const SizedBox(height: 12),
-      for (final m in finished) MatchCard(match: m),
-    ];
   }
 
   Future<void> _edit(
@@ -249,5 +227,131 @@ class _PlayersPageState extends ConsumerState<PlayersPage> {
       await ref.read(repositoryProvider).deletePlayer(player.id!);
       ref.invalidate(playersProvider(teamId));
     });
+  }
+}
+
+enum _PlayerAction { edit, delete }
+
+/// Fila de jugador, con el diseño de la plantilla de la app: dorsal en chapa,
+/// nombre, posición, lo que se sabe de sus alineaciones y menú de 48 dp.
+class _PlayerTile extends StatelessWidget {
+  const _PlayerTile({
+    required this.player,
+    required this.tally,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final RosterPlayer player;
+  final PlayerTally? tally;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.bq;
+    Widget line(IconData icon, String label, {Color? color}) {
+      final c = color ?? t.text;
+      return Row(
+        children: [
+          Icon(icon, size: 22, color: c),
+          const SizedBox(width: BqSpace.md),
+          Text(
+            label,
+            style: TextStyle(
+              color: c,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      );
+    }
+
+    final position = (player.position ?? '').isEmpty
+        ? 'Sin posición'
+        : player.position!;
+    final tally = this.tally;
+    return Container(
+      constraints: const BoxConstraints(minHeight: BqTouch.primary),
+      padding: const EdgeInsets.only(
+        left: BqSpace.md,
+        top: BqSpace.xs,
+        bottom: BqSpace.xs,
+      ),
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: BqRadius.mdAll,
+        border: Border.all(color: t.outline),
+      ),
+      child: Row(
+        children: [
+          BqJersey(number: player.number, onField: true),
+          const SizedBox(width: BqSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  player.fullName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: t.text,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  position.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: t.label,
+                ),
+                if (tally != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Convocado ${tally.called} · Titular ${tally.starts} · '
+                    'Expulsiones ${tally.sentOff}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: t.textMuted, fontSize: 13),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          PopupMenuButton<_PlayerAction>(
+            tooltip: 'Acciones de ${player.fullName}',
+            icon: Icon(Icons.more_vert, color: t.textMuted),
+            iconSize: 24,
+            constraints: const BoxConstraints(minWidth: 220),
+            style: IconButton.styleFrom(
+              minimumSize: const Size.square(BqTouch.min),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
+            onSelected: (a) => a == _PlayerAction.edit ? onEdit() : onDelete(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: _PlayerAction.edit,
+                height: BqTouch.min,
+                child: line(Icons.edit_outlined, 'Editar jugador'),
+              ),
+              PopupMenuItem(
+                value: _PlayerAction.delete,
+                height: BqTouch.min,
+                child: line(
+                  Icons.delete_outline,
+                  'Dar de baja',
+                  color: t.danger,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }

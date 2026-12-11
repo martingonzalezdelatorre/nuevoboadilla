@@ -388,6 +388,28 @@ class $PlayersTable extends Players with TableInfo<$PlayersTable, PlayerRow> {
     type: DriftSqlType.blob,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _birthDateMeta = const VerificationMeta(
+    'birthDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> birthDate = GeneratedColumn<DateTime>(
+    'birth_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _playerCodeMeta = const VerificationMeta(
+    'playerCode',
+  );
+  @override
+  late final GeneratedColumn<String> playerCode = GeneratedColumn<String>(
+    'player_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _activeMeta = const VerificationMeta('active');
   @override
   late final GeneratedColumn<bool> active = GeneratedColumn<bool>(
@@ -410,6 +432,8 @@ class $PlayersTable extends Players with TableInfo<$PlayersTable, PlayerRow> {
     defaultNumber,
     position,
     photo,
+    birthDate,
+    playerCode,
     active,
   ];
   @override
@@ -472,6 +496,18 @@ class $PlayersTable extends Players with TableInfo<$PlayersTable, PlayerRow> {
         photo.isAcceptableOrUnknown(data['photo']!, _photoMeta),
       );
     }
+    if (data.containsKey('birth_date')) {
+      context.handle(
+        _birthDateMeta,
+        birthDate.isAcceptableOrUnknown(data['birth_date']!, _birthDateMeta),
+      );
+    }
+    if (data.containsKey('player_code')) {
+      context.handle(
+        _playerCodeMeta,
+        playerCode.isAcceptableOrUnknown(data['player_code']!, _playerCodeMeta),
+      );
+    }
     if (data.containsKey('active')) {
       context.handle(
         _activeMeta,
@@ -515,6 +551,14 @@ class $PlayersTable extends Players with TableInfo<$PlayersTable, PlayerRow> {
         DriftSqlType.blob,
         data['${effectivePrefix}photo'],
       ),
+      birthDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}birth_date'],
+      ),
+      playerCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}player_code'],
+      ),
       active: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}active'],
@@ -536,6 +580,8 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
   final int defaultNumber;
   final String? position;
   final Uint8List? photo;
+  final DateTime? birthDate;
+  final String? playerCode;
   final bool active;
   const PlayerRow({
     required this.id,
@@ -545,6 +591,8 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
     required this.defaultNumber,
     this.position,
     this.photo,
+    this.birthDate,
+    this.playerCode,
     required this.active,
   });
   @override
@@ -560,6 +608,12 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
     }
     if (!nullToAbsent || photo != null) {
       map['photo'] = Variable<Uint8List>(photo);
+    }
+    if (!nullToAbsent || birthDate != null) {
+      map['birth_date'] = Variable<DateTime>(birthDate);
+    }
+    if (!nullToAbsent || playerCode != null) {
+      map['player_code'] = Variable<String>(playerCode);
     }
     map['active'] = Variable<bool>(active);
     return map;
@@ -578,6 +632,12 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
       photo: photo == null && nullToAbsent
           ? const Value.absent()
           : Value(photo),
+      birthDate: birthDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(birthDate),
+      playerCode: playerCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(playerCode),
       active: Value(active),
     );
   }
@@ -595,6 +655,8 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
       defaultNumber: serializer.fromJson<int>(json['defaultNumber']),
       position: serializer.fromJson<String?>(json['position']),
       photo: serializer.fromJson<Uint8List?>(json['photo']),
+      birthDate: serializer.fromJson<DateTime?>(json['birthDate']),
+      playerCode: serializer.fromJson<String?>(json['playerCode']),
       active: serializer.fromJson<bool>(json['active']),
     );
   }
@@ -609,6 +671,8 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
       'defaultNumber': serializer.toJson<int>(defaultNumber),
       'position': serializer.toJson<String?>(position),
       'photo': serializer.toJson<Uint8List?>(photo),
+      'birthDate': serializer.toJson<DateTime?>(birthDate),
+      'playerCode': serializer.toJson<String?>(playerCode),
       'active': serializer.toJson<bool>(active),
     };
   }
@@ -621,6 +685,8 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
     int? defaultNumber,
     Value<String?> position = const Value.absent(),
     Value<Uint8List?> photo = const Value.absent(),
+    Value<DateTime?> birthDate = const Value.absent(),
+    Value<String?> playerCode = const Value.absent(),
     bool? active,
   }) => PlayerRow(
     id: id ?? this.id,
@@ -630,6 +696,8 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
     defaultNumber: defaultNumber ?? this.defaultNumber,
     position: position.present ? position.value : this.position,
     photo: photo.present ? photo.value : this.photo,
+    birthDate: birthDate.present ? birthDate.value : this.birthDate,
+    playerCode: playerCode.present ? playerCode.value : this.playerCode,
     active: active ?? this.active,
   );
   PlayerRow copyWithCompanion(PlayersCompanion data) {
@@ -643,6 +711,10 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
           : this.defaultNumber,
       position: data.position.present ? data.position.value : this.position,
       photo: data.photo.present ? data.photo.value : this.photo,
+      birthDate: data.birthDate.present ? data.birthDate.value : this.birthDate,
+      playerCode: data.playerCode.present
+          ? data.playerCode.value
+          : this.playerCode,
       active: data.active.present ? data.active.value : this.active,
     );
   }
@@ -657,6 +729,8 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
           ..write('defaultNumber: $defaultNumber, ')
           ..write('position: $position, ')
           ..write('photo: $photo, ')
+          ..write('birthDate: $birthDate, ')
+          ..write('playerCode: $playerCode, ')
           ..write('active: $active')
           ..write(')'))
         .toString();
@@ -671,6 +745,8 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
     defaultNumber,
     position,
     $driftBlobEquality.hash(photo),
+    birthDate,
+    playerCode,
     active,
   );
   @override
@@ -684,6 +760,8 @@ class PlayerRow extends DataClass implements Insertable<PlayerRow> {
           other.defaultNumber == this.defaultNumber &&
           other.position == this.position &&
           $driftBlobEquality.equals(other.photo, this.photo) &&
+          other.birthDate == this.birthDate &&
+          other.playerCode == this.playerCode &&
           other.active == this.active);
 }
 
@@ -695,6 +773,8 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
   final Value<int> defaultNumber;
   final Value<String?> position;
   final Value<Uint8List?> photo;
+  final Value<DateTime?> birthDate;
+  final Value<String?> playerCode;
   final Value<bool> active;
   const PlayersCompanion({
     this.id = const Value.absent(),
@@ -704,6 +784,8 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
     this.defaultNumber = const Value.absent(),
     this.position = const Value.absent(),
     this.photo = const Value.absent(),
+    this.birthDate = const Value.absent(),
+    this.playerCode = const Value.absent(),
     this.active = const Value.absent(),
   });
   PlayersCompanion.insert({
@@ -714,6 +796,8 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
     required int defaultNumber,
     this.position = const Value.absent(),
     this.photo = const Value.absent(),
+    this.birthDate = const Value.absent(),
+    this.playerCode = const Value.absent(),
     this.active = const Value.absent(),
   }) : teamId = Value(teamId),
        firstName = Value(firstName),
@@ -726,6 +810,8 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
     Expression<int>? defaultNumber,
     Expression<String>? position,
     Expression<Uint8List>? photo,
+    Expression<DateTime>? birthDate,
+    Expression<String>? playerCode,
     Expression<bool>? active,
   }) {
     return RawValuesInsertable({
@@ -736,6 +822,8 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
       if (defaultNumber != null) 'default_number': defaultNumber,
       if (position != null) 'position': position,
       if (photo != null) 'photo': photo,
+      if (birthDate != null) 'birth_date': birthDate,
+      if (playerCode != null) 'player_code': playerCode,
       if (active != null) 'active': active,
     });
   }
@@ -748,6 +836,8 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
     Value<int>? defaultNumber,
     Value<String?>? position,
     Value<Uint8List?>? photo,
+    Value<DateTime?>? birthDate,
+    Value<String?>? playerCode,
     Value<bool>? active,
   }) {
     return PlayersCompanion(
@@ -758,6 +848,8 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
       defaultNumber: defaultNumber ?? this.defaultNumber,
       position: position ?? this.position,
       photo: photo ?? this.photo,
+      birthDate: birthDate ?? this.birthDate,
+      playerCode: playerCode ?? this.playerCode,
       active: active ?? this.active,
     );
   }
@@ -786,6 +878,12 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
     if (photo.present) {
       map['photo'] = Variable<Uint8List>(photo.value);
     }
+    if (birthDate.present) {
+      map['birth_date'] = Variable<DateTime>(birthDate.value);
+    }
+    if (playerCode.present) {
+      map['player_code'] = Variable<String>(playerCode.value);
+    }
     if (active.present) {
       map['active'] = Variable<bool>(active.value);
     }
@@ -802,6 +900,8 @@ class PlayersCompanion extends UpdateCompanion<PlayerRow> {
           ..write('defaultNumber: $defaultNumber, ')
           ..write('position: $position, ')
           ..write('photo: $photo, ')
+          ..write('birthDate: $birthDate, ')
+          ..write('playerCode: $playerCode, ')
           ..write('active: $active')
           ..write(')'))
         .toString();
@@ -4467,6 +4567,8 @@ typedef $$PlayersTableCreateCompanionBuilder =
       required int defaultNumber,
       Value<String?> position,
       Value<Uint8List?> photo,
+      Value<DateTime?> birthDate,
+      Value<String?> playerCode,
       Value<bool> active,
     });
 typedef $$PlayersTableUpdateCompanionBuilder =
@@ -4478,6 +4580,8 @@ typedef $$PlayersTableUpdateCompanionBuilder =
       Value<int> defaultNumber,
       Value<String?> position,
       Value<Uint8List?> photo,
+      Value<DateTime?> birthDate,
+      Value<String?> playerCode,
       Value<bool> active,
     });
 
@@ -4557,6 +4661,16 @@ class $$PlayersTableFilterComposer
 
   ColumnFilters<Uint8List> get photo => $composableBuilder(
     column: $table.photo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get birthDate => $composableBuilder(
+    column: $table.birthDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get playerCode => $composableBuilder(
+    column: $table.playerCode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4653,6 +4767,16 @@ class $$PlayersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get birthDate => $composableBuilder(
+    column: $table.birthDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get playerCode => $composableBuilder(
+    column: $table.playerCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get active => $composableBuilder(
     column: $table.active,
     builder: (column) => ColumnOrderings(column),
@@ -4710,6 +4834,14 @@ class $$PlayersTableAnnotationComposer
 
   GeneratedColumn<Uint8List> get photo =>
       $composableBuilder(column: $table.photo, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get birthDate =>
+      $composableBuilder(column: $table.birthDate, builder: (column) => column);
+
+  GeneratedColumn<String> get playerCode => $composableBuilder(
+    column: $table.playerCode,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get active =>
       $composableBuilder(column: $table.active, builder: (column) => column);
@@ -4798,6 +4930,8 @@ class $$PlayersTableTableManager
                 Value<int> defaultNumber = const Value.absent(),
                 Value<String?> position = const Value.absent(),
                 Value<Uint8List?> photo = const Value.absent(),
+                Value<DateTime?> birthDate = const Value.absent(),
+                Value<String?> playerCode = const Value.absent(),
                 Value<bool> active = const Value.absent(),
               }) => PlayersCompanion(
                 id: id,
@@ -4807,6 +4941,8 @@ class $$PlayersTableTableManager
                 defaultNumber: defaultNumber,
                 position: position,
                 photo: photo,
+                birthDate: birthDate,
+                playerCode: playerCode,
                 active: active,
               ),
           createCompanionCallback:
@@ -4818,6 +4954,8 @@ class $$PlayersTableTableManager
                 required int defaultNumber,
                 Value<String?> position = const Value.absent(),
                 Value<Uint8List?> photo = const Value.absent(),
+                Value<DateTime?> birthDate = const Value.absent(),
+                Value<String?> playerCode = const Value.absent(),
                 Value<bool> active = const Value.absent(),
               }) => PlayersCompanion.insert(
                 id: id,
@@ -4827,6 +4965,8 @@ class $$PlayersTableTableManager
                 defaultNumber: defaultNumber,
                 position: position,
                 photo: photo,
+                birthDate: birthDate,
+                playerCode: playerCode,
                 active: active,
               ),
           withReferenceMapper: (p0) => p0

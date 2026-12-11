@@ -14,7 +14,8 @@ public static class Admin
 
     public static void MapAdmin(this WebApplication app)
     {
-        var admin = app.MapGroup("/api/admin").WithTags("Administración").RequireAuthorization("manager");
+        // El grupo admite también al coordinador (asigna entrenadores); lo demás exige "manager".
+        var admin = app.MapGroup("/api/admin").WithTags("Administración").RequireAuthorization("assigners");
 
         admin.MapGet("/clubs", async (Schema db) =>
             await db.Clubs
@@ -127,8 +128,10 @@ public static class Admin
             // El administrador de club solo ve el suyo, pida lo que pida.
             if (OwnClub(me) is { } own) club_id = own;
             if (club_id is not { } club) return Results.BadRequest();
+            // El coordinador solo necesita ver entrenadores para asignarlos.
+            var onlyTrainers = me.Role() == "coordinator";
             var users = (await db.Accounts
-                .Where(u => u.ClubId == club)
+                .Where(u => u.ClubId == club && (!onlyTrainers || u.Role == "trainer"))
                 .OrderBy(u => u.Email)
                 .Select(u => new UserRow
                 {
@@ -145,7 +148,8 @@ public static class Admin
                 .Select(a => new { a.UserId, a.TeamId })
                 .AsNoTracking()
                 .ToListAsync();
-            foreach (var a in assigned) users[a.UserId].TeamIds.Add(a.TeamId);
+            foreach (var a in assigned.Where(a => users.ContainsKey(a.UserId)))
+                users[a.UserId].TeamIds.Add(a.TeamId);
             return Results.Ok(users.Values);
         })
             .WithSummary("Usuarios de un club").Produces<UserRow[]>();
@@ -166,6 +170,7 @@ public static class Admin
                 return Results.NoContent();
             });
         })
+            .RequireAuthorization("manager")
             .WithSummary("Crear un usuario").Produces(204).Produces(400).Produces(409);
 
         // Cambiar la contraseña cierra las sesiones abiertas de esa cuenta.
@@ -192,6 +197,7 @@ public static class Admin
                 return Results.NoContent();
             });
         })
+            .RequireAuthorization("manager")
             .WithSummary("Cambiar un usuario").Produces(204).Produces(400).Produces(404);
 
         admin.MapDelete("/users/{id:guid}", (Guid id, ClaimsPrincipal me, Schema db) =>
@@ -203,6 +209,7 @@ public static class Admin
                     .ExecuteDeleteAsync();
                 return deleted == 0 ? Results.NotFound() : Results.NoContent();
             }))
+            .RequireAuthorization("manager")
             .WithSummary("Eliminar un usuario").Produces(204).Produces(404);
 
         // Sustituye los equipos de un entrenador. La clave compuesta impide
@@ -214,13 +221,18 @@ public static class Admin
                     .Where(u => u.Id == id && u.Role == "trainer")
                     .Select(u => u.ClubId).FirstOrDefaultAsync();
                 if (club is null) return Results.NotFound();
+                var wanted = (body.TeamIds ?? []).Distinct().ToList();
+                // Todos los equipos deben existir y ser del club del entrenador.
+                var own = await db.Teams.Where(t => t.ClubId == club && wanted.Contains(t.Id))
+                    .CountAsync();
+                if (own != wanted.Count) return Results.BadRequest();
                 await db.TeamTrainers.Where(a => a.UserId == id).ExecuteDeleteAsync();
-                db.TeamTrainers.AddRange((body.TeamIds ?? []).Distinct().Select(team =>
+                db.TeamTrainers.AddRange(wanted.Select(team =>
                     new TeamTrainer { ClubId = club.Value, TeamId = team, UserId = id }));
                 await db.SaveChangesAsync();
                 return Results.NoContent();
             }))
-            .WithSummary("Asignar equipos a un entrenador").Produces(204).Produces(404).Produces(409);
+            .WithSummary("Asignar equipos a un entrenador").Produces(204).Produces(400).Produces(404).Produces(409);
     }
 
     // Solo el administrador general nombra administradores de club.

@@ -2,13 +2,12 @@ import 'package:banquillo/app/theme/app_colors.dart';
 import 'package:banquillo/app/widgets/page_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/models.dart';
 import '../data/providers.dart';
 import 'club_summary_view.dart';
 import 'common.dart';
-import 'federation_teams_dialog.dart';
+import 'team_management.dart';
 
 /// Usuarios y equipos de cada entrenador. El administrador general además
 /// aprueba y crea clubes; el administrador de club solo ve el suyo.
@@ -62,7 +61,9 @@ class AdminPage extends ConsumerWidget {
             _AdminTab('Resumen', Icons.dashboard_outlined, const [
               ClubSummary(),
             ]),
-            _AdminTab('Equipos', Icons.groups_outlined, _teams(context, ref)),
+            _AdminTab('Equipos', Icons.groups_outlined, const [
+              TeamsManagement(),
+            ]),
             _AdminTab('Usuarios', Icons.people_outline, users),
           ];
     return _TabbedPage(
@@ -93,137 +94,6 @@ class AdminPage extends ConsumerWidget {
       tabs: tabs,
     );
   }
-
-  List<Widget> _teams(BuildContext context, WidgetRef ref) => [
-    Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        FilledButton.tonalIcon(
-          onPressed: () => _editTeam(context, ref, null),
-          icon: const Icon(Icons.group_add),
-          label: const Text('Nuevo equipo'),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => showFederationTeamsImport(context),
-          icon: const Icon(Icons.cloud_download_outlined),
-          label: const Text('Importar de la federación'),
-        ),
-      ],
-    ),
-    whenData(ref.watch(teamsProvider), (teams) {
-      if (teams.isEmpty) {
-        return const EmptyNote('Este club todavía no tiene equipos.');
-      }
-      return Column(
-        children: [
-          for (final t in teams)
-            ListCard(
-              leading: const IconChip(Icons.groups, color: AppColors.blue),
-              title: t.name,
-              subtitle: t.categoryLabel,
-              onTap: () => context.go('/admin/team/${t.id}'),
-              trailing: Wrap(
-                children: [
-                  IconButton(
-                    tooltip: 'Jugadores',
-                    icon: const Icon(Icons.format_list_numbered),
-                    onPressed: () => context.go('/admin/team/${t.id}'),
-                  ),
-                  IconButton(
-                    tooltip: 'Editar equipo',
-                    icon: const Icon(Icons.edit_outlined),
-                    onPressed: () => _editTeam(context, ref, t),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      );
-    }),
-  ];
-
-  Future<void> _editTeam(
-    BuildContext context,
-    WidgetRef ref,
-    Team? team,
-  ) async {
-    final List<Category> categories;
-    try {
-      categories = await ref.read(categoriesProvider.future);
-    } catch (_) {
-      ref.invalidate(categoriesProvider);
-      if (context.mounted) {
-        _notice(context, 'No se pudieron cargar las categorías.');
-      }
-      return;
-    }
-    if (!context.mounted) return;
-    var name = team?.name ?? '';
-    var division = team?.division ?? '';
-    // Una categoría antigua fuera del catálogo obliga a elegir otra.
-    var category = categories
-        .where((c) => c.name == team?.category)
-        .firstOrNull
-        ?.name;
-    final ok = await confirmDialog(
-      context,
-      team == null ? 'Nuevo equipo' : 'Editar equipo',
-      Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextFormField(
-            initialValue: name,
-            autofocus: true,
-            maxLength: 200,
-            decoration: const InputDecoration(labelText: 'Nombre del equipo'),
-            onChanged: (v) => name = v,
-          ),
-          DropdownButtonFormField<String>(
-            initialValue: category,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Categoría'),
-            items: [
-              for (final c in categories)
-                DropdownMenuItem(value: c.name, child: Text(c.label)),
-            ],
-            onChanged: (v) => category = v,
-          ),
-          TextFormField(
-            initialValue: division,
-            maxLength: 100,
-            decoration: const InputDecoration(
-              labelText: 'División',
-              hintText: 'Preferente, Primera división autonómica…',
-            ),
-            onChanged: (v) => division = v,
-          ),
-        ],
-      ),
-      'Guardar',
-    );
-    if (!ok || !context.mounted) return;
-    if (name.trim().isEmpty || category == null) {
-      _notice(context, 'El equipo necesita nombre y categoría.');
-      return;
-    }
-    await saveChanges(
-      context,
-      () => ref
-          .read(repositoryProvider)
-          .saveTeam(
-            id: team?.id,
-            name: name.trim(),
-            category: category!,
-            division: division.trim(),
-          ),
-    );
-    // La lista se consulta sola; así aparece sin esperar.
-    ref.invalidate(teamsProvider);
-  }
-
-  void _notice(BuildContext context, String text) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   List<Widget> _categories(BuildContext context, WidgetRef ref) => [
     const SectionTitle('Categorías'),

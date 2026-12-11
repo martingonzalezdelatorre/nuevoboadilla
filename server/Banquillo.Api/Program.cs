@@ -47,9 +47,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("trainer", p => p.RequireRole("trainer"))
+    // Guardar partidos (también importar el calendario desde el panel).
+    .AddPolicy("match_writers", p => p.RequireRole("trainer", "club_admin", "coordinator"))
     .AddPolicy("admin", p => p.RequireRole("admin"))
     .AddPolicy("manager", p => p.RequireRole("admin", "club_admin"))
-    .AddPolicy("teams", p => p.RequireRole("trainer", "club_admin"));
+    // Quién asigna entrenadores a equipos.
+    .AddPolicy("assigners", p => p.RequireRole("admin", "club_admin", "coordinator"))
+    // Crear y editar equipos: no los entrenadores.
+    .AddPolicy("team_managers", p => p.RequireRole("club_admin", "coordinator"))
+    // Plantillas (alta, importación, edición) y descarga de la federación.
+    .AddPolicy("teams", p => p.RequireRole("trainer", "club_admin", "coordinator"));
 
 // Detrás de un proxy, la IP del cliente llega en X-Forwarded-For. Solo se cree
 // al proxy local y a los que se indiquen en Proxy:Known.

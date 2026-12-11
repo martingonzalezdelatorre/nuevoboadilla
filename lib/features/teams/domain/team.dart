@@ -87,6 +87,8 @@ class Player {
     this.position,
     this.photo,
     this.active = true,
+    this.birthDate,
+    this.playerCode,
   });
 
   final int? id;
@@ -98,7 +100,25 @@ class Player {
   final Uint8List? photo;
   final bool active;
 
+  /// Fecha de nacimiento (opcional, solo local). De ella sale la edad.
+  final DateTime? birthDate;
+
+  /// Código de jugador de la federación (opcional, solo local).
+  final String? playerCode;
+
   String get fullName => '$firstName $lastName'.trim();
+
+  /// Edad cumplida en [today]; `null` si no se conoce la fecha de nacimiento.
+  int? ageOn(DateTime today) {
+    final b = birthDate;
+    if (b == null) return null;
+    var age = today.year - b.year;
+    if (today.month < b.month ||
+        (today.month == b.month && today.day < b.day)) {
+      age--;
+    }
+    return age < 0 ? null : age;
+  }
 
   Player copyWith({
     String? firstName,
@@ -107,8 +127,12 @@ class Player {
     String? position,
     Uint8List? photo,
     bool? active,
+    DateTime? birthDate,
+    String? playerCode,
     bool clearPosition = false,
     bool clearPhoto = false,
+    bool clearBirthDate = false,
+    bool clearPlayerCode = false,
   }) => Player(
     id: id,
     teamId: teamId,
@@ -118,5 +142,7 @@ class Player {
     position: clearPosition ? null : (position ?? this.position),
     photo: clearPhoto ? null : (photo ?? this.photo),
     active: active ?? this.active,
+    birthDate: clearBirthDate ? null : (birthDate ?? this.birthDate),
+    playerCode: clearPlayerCode ? null : (playerCode ?? this.playerCode),
   );
 }

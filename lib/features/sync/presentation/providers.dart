@@ -111,3 +111,10 @@ final syncControllerProvider = Provider<SyncController>((ref) {
   ref.onDispose(c.dispose);
   return c;
 });
+
+/// El perfil conectado puede crear, editar y borrar equipos. Los entrenadores
+/// (`trainer`) solo ven los equipos que les asignan y gestionan sus jugadores.
+/// Sin sesión (o sin rol conocido) no se restringe nada.
+final canManageTeamsProvider = Provider<bool>(
+  (ref) => ref.watch(syncRoleProvider).value != 'trainer',
+);

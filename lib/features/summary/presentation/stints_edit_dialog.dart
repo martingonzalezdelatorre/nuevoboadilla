@@ -224,6 +224,7 @@ Future<void> editPlayerMinutes(
                   Row(
                     children: [
                       Expanded(
+                        flex: 2,
                         child: BqButton(
                           label: l.cancel,
                           kind: BqButtonKind.outline,
@@ -233,7 +234,7 @@ Future<void> editPlayerMinutes(
                       ),
                       const SizedBox(width: BqSpace.md),
                       Expanded(
-                        flex: 2,
+                        flex: 3,
                         child: BqButton(
                           label: l.save,
                           icon: Icons.check,

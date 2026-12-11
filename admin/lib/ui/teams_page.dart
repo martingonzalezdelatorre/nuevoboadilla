@@ -1,3 +1,4 @@
+import 'package:banquillo/app/design/bq_button.dart';
 import 'package:banquillo/features/teams/presentation/teams_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
 import 'common.dart';
+import 'team_page.dart' show teamRecordFor, teamRoute;
 
 /// Equipos del club con su situación: jugando ahora, próximo partido o nada.
 class TeamsPage extends ConsumerWidget {
@@ -15,19 +17,32 @@ class TeamsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final teams = ref.watch(teamsProvider);
     final matches = ref.watch(matchesProvider).value ?? const <MatchInfo>[];
-    final isClubAdmin = ref.watch(profileProvider).value?.isClubAdmin ?? false;
+    final profile = ref.watch(profileProvider).value;
+    final isClubAdmin = profile?.isClubAdmin ?? false;
+    final isCoordinator = profile?.isCoordinator ?? false;
     return Scaffold(
-      body: whenData(
-        teams,
-        (list) => TeamsLayout(
+      body: teams.when(
+        loading: () => const TeamsSkeleton(),
+        error: (e, _) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text('No se pudieron cargar los datos: $e'),
+        ),
+        data: (list) => TeamsLayout(
+          categoryOrder: [
+            for (final c
+                in ref.watch(categoriesProvider).value ?? const <Category>[])
+              c.name,
+          ],
           emptyMessage:
               'Todavía no hay equipos. Aparecerán cuando los entrenadores '
               'sincronicen Banquillo.',
-          action: isClubAdmin
-              ? OutlinedButton.icon(
-                  onPressed: () => context.go('/admin'),
-                  icon: const Icon(Icons.settings_outlined),
-                  label: const Text('Gestionar equipos'),
+          action: isClubAdmin || isCoordinator
+              ? BqButton(
+                  label: 'Gestionar equipos',
+                  icon: Icons.settings_outlined,
+                  kind: BqButtonKind.outline,
+                  onPressed: () =>
+                      context.go(isClubAdmin ? '/admin' : '/manage-teams'),
                 )
               : null,
           teams: [
@@ -48,20 +63,19 @@ class TeamsPage extends ConsumerWidget {
         (matches.where((m) => m.status == MatchStatus.scheduled).toList()
               ..sort((a, b) => a.date.compareTo(b.date)))
             .firstOrNull;
-    final target = live ?? next;
     return TeamItem(
       name: team.name,
       category: team.category,
+      division: team.division,
       football: team.football,
+      record: teamRecordFor(matches, team.id),
       live: live != null,
       detail: live != null
           ? 'Jugando ahora contra ${live.opponent}'
           : next != null
           ? 'Próximo: ${next.opponent} · ${formatDate(next.date)}'
           : 'Sin partidos próximos',
-      onTap: target == null
-          ? null
-          : () => showMatchDetail(context, target, team.name),
+      onTap: () => context.go(teamRoute(team.id)),
     );
   }
 }

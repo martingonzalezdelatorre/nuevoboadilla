@@ -4,15 +4,40 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/bq_button.dart';
 import '../../../app/design/bq_tokens.dart';
-import '../../../app/widgets/page_frame.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../match_live/presentation/providers.dart'
+    show liveRepositoryProvider;
+import '../../match_setup/domain/match_setup.dart' show MatchStatus;
+import '../../match_setup/presentation/providers.dart' show matchesProvider;
+import '../../sync/presentation/providers.dart' show canManageTeamsProvider;
 import '../domain/team.dart';
 import 'providers.dart';
 import 'teams_layout.dart';
 import 'teams_visuals.dart';
 
 enum _TeamAction { edit, delete }
+
+/// Ganados, empatados y perdidos de cada equipo con sus partidos terminados
+/// (el marcador sale de lo importado o de los eventos, como en «Mi club»).
+final _teamRecordsProvider = FutureProvider.autoDispose<Map<int, TeamRecord>>((
+  ref,
+) async {
+  final teams = await ref.watch(teamsProvider.future);
+  final live = ref.read(liveRepositoryProvider);
+  final out = <int, TeamRecord>{};
+  for (final t in teams) {
+    final scores = <(int, int)>[];
+    for (final m in await ref.watch(matchesProvider(t.id!).future)) {
+      if (m.status != MatchStatus.finished) continue;
+      final state = await live.load(m.id!);
+      scores.add((state.ourScore, state.rivalScore));
+    }
+    final record = TeamRecord.fromScores(scores);
+    if (record != null) out[t.id!] = record;
+  }
+  return out;
+});
 
 /// Lista de equipos con alta, edición y borrado.
 class TeamsPage extends ConsumerWidget {
@@ -22,7 +47,11 @@ class TeamsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final teams = ref.watch(teamsProvider);
+    final canManage = ref.watch(canManageTeamsProvider);
     final categories = ref.watch(categoriesProvider).value ?? defaultCategories;
+    final texts = textsOf(l);
+    // Balance de cada equipo; llega después de la lista, sin bloquearla.
+    final records = ref.watch(_teamRecordsProvider).value ?? const {};
 
     return Scaffold(
       // En móvil se llega desde Inicio; con menú lateral no hace falta volver.
@@ -30,7 +59,7 @@ class TeamsPage extends ConsumerWidget {
           ? null
           : AppBar(leading: BackButton(onPressed: () => context.go('/'))),
       // Acción frecuente abajo, al alcance del pulgar.
-      floatingActionButton: (teams.value ?? const []).isEmpty
+      floatingActionButton: !canManage || (teams.value ?? const []).isEmpty
           ? null
           : FloatingAction(
               label: l.newTeam,
@@ -38,39 +67,47 @@ class TeamsPage extends ConsumerWidget {
               onPressed: () => context.go('/teams/new'),
             ),
       body: teams.when(
-        loading: () => const PageFrame(
-          title: 'Equipos',
-          subtitle: 'Gestiona los equipos de tu club',
-          children: [SkeletonList(count: 4)],
-        ),
+        loading: () => TeamsSkeleton(texts: texts),
         error: (_, _) => Center(
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(BqTouch.min, BqTouch.comfy),
-            ),
-            onPressed: () => ref.invalidate(teamsProvider),
-            child: const Text('No se pudieron cargar. Reintentar'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(l.teamsLoadError),
+              const SizedBox(height: BqSpace.md),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(BqTouch.min, BqTouch.comfy),
+                ),
+                onPressed: () => ref.invalidate(teamsProvider),
+                child: Text(l.retry),
+              ),
+            ],
           ),
         ),
         data: (list) => TeamsLayout(
+          texts: texts,
+          categoryOrder: [for (final c in categories) c.name],
           emptyMessage: l.noTeams,
           emptyHint: l.teamsEmptyHint,
-          emptyAction: BqButton(
-            label: l.newTeam,
-            icon: Icons.add,
-            onPressed: () => context.go('/teams/new'),
-          ),
+          emptyAction: canManage
+              ? BqButton(
+                  label: l.newTeam,
+                  icon: Icons.add,
+                  onPressed: () => context.go('/teams/new'),
+                )
+              : null,
           teams: [
             for (final team in list)
               TeamItem(
                 name: team.name,
                 category: team.category,
                 football: footballFor(team.category, categories),
-                detail:
-                    '${l.roster} '
-                    '(${ref.watch(playersProvider(team.id!)).value?.length ?? 0})',
+                detail: l.teamPlayersCount(
+                  ref.watch(playersProvider(team.id!)).value?.length ?? 0,
+                ),
+                record: records[team.id],
                 onTap: () => context.go('/teams/${team.id}'),
-                menu: _menu(context, ref, team),
+                menu: canManage ? _menu(context, ref, team) : null,
               ),
           ],
         ),
@@ -78,10 +115,47 @@ class TeamsPage extends ConsumerWidget {
     );
   }
 
+  /// Textos de la lista, de `app_es.arb`.
+  static TeamsTexts textsOf(AppLocalizations l) => TeamsTexts(
+    title: l.teams,
+    subtitle: l.teamsSubtitle,
+    searchHint: l.teamsSearchHint,
+    all: l.teamsFilterAll,
+    noMatch: l.teamsNoMatch,
+    noCategory: l.teamsNoCategory,
+    football: l.teamsFootball,
+    teamCount: l.teamsCount,
+    categoryCount: l.teamsCategoryCount,
+    liveCount: l.teamsLiveCount,
+    recordLabel: l.teamsRecordLabel,
+  );
+
   Widget _menu(BuildContext context, WidgetRef ref, Team team) {
     final l = AppLocalizations.of(context);
+    final t = tokensOf(context);
+    Widget line(IconData icon, String label, {Color? color}) {
+      final c = color ?? t.text;
+      return Row(
+        children: [
+          Icon(icon, size: 22, color: c),
+          const SizedBox(width: BqSpace.md),
+          Text(
+            label,
+            style: TextStyle(
+              color: c,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      );
+    }
+
     return PopupMenuButton<_TeamAction>(
-      tooltip: 'Acciones de ${team.name}',
+      tooltip: l.teamActions(team.name),
+      icon: Icon(Icons.more_vert, color: t.textMuted),
+      iconSize: 24,
+      constraints: const BoxConstraints(minWidth: 220),
       style: IconButton.styleFrom(
         minimumSize: const Size.square(BqTouch.min),
         tapTargetSize: MaterialTapTargetSize.padded,
@@ -98,17 +172,13 @@ class TeamsPage extends ConsumerWidget {
       itemBuilder: (_) => [
         PopupMenuItem(
           value: _TeamAction.edit,
-          child: ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title: Text(l.editTeam),
-          ),
+          height: BqTouch.min,
+          child: line(Icons.edit_outlined, l.editTeam),
         ),
         PopupMenuItem(
           value: _TeamAction.delete,
-          child: ListTile(
-            leading: const Icon(Icons.delete_outline),
-            title: Text(l.delete),
-          ),
+          height: BqTouch.min,
+          child: line(Icons.delete_outline, l.delete, color: t.danger),
         ),
       ],
     );

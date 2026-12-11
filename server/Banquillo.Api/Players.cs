@@ -1,9 +1,12 @@
+using System.Globalization;
 using System.Security.Claims;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 
 namespace Banquillo.Api;
 
-/// Plantillas. Las cambia el administrador del club o un entrenador del equipo.
+/// Plantillas. Las cambia el administrador del club, el coordinador o un entrenador del equipo.
+/// Un jugador (nombre y apellidos) solo puede estar en un equipo del club.
 public static class Players
 {
     public static void MapPlayers(this WebApplication app)
@@ -39,6 +42,7 @@ public static class Players
                 {
                     var who = me.Who();
                     if (!await CanEdit(db, who, team)) return Endpoints.Forbidden;
+                    if (await Duplicate(db, who.Club!.Value, team, null, body) is { } dup) return dup;
                     db.Players.AddRange(body.Select(p => new Player
                     {
                         ClubId = who.Club!.Value, TeamId = team, FirstName = p.FirstName!.Trim(),
@@ -58,7 +62,9 @@ public static class Players
             {
                 if (await db.Players.FirstOrDefaultAsync(p => p.Id == id) is not { } player)
                     return Results.NotFound();
-                if (!await CanEdit(db, me.Who(), player.TeamId)) return Endpoints.Forbidden;
+                var who = me.Who();
+                if (!await CanEdit(db, who, player.TeamId)) return Endpoints.Forbidden;
+                if (await Duplicate(db, player.ClubId, player.TeamId, id, [body]) is { } dup) return dup;
                 player.FirstName = body.FirstName!.Trim();
                 player.LastName = (body.LastName ?? "").Trim();
                 player.Number = body.Number;
@@ -90,9 +96,45 @@ public static class Players
         && (p.Position?.Length ?? 0) <= 100
         && p.Number is >= 0 and <= 99;
 
-    static async Task<bool> CanEdit(Schema db, Caller who, Guid team)
+    /// Nombre y apellidos comparables: sin espacios de más, sin tildes y en minúsculas.
+    public static string Norm(string? first, string? last)
     {
-        if (who.Role != "club_admin") return await db.Trains(who, team);
+        var text = $"{first} {last}".Normalize(NormalizationForm.FormD);
+        var plain = new string(text.Where(c =>
+            CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray());
+        return string.Join(' ', plain.ToLowerInvariant()
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    /// Un jugador solo puede estar dado de alta en un equipo del club. Devuelve el 409
+    /// si alguno de `incoming` ya existe (en cualquier equipo del club, salvo el
+    /// registro `except`) o se repite dentro de la propia lista.
+    static async Task<IResult?> Duplicate(Schema db, Guid club, Guid team, Guid? except,
+        List<PlayerInput> incoming)
+    {
+        static IResult Conflict(string team, string player) =>
+            Results.Conflict(new { error = "player_exists", team, player });
+
+        var teamName = await db.Teams.Where(t => t.Id == team).Select(t => t.Name).FirstOrDefaultAsync() ?? "";
+        var seen = new HashSet<string>();
+        foreach (var p in incoming)
+            if (!seen.Add(Norm(p.FirstName, p.LastName)))
+                return Conflict(teamName, $"{p.FirstName!.Trim()} {(p.LastName ?? "").Trim()}".Trim());
+
+        var existing = await (
+            from p in db.Players
+            join t in db.Teams on p.TeamId equals t.Id
+            where p.ClubId == club && p.Id != except
+            select new { p.FirstName, p.LastName, Team = t.Name }).AsNoTracking().ToListAsync();
+        foreach (var e in existing)
+            if (seen.Contains(Norm(e.FirstName, e.LastName)))
+                return Conflict(e.Team, $"{e.FirstName.Trim()} {e.LastName.Trim()}".Trim());
+        return null;
+    }
+
+    internal static async Task<bool> CanEdit(Schema db, Caller who, Guid team)
+    {
+        if (who.Role is not ("club_admin" or "coordinator")) return await db.Trains(who, team);
         var club = who.Club;
         return await db.Teams.AnyAsync(t => t.Id == team && t.ClubId == club);
     }

@@ -163,11 +163,11 @@ class _Marker extends StatelessWidget {
         shape: BoxShape.circle,
         color: fill,
         border: Border.all(
-          color: selected ? t.accent : t.ink.withAlpha(90),
+          color: selected ? t.inkAccent : t.ink.withAlpha(90),
           width: selected ? 4 : 1.5,
         ),
         boxShadow: selected
-            ? [BoxShadow(color: t.accent.withAlpha(120), blurRadius: 10)]
+            ? [BoxShadow(color: t.inkAccent.withAlpha(160), blurRadius: 10)]
             : null,
       ),
       child: Text(

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:banquillo/app/design/bq_button.dart';
 import 'package:banquillo/features/sync/presentation/providers.dart'
     show loginAvailableProvider;
 
@@ -125,7 +126,7 @@ void main() {
     expect(await savedPlayers(), 0);
 
     // Cancelar la descarta sin tocar el partido.
-    await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+    await tester.tap(find.widgetWithText(BqButton, 'Cancelar'));
     await settle();
     expect(find.textContaining('pendiente de guardar'), findsNothing);
     expect(await savedPlayers(), 0);
@@ -137,7 +138,7 @@ void main() {
     await settle();
     await tester.tap(find.widgetWithText(FilledButton, 'Importar acta'));
     await settle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Guardar'));
+    await tester.tap(find.widgetWithText(BqButton, 'Guardar'));
     await settle();
 
     late int goals;

@@ -60,6 +60,7 @@ class BqTokens extends ThemeExtension<BqTokens> {
     required this.onBrandSoft,
     required this.accent,
     required this.onAccent,
+    required this.inkAccent,
     required this.background,
     required this.surface,
     required this.surfaceRaised,
@@ -86,12 +87,13 @@ class BqTokens extends ThemeExtension<BqTokens> {
   final Brightness brightness;
 
   // Marca.
-  final Color brand; // verde césped profundo
+  final Color brand; // índigo
   final Color onBrand;
   final Color brandSoft; // fondo suave de marca (chips, seleccionado)
   final Color onBrandSoft;
-  final Color accent; // lima: la acción clave de cada pantalla
+  final Color accent; // la acción clave de cada pantalla
   final Color onAccent;
+  final Color inkAccent; // resalte sobre paneles oscuros (reloj, equipo propio)
 
   // Neutros fríos.
   final Color background;
@@ -150,29 +152,30 @@ class BqTokens extends ThemeExtension<BqTokens> {
   /// Claro: contraste alto (texto sobre fondo > 15:1, marca con blanco > 9:1)
   /// para leerse a pleno sol.
   factory BqTokens.light() {
-    const text = Color(0xFF0F1722);
+    const text = Color(0xFF111827);
     return BqTokens(
       brightness: Brightness.light,
-      brand: const Color(0xFF0F4D36),
+      brand: const Color(0xFF2A3592),
       onBrand: Colors.white,
-      brandSoft: const Color(0xFFE6F0EA),
-      onBrandSoft: const Color(0xFF0B3A29),
-      accent: const Color(0xFFC3E84A),
-      onAccent: const Color(0xFF16220A),
-      background: const Color(0xFFF4F5F7),
+      brandSoft: const Color(0xFFE8EBFA),
+      onBrandSoft: const Color(0xFF1C2468),
+      accent: const Color(0xFF2A3592),
+      onAccent: Colors.white,
+      inkAccent: const Color(0xFFC7CEFF),
+      background: const Color(0xFFF6F7FB),
       surface: Colors.white,
-      surfaceRaised: const Color(0xFFECEEF2),
-      outline: const Color(0xFFD5DAE1),
+      surfaceRaised: const Color(0xFFEEF0F8),
+      outline: const Color(0xFFE1E5EF),
       text: text,
-      textMuted: const Color(0xFF4B5767),
+      textMuted: const Color(0xFF4B5675),
       pitch: const Color(0xFF1D6B47),
       pitchLine: const Color(0xCCFFFFFF),
-      ink: const Color(0xFF0F1722),
+      ink: const Color(0xFF1B2470),
       onInk: Colors.white,
-      onInkMuted: const Color(0xFFA9B4C2),
+      onInkMuted: const Color(0xFFB7C0EA),
       yellowCard: const Color(0xFFF2B800),
       redCard: const Color(0xFFD42A1C),
-      goal: const Color(0xFF0F4D36),
+      goal: const Color(0xFF157347),
       substitution: const Color(0xFF1B5FD1),
       injured: const Color(0xFFC2410C),
       danger: const Color(0xFFB42318),
@@ -192,7 +195,7 @@ class BqTokens extends ThemeExtension<BqTokens> {
       ),
       number: _style(text, 18, FontWeight.w700, tabular: true),
       label: _style(
-        const Color(0xFF4B5767),
+        const Color(0xFF4B5675),
         11,
         FontWeight.w600,
         letterSpacing: 0.8,
@@ -204,21 +207,22 @@ class BqTokens extends ThemeExtension<BqTokens> {
     const text = Color(0xFFF2F6F9);
     return BqTokens(
       brightness: Brightness.dark,
-      brand: const Color(0xFF45B584),
-      onBrand: const Color(0xFF03150C),
-      brandSoft: const Color(0xFF14291F),
-      onBrandSoft: const Color(0xFFBDEBD3),
-      accent: const Color(0xFFCDEE58),
-      onAccent: const Color(0xFF16220A),
-      background: const Color(0xFF0A0E13),
-      surface: const Color(0xFF12181F),
-      surfaceRaised: const Color(0xFF1B232C),
-      outline: const Color(0xFF28323D),
+      brand: const Color(0xFF8C9BFF),
+      onBrand: const Color(0xFF0B1033),
+      brandSoft: const Color(0xFF1B2250),
+      onBrandSoft: const Color(0xFFD6DBFF),
+      accent: const Color(0xFF8C9BFF),
+      onAccent: const Color(0xFF0B1033),
+      inkAccent: const Color(0xFFB4BEFF),
+      background: const Color(0xFF0B0E1A),
+      surface: const Color(0xFF121626),
+      surfaceRaised: const Color(0xFF1B2034),
+      outline: const Color(0xFF2A3050),
       text: text,
       textMuted: const Color(0xFFA6B4C1),
       pitch: const Color(0xFF14653F),
       pitchLine: const Color(0x99FFFFFF),
-      ink: const Color(0xFF05080C),
+      ink: const Color(0xFF070A18),
       onInk: Colors.white,
       onInkMuted: const Color(0xFFA6B4C1),
       yellowCard: const Color(0xFFFFD21F),
@@ -271,6 +275,7 @@ class BqTokens extends ThemeExtension<BqTokens> {
       onBrandSoft: c(onBrandSoft, other.onBrandSoft),
       accent: c(accent, other.accent),
       onAccent: c(onAccent, other.onAccent),
+      inkAccent: c(inkAccent, other.inkAccent),
       background: c(background, other.background),
       surface: c(surface, other.surface),
       surfaceRaised: c(surfaceRaised, other.surfaceRaised),

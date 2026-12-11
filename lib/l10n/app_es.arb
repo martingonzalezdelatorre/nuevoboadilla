@@ -376,6 +376,62 @@
   "noPlayerMatches": "Aún no ha sido convocado en ningún partido terminado.",
   "playedAsStarter": "Titular",
   "playedAsSub": "Suplente",
+  "playerExistsInTeam": "{name} ya está dado de alta en el equipo {team}",
+  "@playerExistsInTeam": {
+    "placeholders": {
+      "name": {},
+      "team": {}
+    }
+  },
+  "importOtherTeam": "{name}: ya está en el equipo {team}, no se importa",
+  "@importOtherTeam": {
+    "placeholders": {
+      "name": {},
+      "team": {}
+    }
+  },
+  "importOmittedOtherTeams": "Se omitieron {count} jugadores que ya están en otros equipos.",
+  "@importOmittedOtherTeams": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "actaPlayersOtherTeams": "No se puede importar el acta: hay jugadores que ya están dados de alta en otro equipo. Corrige el acta o da de baja antes a esos jugadores en el otro equipo.",
+  "teamsNoPermission": "Tu perfil de entrenador no permite crear ni editar equipos. Pídeselo al coordinador del club.",
+  "birthDate": "Fecha de nacimiento",
+  "clearBirthDate": "Quitar fecha",
+  "playerCode": "Código de jugador",
+  "fieldName": "Nombre",
+  "fieldTeam": "Equipo",
+  "fieldAge": "Edad",
+  "fieldCategory": "Categoría",
+  "ageYears": "{years} años",
+  "@ageYears": {
+    "placeholders": {
+      "years": {}
+    }
+  },
+  "compCompetition": "Competición",
+  "compGroup": "Nombre de grupo",
+  "compTeam": "Nombre de equipo",
+  "compPoints": "Puntos de equipo",
+  "sheetSeason": "Temporada",
+  "sheetMatches": "Partidos",
+  "sheetGoals": "Goles",
+  "sheetCards": "Tarjetas",
+  "sheetCalled": "Convocados",
+  "sheetStarter": "Titular",
+  "sheetSub": "Suplente",
+  "sheetPlayed": "Jugados",
+  "sheetTotalGoals": "Total goles",
+  "sheetGoalsAvg": "Media goles por partido",
+  "sheetYellow": "Amarillas",
+  "sheetRed": "Rojas",
+  "sheetDoubleYellow": "Doble amarilla",
+  "sheetAssists": "Asistencias",
+  "sheetMinutesTotal": "Minutos totales",
+  "sheetMinutesAvg": "Media de minutos",
+  "sheetPhoto": "Foto del jugador",
   "importCalendar": "Importar calendario",
   "calendarHint": "Carga el calendario completo (enlace, archivo, foto o texto copiado). Se importan todos los partidos de tu equipo, jugados (con su resultado) y pendientes.",
   "calendarUnreadable": "No se reconoce ningún partido en el texto.",
@@ -532,6 +588,46 @@
   "rosterEmptyHint": "Añade a tus jugadores uno a uno o importa la lista de golpe.",
   "rosterMinutesLegend": "La barra compara los minutos del jugador con el reparto justo del equipo.",
   "teamsEmptyHint": "Un equipo reúne a sus jugadores, partidos y estadísticas.",
+  "teamsSubtitle": "Gestiona los equipos de tu club",
+  "teamsSearchHint": "Buscar equipo o categoría",
+  "teamsFilterAll": "Todos",
+  "teamsNoMatch": "Ningún equipo coincide con los filtros.",
+  "teamsNoCategory": "Sin categoría",
+  "teamsFootball": "Fútbol {n}",
+  "@teamsFootball": {
+    "placeholders": {"n": {"type": "int"}}
+  },
+  "teamsCount": "{count, plural, =0{Sin equipos} one{1 equipo} other{{count} equipos}}",
+  "@teamsCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamsCategoryCount": "{count, plural, =0{Sin categorías} one{1 categoría} other{{count} categorías}}",
+  "@teamsCategoryCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamsLiveCount": "{count, plural, one{1 jugando ahora} other{{count} jugando ahora}}",
+  "@teamsLiveCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamsRecordLabel": "Ganados {w}, empatados {d}, perdidos {l}",
+  "@teamsRecordLabel": {
+    "placeholders": {"w": {"type": "int"}, "d": {"type": "int"}, "l": {"type": "int"}}
+  },
+  "teamPlayersCount": "{count, plural, =0{Sin jugadores} one{1 jugador} other{{count} jugadores}}",
+  "@teamPlayersCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamActions": "Acciones de {name}",
+  "@teamActions": {
+    "placeholders": {"name": {}}
+  },
+  "teamFormSubtitle": "Nombre y categoría del equipo",
+  "teamFormDataTitle": "Datos del equipo",
+  "teamFormHintName": "Cómo lo llamas en el club: Infantil A, Juvenil B…",
+  "teamFormHintCategory": "Marca el tipo de fútbol (7 u 11) del equipo.",
+  "back": "Volver",
+  "retry": "Reintentar",
+  "teamsLoadError": "No se pudieron cargar los equipos.",
   "summaryFinalResult": "Resultado final",
   "setupDataTitle": "Datos del partido",
   "lineupTitle": "Alineación",

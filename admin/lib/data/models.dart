@@ -217,6 +217,10 @@ class Profile {
 
   bool get isAdmin => role == 'admin';
   bool get isClubAdmin => role == 'club_admin';
+  bool get isCoordinator => role == 'coordinator';
+
+  /// Crea y edita equipos y asigna entrenadores (el entrenador no).
+  bool get managesTeams => isClubAdmin || isCoordinator;
   String get roleLabel => roleName(role);
 }
 

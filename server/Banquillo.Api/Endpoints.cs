@@ -121,8 +121,8 @@ public static class Endpoints
         })
             .WithSummary("Alineación de un partido").Produces<LineupRow[]>();
 
-        // Un equipo nuevo queda asignado al entrenador que lo sube; si lo crea el
-        // administrador del club, queda sin entrenador hasta que lo asigne.
+        // Un equipo nuevo queda sin entrenador hasta que el administrador del club
+        // o el coordinador se lo asigne. Los entrenadores no crean ni editan equipos.
         api.MapPut("/teams/{id:guid}", (Guid id, TeamInput body, ClaimsPrincipal me, Schema db) =>
             Write(db, async () =>
             {
@@ -137,16 +137,11 @@ public static class Endpoints
                 {
                     db.Teams.Add(new Team { Id = id, ClubId = club, Name = name, Category = category,
                         Division = division });
-                    if (who.Role == "trainer")
-                        db.TeamTrainers.Add(new TeamTrainer { ClubId = club, TeamId = id, UserId = who.User });
                 }
                 else
                 {
-                    // El administrador de club cambia cualquier equipo del suyo.
-                    var allowed = who.Role == "club_admin"
-                        ? team.ClubId == club
-                        : await db.Trains(who, id);
-                    if (!allowed) return Forbidden;
+                    // Administrador de club y coordinador cambian cualquier equipo del suyo.
+                    if (team.ClubId != club) return Forbidden;
                     team.Name = name;
                     team.Category = category;
                     team.Division = division;
@@ -154,8 +149,8 @@ public static class Endpoints
                 }
                 await db.SaveChangesAsync();
                 return Results.NoContent();
-            })).RequireAuthorization("teams")
-            .WithSummary("Crear o actualizar un equipo (entrenador o administrador de club)").Produces(204).Produces(400).Produces(403).Produces(409);
+            })).RequireAuthorization("team_managers")
+            .WithSummary("Crear o actualizar un equipo (administrador de club o coordinador)").Produces(204).Produces(400).Produces(403).Produces(409);
 
         // Guarda el partido y sustituye su alineación en una sola transacción.
         api.MapPut("/matches/{id:guid}", (Guid id, MatchInput body, ClaimsPrincipal me, Schema db) =>
@@ -166,8 +161,8 @@ public static class Endpoints
                 var match = await db.Matches.FirstOrDefaultAsync(m => m.Id == id);
                 // Hay que entrenar el equipo de destino y, si el partido ya existe,
                 // también el equipo al que pertenece ahora.
-                if (!await db.Trains(who, body.TeamId)) return Forbidden;
-                if (match is not null && !await db.Trains(who, match.TeamId)) return Forbidden;
+                if (!await Players.CanEdit(db, who, body.TeamId)) return Forbidden;
+                if (match is not null && !await Players.CanEdit(db, who, match.TeamId)) return Forbidden;
                 if (match is null)
                 {
                     match = new Match { Id = id, ClubId = club };
@@ -195,8 +190,8 @@ public static class Endpoints
                 }));
                 await db.SaveChangesAsync();
                 return Results.NoContent();
-            })).RequireAuthorization("trainer")
-            .WithSummary("Guardar partido y alineación (entrenador)").Produces(204).Produces(403).Produces(409);
+            })).RequireAuthorization("match_writers")
+            .WithSummary("Guardar partido y alineación (entrenador, administrador de club o coordinador)").Produces(204).Produces(403).Produces(409);
     }
 
     public static IResult Forbidden => Results.StatusCode(StatusCodes.Status403Forbidden);

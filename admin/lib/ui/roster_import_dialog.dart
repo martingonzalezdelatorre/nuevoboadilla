@@ -75,12 +75,14 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
     try {
       await action();
     } on ApiException catch (e) {
-      _message = switch (e.status) {
-        400 => 'Solo se pueden abrir páginas de la federación (rffm.es).',
-        429 => 'Demasiados intentos. Espera un minuto.',
-        502 => 'La web de la federación no responde.',
-        _ => 'No se pudo completar (${e.status}).',
-      };
+      _message = e.playerExists
+          ? e.playerExistsMessage
+          : switch (e.status) {
+              400 => 'Solo se pueden abrir páginas de la federación (rffm.es).',
+              429 => 'Demasiados intentos. Espera un minuto.',
+              502 => 'La web de la federación no responde.',
+              _ => 'No se pudo completar (${e.status}).',
+            };
     } catch (_) {
       _message = 'No se pudo leer. Prueba con otra imagen o pega el texto.';
     } finally {

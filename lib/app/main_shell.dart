@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../core/responsive/breakpoints.dart';
 import '../l10n/app_localizations.dart';
 import '../features/club/presentation/providers.dart';
+import '../features/sync/presentation/providers.dart'
+    show syncRoleProvider, syncUserNameProvider;
 import 'widgets/side_layout.dart';
 import 'widgets/side_menu.dart';
 
@@ -57,9 +59,10 @@ int sideIndexFor(String location) {
   return 0;
 }
 
-/// Marco de la app: menú lateral en tablet y escritorio, y menú inferior
-/// (Inicio, Partido, Estadísticas y Ajustes) en móvil.
-class MainShell extends StatelessWidget {
+/// Marco de la app: menú lateral en tablet y escritorio, y en móvil un menú
+/// inferior (Inicio, Partido, Estadísticas y Ajustes) más una pestaña «Menú»
+/// que abre el menú completo en un cajón.
+class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.location, required this.child});
 
   /// Ruta actual, sin parámetros de consulta.
@@ -67,74 +70,131 @@ class MainShell extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final media = MediaQuery.of(context);
+    final club = ref.watch(clubNameProvider).value ?? '';
+    // Cada entrada lleva su posición en [sideMenuPaths]; el orden de la lista
+    // es el que se ve en el menú (agrupado en secciones).
+    final entries = <(int, SideDestination)>[
+      (
+        0,
+        SideDestination(
+          label: l.navHome,
+          subtitle: 'Resumen y accesos',
+          icon: Icons.home_outlined,
+          selected: Icons.home_rounded,
+        ),
+      ),
+      (
+        2,
+        SideDestination(
+          section: 'Competición',
+          label: l.teams,
+          subtitle: 'Plantillas y jugadores',
+          icon: Icons.groups_outlined,
+          selected: Icons.groups,
+        ),
+      ),
+      (
+        3,
+        SideDestination(
+          label: l.matches,
+          subtitle: 'Calendario y resultados',
+          icon: Icons.calendar_month_outlined,
+          selected: Icons.calendar_month,
+        ),
+      ),
+      (
+        4,
+        SideDestination(
+          label: l.matchSingle,
+          subtitle: 'Partido en directo',
+          icon: Icons.sports_soccer_outlined,
+          selected: Icons.sports_soccer,
+        ),
+      ),
+      (
+        5,
+        SideDestination(
+          label: l.statsTitle,
+          subtitle: 'Rendimiento de la temporada',
+          icon: Icons.leaderboard_outlined,
+          selected: Icons.leaderboard,
+        ),
+      ),
+      (
+        6,
+        const SideDestination(
+          label: 'Informes',
+          subtitle: 'Exportar y compartir',
+          icon: Icons.description_outlined,
+          selected: Icons.description,
+        ),
+      ),
+      (
+        1,
+        const SideDestination(
+          section: 'Gestión',
+          label: 'Mi club',
+          subtitle: 'Datos del club',
+          icon: Icons.shield_outlined,
+          selected: Icons.shield,
+        ),
+      ),
+      (
+        7,
+        SideDestination(
+          pinned: true,
+          label: l.settings,
+          subtitle: 'Tu cuenta y preferencias',
+          icon: Icons.settings_outlined,
+          selected: Icons.settings,
+        ),
+      ),
+    ];
+    final destinations = [for (final e in entries) e.$2];
+    final selected = entries.indexWhere((e) => e.$1 == sideIndexFor(location));
+    void select(int i) => context.go(sideMenuPaths[entries[i].$1]);
+
+    final role = switch (ref.watch(syncRoleProvider).value) {
+      'admin' => 'Administrador',
+      'club_admin' => 'Administrador de club',
+      'coordinator' => 'Coordinador',
+      'trainer' => 'Entrenador',
+      _ => club.isEmpty ? 'Mi club' : club,
+    };
+    final user = ref.watch(syncUserNameProvider).value ?? '';
+    final account = user.isNotEmpty ? user : club;
     if (useSideMenu(media.size)) {
-      return Consumer(
-        builder: (context, ref, _) {
-          final club = ref.watch(clubNameProvider).value ?? '';
-          return SideLayout(
-            selectedIndex: sideIndexFor(location),
-            onSelected: (i) => context.go(sideMenuPaths[i]),
-            accountLabel: club,
-            onAccount: () => context.go('/settings'),
-            // El partido en directo necesita todo el alto de la pantalla.
-            showTopBar: !location.endsWith('/live'),
-            footer: (extended) => SideMenuFooter(
-              title: club.isEmpty ? 'Mi club' : club,
-              subtitle: 'Ver mi club',
-              extended: extended,
-              onTap: () => context.go('/club'),
-            ),
-            destinations: [
-              SideDestination(
-                label: l.navHome,
-                icon: Icons.home_outlined,
-                selected: Icons.home_rounded,
+      return SideLayout(
+        selectedIndex: selected,
+        onSelected: select,
+        menuSubtitle: role,
+        entity: club.isEmpty
+            ? null
+            : BarPill(
+                onTap: () => context.go('/club'),
+                child: EntityLabel(name: club, caption: 'CLUB'),
               ),
-              const SideDestination(
-                label: 'Mi club',
-                icon: Icons.shield_outlined,
-                selected: Icons.shield,
-              ),
-              SideDestination(
-                label: l.teams,
-                icon: Icons.groups_outlined,
-                selected: Icons.groups,
-              ),
-              SideDestination(
-                label: l.matches,
-                icon: Icons.calendar_month_outlined,
-                selected: Icons.calendar_month,
-              ),
-              SideDestination(
-                label: l.matchSingle,
-                icon: Icons.sports_soccer_outlined,
-                selected: Icons.sports_soccer,
-              ),
-              SideDestination(
-                label: l.statsTitle,
-                icon: Icons.leaderboard_outlined,
-                selected: Icons.leaderboard,
-              ),
-              const SideDestination(
-                label: 'Informes',
-                icon: Icons.description_outlined,
-                selected: Icons.description,
-              ),
-              SideDestination(
-                label: l.settings,
-                icon: Icons.settings_outlined,
-                selected: Icons.settings,
-              ),
-            ],
-            child: child,
-          );
-        },
+        accountLabel: account,
+        accountRole: role,
+        onAccount: () => context.go('/settings'),
+        // El partido en directo necesita todo el alto de la pantalla.
+        showTopBar: !location.endsWith('/live'),
+        destinations: destinations,
+        child: child,
       );
     }
     return Scaffold(
+      // Sin gesto de arrastre: en el campo y el banquillo estorbaría.
+      drawerEnableOpenDragGesture: false,
+      drawer: SideDrawer(
+        subtitle: role,
+        selectedIndex: selected,
+        destinations: destinations,
+        onSelected: select,
+      ),
       body: child,
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
@@ -144,32 +204,44 @@ class MainShell extends StatelessWidget {
             ),
           ),
         ),
-        child: NavigationBar(
-          // También se puede pulsar la pestaña activa para volver a su raíz.
-          selectedIndex: tabIndexFor(location),
-          onDestinationSelected: (i) => context.go(mainTabPaths[i]),
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home_rounded),
-              label: l.navHome,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.sports_soccer_outlined),
-              selectedIcon: const Icon(Icons.sports_soccer),
-              label: l.matchSingle,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.leaderboard_outlined),
-              selectedIcon: const Icon(Icons.leaderboard),
-              label: l.statsTitle,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.settings_outlined),
-              selectedIcon: const Icon(Icons.settings),
-              label: l.settings,
-            ),
-          ],
+        child: Builder(
+          builder: (barContext) => NavigationBar(
+            // También se puede pulsar la pestaña activa para volver a su raíz.
+            selectedIndex: tabIndexFor(location),
+            onDestinationSelected: (i) {
+              if (i == mainTabPaths.length) {
+                Scaffold.of(barContext).openDrawer();
+              } else {
+                context.go(mainTabPaths[i]);
+              }
+            },
+            destinations: [
+              NavigationDestination(
+                icon: const Icon(Icons.home_outlined),
+                selectedIcon: const Icon(Icons.home_rounded),
+                label: l.navHome,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.sports_soccer_outlined),
+                selectedIcon: const Icon(Icons.sports_soccer),
+                label: l.matchSingle,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.leaderboard_outlined),
+                selectedIcon: const Icon(Icons.leaderboard),
+                label: l.statsTitle,
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.settings_outlined),
+                selectedIcon: const Icon(Icons.settings),
+                label: l.settings,
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.menu),
+                label: 'Menú',
+              ),
+            ],
+          ),
         ),
       ),
     );

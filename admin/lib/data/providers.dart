@@ -96,3 +96,20 @@ final teamNamesProvider = Provider<Map<String, Team>>((ref) {
   final teams = ref.watch(teamsProvider).value ?? const [];
   return {for (final t in teams) t.id: t};
 });
+
+/// Alineaciones de los partidos empezados de un equipo, por partido. Con ellas
+/// se cuentan convocatorias y titularidades de cada jugador.
+final teamLineupsProvider = FutureProvider.autoDispose
+    .family<Map<String, List<LineupPlayer>>, String>((ref, teamId) async {
+      final repo = ref.watch(repositoryProvider);
+      final matches = [
+        for (final m in await ref.watch(matchesProvider.future))
+          if (m.teamId == teamId && m.status != MatchStatus.scheduled) m,
+      ];
+      final lineups = await Future.wait([
+        for (final m in matches) repo.listLineup(m.id),
+      ]);
+      return {
+        for (var i = 0; i < matches.length; i++) matches[i].id: lineups[i],
+      };
+    });

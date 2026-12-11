@@ -81,7 +81,7 @@ class BqScoreboard extends StatelessWidget {
                           Text(
                             clock,
                             style: t.timer.copyWith(
-                              color: t.accent,
+                              color: t.inkAccent,
                               fontSize: 28,
                             ),
                           ),

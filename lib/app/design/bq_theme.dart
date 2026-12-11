@@ -63,6 +63,28 @@ abstract final class BqTheme {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BqRadius.mdAll, side: line),
       ),
+      tabBarTheme: TabBarThemeData(
+        dividerColor: Colors.transparent,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: BoxDecoration(
+          color: t.surface,
+          borderRadius: BqRadius.smAll,
+          border: Border.all(color: t.outline),
+        ),
+        labelColor: t.brand,
+        unselectedLabelColor: t.textMuted,
+        labelStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w700,
+          fontSize: 14,
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontFamily: 'Inter',
+          fontWeight: FontWeight.w600,
+          fontSize: 14,
+        ),
+        splashBorderRadius: BqRadius.smAll,
+      ),
       dividerTheme: DividerThemeData(color: t.outline, space: 1, thickness: 1),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: t.accent,
@@ -76,7 +98,11 @@ abstract final class BqTheme {
           minimumSize: const Size(BqTouch.min, BqTouch.comfy),
           shape: shape,
           elevation: 0,
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -84,14 +110,21 @@ abstract final class BqTheme {
           minimumSize: const Size(BqTouch.min, BqTouch.comfy),
           shape: shape,
           side: line,
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(BqTouch.min, BqTouch.min),
           shape: shape,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: 'Inter',
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(

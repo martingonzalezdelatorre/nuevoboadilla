@@ -722,6 +722,118 @@ class AppLocalizationsEs extends AppLocalizations {
   String get playedAsSub => 'Suplente';
 
   @override
+  String playerExistsInTeam(Object name, Object team) {
+    return '$name ya está dado de alta en el equipo $team';
+  }
+
+  @override
+  String importOtherTeam(Object name, Object team) {
+    return '$name: ya está en el equipo $team, no se importa';
+  }
+
+  @override
+  String importOmittedOtherTeams(Object count) {
+    return 'Se omitieron $count jugadores que ya están en otros equipos.';
+  }
+
+  @override
+  String get actaPlayersOtherTeams =>
+      'No se puede importar el acta: hay jugadores que ya están dados de alta en otro equipo. Corrige el acta o da de baja antes a esos jugadores en el otro equipo.';
+
+  @override
+  String get teamsNoPermission =>
+      'Tu perfil de entrenador no permite crear ni editar equipos. Pídeselo al coordinador del club.';
+
+  @override
+  String get birthDate => 'Fecha de nacimiento';
+
+  @override
+  String get clearBirthDate => 'Quitar fecha';
+
+  @override
+  String get playerCode => 'Código de jugador';
+
+  @override
+  String get fieldName => 'Nombre';
+
+  @override
+  String get fieldTeam => 'Equipo';
+
+  @override
+  String get fieldAge => 'Edad';
+
+  @override
+  String get fieldCategory => 'Categoría';
+
+  @override
+  String ageYears(Object years) {
+    return '$years años';
+  }
+
+  @override
+  String get compCompetition => 'Competición';
+
+  @override
+  String get compGroup => 'Nombre de grupo';
+
+  @override
+  String get compTeam => 'Nombre de equipo';
+
+  @override
+  String get compPoints => 'Puntos de equipo';
+
+  @override
+  String get sheetSeason => 'Temporada';
+
+  @override
+  String get sheetMatches => 'Partidos';
+
+  @override
+  String get sheetGoals => 'Goles';
+
+  @override
+  String get sheetCards => 'Tarjetas';
+
+  @override
+  String get sheetCalled => 'Convocados';
+
+  @override
+  String get sheetStarter => 'Titular';
+
+  @override
+  String get sheetSub => 'Suplente';
+
+  @override
+  String get sheetPlayed => 'Jugados';
+
+  @override
+  String get sheetTotalGoals => 'Total goles';
+
+  @override
+  String get sheetGoalsAvg => 'Media goles por partido';
+
+  @override
+  String get sheetYellow => 'Amarillas';
+
+  @override
+  String get sheetRed => 'Rojas';
+
+  @override
+  String get sheetDoubleYellow => 'Doble amarilla';
+
+  @override
+  String get sheetAssists => 'Asistencias';
+
+  @override
+  String get sheetMinutesTotal => 'Minutos totales';
+
+  @override
+  String get sheetMinutesAvg => 'Media de minutos';
+
+  @override
+  String get sheetPhoto => 'Foto del jugador';
+
+  @override
   String get importCalendar => 'Importar calendario';
 
   @override
@@ -1007,6 +1119,106 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get teamsEmptyHint =>
       'Un equipo reúne a sus jugadores, partidos y estadísticas.';
+
+  @override
+  String get teamsSubtitle => 'Gestiona los equipos de tu club';
+
+  @override
+  String get teamsSearchHint => 'Buscar equipo o categoría';
+
+  @override
+  String get teamsFilterAll => 'Todos';
+
+  @override
+  String get teamsNoMatch => 'Ningún equipo coincide con los filtros.';
+
+  @override
+  String get teamsNoCategory => 'Sin categoría';
+
+  @override
+  String teamsFootball(int n) {
+    return 'Fútbol $n';
+  }
+
+  @override
+  String teamsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count equipos',
+      one: '1 equipo',
+      zero: 'Sin equipos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamsCategoryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categorías',
+      one: '1 categoría',
+      zero: 'Sin categorías',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamsLiveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jugando ahora',
+      one: '1 jugando ahora',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamsRecordLabel(int w, int d, int l) {
+    return 'Ganados $w, empatados $d, perdidos $l';
+  }
+
+  @override
+  String teamPlayersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jugadores',
+      one: '1 jugador',
+      zero: 'Sin jugadores',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String teamActions(Object name) {
+    return 'Acciones de $name';
+  }
+
+  @override
+  String get teamFormSubtitle => 'Nombre y categoría del equipo';
+
+  @override
+  String get teamFormDataTitle => 'Datos del equipo';
+
+  @override
+  String get teamFormHintName =>
+      'Cómo lo llamas en el club: Infantil A, Juvenil B…';
+
+  @override
+  String get teamFormHintCategory =>
+      'Marca el tipo de fútbol (7 u 11) del equipo.';
+
+  @override
+  String get back => 'Volver';
+
+  @override
+  String get retry => 'Reintentar';
+
+  @override
+  String get teamsLoadError => 'No se pudieron cargar los equipos.';
 
   @override
   String get summaryFinalResult => 'Resultado final';

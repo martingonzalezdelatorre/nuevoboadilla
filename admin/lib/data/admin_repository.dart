@@ -15,7 +15,7 @@ abstract class AdminRepository {
   Stream<List<Team>> watchTeams({String? clubId});
   Stream<List<MatchInfo>> watchMatches({String? clubId});
 
-  /// Crea o cambia un equipo del club (solo el administrador de club). Sin
+  /// Crea o cambia un equipo del club (administrador de club o coordinador). Sin
   /// [id] es nuevo.
   Future<void> saveTeam({
     String? id,
@@ -74,6 +74,23 @@ abstract class AdminRepository {
   Future<void> deleteUser(String id);
   Future<void> setUserTeams(String id, List<String> teamIds);
   Stream<List<LineupPlayer>> watchLineup(String matchId);
+
+  /// Alineación de un partido, una sola vez (para estadísticas).
+  Future<List<LineupPlayer>> listLineup(String matchId);
+
+  /// Crea un partido (sin alineación) en un equipo; lo usa la importación del
+  /// calendario. Con [id] nuevo, nunca pisa una alineación existente.
+  Future<void> saveMatch({
+    required String id,
+    required String teamId,
+    required String opponent,
+    required DateTime date,
+    required bool isHome,
+    String? competition,
+    bool finished = false,
+    int ourScore = 0,
+    int rivalScore = 0,
+  });
   Future<Profile?> loadProfile();
   Future<void> signIn(String email, String password);
   Future<void> forgotPassword(String email);
@@ -86,8 +103,39 @@ abstract class AdminRepository {
 }
 
 class ApiException implements Exception {
-  const ApiException(this.status);
+  const ApiException(this.status, {this.error, this.team, this.player});
   final int status;
+
+  /// Código de error del cuerpo JSON de la API (`player_exists`…), si lo hay.
+  final String? error;
+
+  /// En `player_exists`: equipo donde ya está dado de alta el jugador y su nombre.
+  final String? team;
+  final String? player;
+
+  bool get playerExists => status == 409 && error == 'player_exists';
+
+  /// Texto para el usuario cuando el jugador ya está en un equipo del club.
+  String get playerExistsMessage =>
+      '${(player ?? '').isEmpty ? 'Ese jugador' : player} ya está dado de '
+      'alta en el equipo ${(team ?? '').isEmpty ? 'del club' : team}.';
+
+  /// Lee el cuerpo de una respuesta de error; si no es JSON, solo el estado.
+  factory ApiException.fromResponse(int status, String body) {
+    try {
+      final j = jsonDecode(body);
+      if (j is Map<String, dynamic>) {
+        return ApiException(
+          status,
+          error: j['error'] as String?,
+          team: j['team'] as String?,
+          player: j['player'] as String?,
+        );
+      }
+    } catch (_) {}
+    return ApiException(status);
+  }
+
   @override
   String toString() => 'Error $status';
 }
@@ -226,7 +274,9 @@ class ApiAdminRepository implements AdminRepository {
     final res = await http.Response.fromStream(await _client.send(request));
     // La cuenta se dio de baja.
     if (res.statusCode == 401) await _clear();
-    if (res.statusCode >= 300) throw ApiException(res.statusCode);
+    if (res.statusCode >= 300) {
+      throw ApiException.fromResponse(res.statusCode, res.body);
+    }
     return res.body.isEmpty ? null : jsonDecode(res.body);
   }
 
@@ -425,6 +475,39 @@ class ApiAdminRepository implements AdminRepository {
   @override
   Stream<List<MatchInfo>> watchMatches({String? clubId}) =>
       _poll(_inClub('matches', clubId), MatchInfo.fromJson);
+
+  @override
+  Future<List<LineupPlayer>> listLineup(String matchId) async => [
+    for (final j in await _get('matches/$matchId/lineup') as List<dynamic>)
+      LineupPlayer.fromJson(j as Map<String, dynamic>),
+  ];
+
+  @override
+  Future<void> saveMatch({
+    required String id,
+    required String teamId,
+    required String opponent,
+    required DateTime date,
+    required bool isHome,
+    String? competition,
+    bool finished = false,
+    int ourScore = 0,
+    int rivalScore = 0,
+  }) => _send('PUT', 'matches/$id', {
+    'team_id': teamId,
+    'opponent': opponent,
+    'date': date.toUtc().toIso8601String(),
+    'is_home': isHome,
+    'competition': competition,
+    'status': finished ? 'finished' : 'scheduled',
+    'period': 0,
+    'our_score': ourScore,
+    'rival_score': rivalScore,
+    'clock_seconds': 0,
+    'paused': false,
+    'updated_at': DateTime.now().toUtc().toIso8601String(),
+    'lineup': <Object>[],
+  });
 
   @override
   Stream<List<LineupPlayer>> watchLineup(String matchId) =>

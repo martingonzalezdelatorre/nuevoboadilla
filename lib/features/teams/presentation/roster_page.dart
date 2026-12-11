@@ -14,6 +14,7 @@ import '../../match_setup/presentation/matches_layout.dart';
 import '../../match_setup/presentation/matches_page.dart'
     show matchActions, matchItem;
 import '../../match_setup/presentation/providers.dart';
+import '../../sync/presentation/providers.dart' show canManageTeamsProvider;
 import '../../stats/presentation/season_stats_page.dart';
 import '../domain/season.dart';
 import '../domain/team.dart';
@@ -56,7 +57,7 @@ class _RosterPageState extends ConsumerState<RosterPage> {
 
     return Scaffold(
       // Acción frecuente abajo, al alcance del pulgar.
-      floatingActionButton: _tab == 0
+      floatingActionButton: _tab == 0 && roster.isNotEmpty
           ? FloatingAction(
               label: l.newPlayer,
               icon: Icons.person_add,
@@ -89,12 +90,13 @@ class _RosterPageState extends ConsumerState<RosterPage> {
                   )
                 : null,
           ),
-          IconButton.filledTonal(
-            style: iconStyle,
-            tooltip: l.editTeam,
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => context.go('/teams/$teamId/edit'),
-          ),
+          if (ref.watch(canManageTeamsProvider))
+            IconButton.filledTonal(
+              style: iconStyle,
+              tooltip: l.editTeam,
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => context.go('/teams/$teamId/edit'),
+            ),
         ],
         tabs: PageTabs(
           labels: const [
@@ -183,8 +185,9 @@ class _CalendarTab extends ConsumerWidget {
       children: [
         Align(
           alignment: Alignment.centerRight,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: matchActions(
               context,
               onImport: () => showCalendarImport(context, teamId: teamId),

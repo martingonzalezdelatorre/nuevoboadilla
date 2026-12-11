@@ -304,3 +304,191 @@ class RosterFilterChip extends StatelessWidget {
     );
   }
 }
+
+/// Chapa del equipo: cuadrado de esquinas suaves con sus iniciales y el color
+/// de su categoría (el mismo equipo o categoría se reconoce de un vistazo).
+class TeamBadge extends StatelessWidget {
+  const TeamBadge({
+    super.key,
+    required this.name,
+    this.category = '',
+    this.size = 48,
+  });
+
+  final String name;
+  final String category;
+  final double size;
+
+  /// Color de la categoría, siempre de los tokens; neutro si no tiene.
+  static Color colorFor(BqTokens t, String category) {
+    final key = category.trim().toLowerCase();
+    if (key.isEmpty) return t.textMuted;
+    final palette = [t.brand, t.goal, t.substitution, t.injured];
+    return palette[key.runes.fold<int>(0, (a, b) => a + b) % palette.length];
+  }
+
+  /// Dos letras: «Infantil A» → «IA», «Juvenil» → «JU». Se saltan siglas con
+  /// punto («C.D.») y las comillas de los nombres de la federación.
+  static String initials(String name) {
+    final words = name
+        .replaceAll(RegExp('[\'"`´‘’“”]'), ' ')
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty && !w.contains('.'))
+        .toList();
+    if (words.isEmpty) return '?';
+    String first(String w) => w.characters.first.toUpperCase();
+    if (words.length == 1) {
+      return words.first.characters.take(2).toString().toUpperCase();
+    }
+    final last = words.last;
+    return last.characters.length <= 2
+        ? first(words.first) + last.characters.take(1).toString().toUpperCase()
+        : first(words[0]) + first(words[1]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tokensOf(context);
+    final color = colorFor(t, category);
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color.withAlpha(t.isDark ? 56 : 28),
+        borderRadius: BorderRadius.circular(
+          size >= 80 ? BqRadius.md : BqRadius.sm,
+        ),
+        border: Border.all(
+          color: color.withAlpha(t.isDark ? 150 : 120),
+          width: 1.5,
+        ),
+      ),
+      child: Text(
+        initials(name),
+        style: TextStyle(
+          color: color,
+          fontSize: size * 0.36,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.5,
+          height: 1,
+        ),
+      ),
+    );
+  }
+}
+
+/// Título de sección en mayúsculas, subrayado, con un contador opcional.
+class TeamSectionTitle extends StatelessWidget {
+  const TeamSectionTitle(this.text, {super.key, this.count});
+  final String text;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tokensOf(context);
+    return Semantics(
+      header: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.only(bottom: BqSpace.xs),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: t.brand, width: 2)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                text.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.label.copyWith(
+                  color: t.text,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                ),
+              ),
+            ),
+            if (count != null)
+              Text(
+                '$count',
+                style: t.label.copyWith(color: t.textMuted, fontSize: 12),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Etiqueta pequeña en gris sobre un valor en negrita.
+class TeamField extends StatelessWidget {
+  const TeamField(this.label, this.value, {super.key});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tokensOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: t.label.copyWith(color: t.textMuted, fontSize: 10.5),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: t.text,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Fila «etiqueta ······ valor» con línea fina debajo.
+class TeamStatRow extends StatelessWidget {
+  const TeamStatRow(this.label, this.value, {super.key, this.last = false});
+  final String label;
+  final String value;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tokensOf(context);
+    return Container(
+      constraints: const BoxConstraints(minHeight: 40),
+      decoration: BoxDecoration(
+        border: last ? null : Border(bottom: BorderSide(color: t.outline)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(color: t.textMuted, fontSize: 14),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              color: t.text,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

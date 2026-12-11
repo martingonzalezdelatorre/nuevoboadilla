@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/design/bq_button.dart';
 import '../../../app/design/bq_tokens.dart';
 import '../../../l10n/app_localizations.dart';
+import '../domain/player_identity.dart';
 import '../domain/team.dart';
 import 'providers.dart';
 import 'teams_visuals.dart';
@@ -47,6 +49,11 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
   );
   late String? _position = widget.player?.position;
   late bool _active = widget.player?.active ?? true;
+  late final _code = TextEditingController(text: widget.player?.playerCode);
+  late DateTime? _birthDate = widget.player?.birthDate;
+
+  /// Aviso del repositorio: el jugador ya está en otro equipo.
+  String? _nameError;
   Uint8List? _photo;
   bool _photoChanged = false;
 
@@ -58,7 +65,7 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
 
   @override
   void dispose() {
-    for (final c in [_first, _last, _number]) {
+    for (final c in [_first, _last, _number, _code]) {
       c.dispose();
     }
     super.dispose();
@@ -92,8 +99,20 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
     return other == null ? null : l.duplicateNumber(n, other.fullName);
   }
 
+  Future<void> _pickBirthDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birthDate ?? DateTime(now.year - 12),
+      firstDate: DateTime(now.year - 60),
+      lastDate: now,
+    );
+    if (picked != null) setState(() => _birthDate = picked);
+  }
+
   Future<void> _save() async {
     if (!_key.currentState!.validate()) return;
+    final code = _code.text.trim();
     final base =
         widget.player ??
         Player(teamId: widget.teamId, firstName: '', defaultNumber: 0);
@@ -106,8 +125,21 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
       photo: _photoChanged ? _photo : null,
       clearPhoto: _photoChanged && _photo == null,
       active: _active,
+      birthDate: _birthDate,
+      clearBirthDate: _birthDate == null,
+      playerCode: code,
+      clearPlayerCode: code.isEmpty,
     );
-    await ref.read(teamRepositoryProvider).savePlayer(saved);
+    try {
+      await ref.read(teamRepositoryProvider).savePlayer(saved);
+    } on PlayerExistsException catch (e) {
+      if (!mounted) return;
+      final l = AppLocalizations.of(context);
+      setState(
+        () => _nameError = l.playerExistsInTeam(e.playerName, e.teamName),
+      );
+      return;
+    }
     if (mounted) Navigator.pop(context);
   }
 
@@ -188,7 +220,14 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
                   controller: _first,
                   autofocus: widget.player == null,
                   textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(labelText: l.firstName),
+                  decoration: InputDecoration(
+                    labelText: l.firstName,
+                    errorText: _nameError,
+                    errorMaxLines: 3,
+                  ),
+                  onChanged: (_) {
+                    if (_nameError != null) setState(() => _nameError = null);
+                  },
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? l.required : null,
                 ),
@@ -197,6 +236,37 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
                   controller: _last,
                   textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(labelText: l.lastName),
+                  onChanged: (_) {
+                    if (_nameError != null) setState(() => _nameError = null);
+                  },
+                ),
+                gap,
+                InkWell(
+                  borderRadius: BqRadius.mdAll,
+                  onTap: _pickBirthDate,
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      labelText: l.birthDate,
+                      suffixIcon: _birthDate == null
+                          ? const Icon(Icons.calendar_today_outlined)
+                          : IconButton(
+                              tooltip: l.clearBirthDate,
+                              icon: const Icon(Icons.close),
+                              onPressed: () =>
+                                  setState(() => _birthDate = null),
+                            ),
+                    ),
+                    child: Text(
+                      _birthDate == null
+                          ? ''
+                          : DateFormat('d MMM yyyy', 'es').format(_birthDate!),
+                    ),
+                  ),
+                ),
+                gap,
+                TextFormField(
+                  controller: _code,
+                  decoration: InputDecoration(labelText: l.playerCode),
                 ),
                 gap,
                 TextFormField(

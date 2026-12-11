@@ -1,13 +1,18 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:banquillo/app/widgets/page_frame.dart' show PageTabs;
 import 'package:banquillo/app/widgets/side_menu.dart';
 import 'package:banquillo/features/match_setup/domain/acta_import.dart';
 import 'package:banquillo/features/stats/presentation/team_scope.dart';
+import 'package:banquillo/features/teams/presentation/teams_visuals.dart'
+    show TeamSectionTitle;
 import 'package:banquillo_admin/app.dart';
 import 'package:banquillo_admin/data/admin_repository.dart';
 import 'package:banquillo_admin/data/models.dart';
 import 'package:banquillo_admin/data/providers.dart';
+import 'package:banquillo_admin/ui/shell.dart' show tabsFor;
+import 'package:banquillo_admin/ui/team_page.dart' show TeamTab, teamTabsFor;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,8 +72,12 @@ class FakeRepo implements AdminRepository {
   String page = '';
   @override
   Future<List<RosterPlayer>> listPlayers(String teamId) async => roster;
+
+  /// Si no es null, el alta de jugadores falla como cuando ya existe en otro equipo.
+  ApiException? addPlayersError;
   @override
   Future<void> addPlayers(String teamId, List<RosterPlayer> players) async {
+    if (addPlayersError != null) throw addPlayersError!;
     roster = [...roster, ...players];
   }
 
@@ -100,6 +109,13 @@ class FakeRepo implements AdminRepository {
       role: 'trainer',
       teamIds: const ['t1'],
     ),
+    ClubUser(
+      id: 'u2-$clubId',
+      email: 'otro@$clubId.test',
+      fullName: 'Luis Gil',
+      role: 'trainer',
+      teamIds: const ['t2'],
+    ),
   ];
   @override
   Future<void> createUser({
@@ -119,7 +135,9 @@ class FakeRepo implements AdminRepository {
   @override
   Future<void> deleteUser(String id) async {}
   @override
-  Future<void> setUserTeams(String id, List<String> teamIds) async {}
+  Future<void> setUserTeams(String id, List<String> teamIds) async =>
+      assigned.add('$id:${(teamIds.toList()..sort()).join(',')}');
+  final assigned = <String>[];
 
   @override
   bool get signedIn => signedInAtStart;
@@ -200,6 +218,24 @@ class FakeRepo implements AdminRepository {
             updatedAt: DateTime(2026, 12, 1),
           ),
         ]);
+  @override
+  Future<List<LineupPlayer>> listLineup(String matchId) async => const [];
+  final savedMatches = <String>[];
+  @override
+  Future<void> saveMatch({
+    required String id,
+    required String teamId,
+    required String opponent,
+    required DateTime date,
+    required bool isHome,
+    String? competition,
+    bool finished = false,
+    int ourScore = 0,
+    int rivalScore = 0,
+  }) async => savedMatches.add(
+    '$teamId|$opponent|${isHome ? 'L' : 'V'}|$competition|'
+    '${finished ? '$ourScore-$rivalScore' : '-'}',
+  );
   @override
   Stream<List<LineupPlayer>> watchLineup(String matchId) => Stream.value([
     const LineupPlayer(
@@ -327,9 +363,9 @@ void main() {
     expect(find.textContaining('mister@c.test'), findsWidgets);
 
     await t.tap(find.text('CD Prueba'));
-    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
     await t.tap(find.text('CD Otro').last);
-    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
     await t.pump(const Duration(milliseconds: 200));
     expect(find.textContaining('mister@d.test'), findsWidgets);
     expect(find.textContaining('mister@c.test'), findsNothing);
@@ -524,7 +560,8 @@ void main() {
     expect(find.text('Nuevo equipo'), findsNothing);
     await goTab(t, 'Equipos');
     expect(find.text('Nuevo equipo'), findsOneWidget);
-    expect(find.textContaining('mister@c.test'), findsNothing);
+    // La lista de usuarios (con su botón de editar) es de otra pestaña.
+    expect(find.byTooltip('Editar'), findsNothing);
   });
   testWidgets('importa los equipos del club desde la federación', (t) async {
     final repo = FakeRepo(role: 'club_admin')..page = _clubPage;
@@ -533,7 +570,7 @@ void main() {
     await t.tap(find.text('Importar de la federación'));
     await t.pump(const Duration(milliseconds: 400));
     await t.enterText(
-      find.byType(TextField),
+      find.byType(TextField).last,
       'https://www.rffm.es/fichaclub/334015',
     );
     await t.tap(find.byTooltip('Buscar equipos'));
@@ -581,7 +618,7 @@ void main() {
   Future<void> openRoster(WidgetTester t, FakeRepo repo) async {
     await open(t, repo, 'Mi club');
     await goTab(t, 'Equipos');
-    await t.tap(find.byTooltip('Jugadores').first);
+    await teamMenu(t, 'Jugadores');
     for (var i = 0; i < 4; i++) {
       await t.pump(const Duration(milliseconds: 200));
     }
@@ -604,6 +641,320 @@ void main() {
     expect(repo.roster.last.fullName, 'Marcos Garcia Ruiz');
     expect(repo.roster.last.number, 9);
     expect(find.text('Marcos Garcia Ruiz'), findsOneWidget);
+  });
+
+  testWidgets('asigna entrenadores a un equipo desde el equipo', (t) async {
+    final repo = FakeRepo(role: 'club_admin');
+    await open(t, repo, 'Mi club');
+    await goTab(t, 'Equipos');
+    expect(find.textContaining('Entrenadores: mister@c.test'), findsOneWidget);
+    expect(find.textContaining('Entrenadores: Luis Gil'), findsOneWidget);
+    await teamMenu(t, 'Entrenadores');
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Entrenadores de Infantil A'), findsOneWidget);
+    // Quita al que lo llevaba y añade al otro.
+    await t.tap(find.text('mister@c.test').last);
+    await t.tap(find.text('Luis Gil').last);
+    await t.pump();
+    await t.tap(find.text('Guardar'));
+    await t.pump(const Duration(seconds: 1));
+    // Cada entrenador conserva sus otros equipos; solo se llama a los que cambian.
+    expect(repo.assigned, ['u-c:', 'u2-c:t1,t2']);
+  });
+
+  testWidgets('el coordinador gestiona equipos pero no cuentas', (t) async {
+    final repo = FakeRepo(); // coordinador
+    await open(t, repo, 'Gestión de equipos');
+    final menu = find.byType(SideMenu);
+    for (final label in ['Administración', 'Mi club', 'Usuarios']) {
+      expect(
+        find.descendant(of: menu, matching: find.text(label)),
+        findsNothing,
+      );
+    }
+    expect(find.text('Nuevo equipo'), findsOneWidget);
+    expect(find.text('Importar de la federación'), findsOneWidget);
+    expect(find.byTooltip('Acciones de Infantil A'), findsOneWidget);
+    expect(find.text('Nuevo usuario'), findsNothing);
+    await t.tap(find.text('Nuevo equipo'));
+    await t.pump(const Duration(seconds: 1));
+    await t.enterText(find.byType(TextFormField).at(0), 'Alevín B');
+    await t.tap(find.byType(DropdownButtonFormField<String>));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('Alevín · Fútbol 7').last);
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('Guardar'));
+    await t.pump(const Duration(seconds: 1));
+    expect(repo.created, ['equipo:Alevín B|Alevín']);
+  });
+
+  test(
+    'menús por perfil: solo coordinador y administradores gestionan equipos',
+    () {
+      Profile p(String role) =>
+          Profile(fullName: '', role: role, clubId: 'c', clubName: 'CD');
+      bool manages(String role) =>
+          tabsFor(p(role)).any((t) => t.$1 == '/manage-teams');
+      expect(manages('coordinator'), isTrue);
+      expect(manages('trainer'), isFalse);
+      expect(manages('club_admin'), isFalse);
+      expect(manages('admin'), isFalse);
+      expect(tabsFor(p('coordinator')).any((t) => t.$1 == '/admin'), isFalse);
+      expect(tabsFor(p('trainer')).any((t) => t.$1 == '/admin'), isFalse);
+    },
+  );
+
+  test('la respuesta 409 player_exists se lee con equipo y jugador', () {
+    final e = ApiException.fromResponse(
+      409,
+      '{"error":"player_exists","team":"Infantil B","player":"Mario Sanz"}',
+    );
+    expect(e.playerExists, isTrue);
+    expect(
+      e.playerExistsMessage,
+      'Mario Sanz ya está dado de alta en el equipo Infantil B.',
+    );
+    expect(ApiException.fromResponse(409, '').playerExists, isFalse);
+  });
+
+  testWidgets('importar un jugador ya dado de alta en otro equipo avisa', (
+    t,
+  ) async {
+    final repo = FakeRepo(role: 'club_admin')
+      ..addPlayersError = const ApiException(
+        409,
+        error: 'player_exists',
+        team: 'Infantil B',
+        player: 'Marcos Garcia Ruiz',
+      );
+    await openRoster(t, repo);
+    await t.enterText(find.byType(TextField).last, '9 GARCIA RUIZ, MARCOS');
+    await t.pump();
+    await t.tap(find.text('Importar 1'));
+    await t.pump(const Duration(seconds: 1));
+    expect(
+      find.text(
+        'Marcos Garcia Ruiz ya está dado de alta en el equipo Infantil B.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('dar de alta un jugador repetido muestra el equipo donde está', (
+    t,
+  ) async {
+    final repo = FakeRepo(role: 'club_admin')
+      ..addPlayersError = const ApiException(
+        409,
+        error: 'player_exists',
+        team: 'Infantil B',
+        player: 'Ana Pérez',
+      );
+    await open(t, repo, 'Mi club');
+    await goTab(t, 'Equipos');
+    await teamMenu(t, 'Jugadores');
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    await t.tap(find.text('Nuevo jugador'));
+    await t.pump(const Duration(seconds: 1));
+    await t.enterText(find.byType(TextFormField).at(0), 'Ana');
+    await t.enterText(find.byType(TextFormField).at(1), 'Pérez');
+    await t.enterText(find.byType(TextFormField).at(2), '4');
+    await t.tap(find.text('Guardar'));
+    await t.pump(const Duration(seconds: 1));
+    expect(
+      find.text('Ana Pérez ya está dado de alta en el equipo Infantil B.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('pulsar un equipo abre su página con todas las pestañas', (
+    t,
+  ) async {
+    final repo = FakeRepo(role: 'club_admin');
+    await open(t, repo, 'Mi club');
+    await goTab(t, 'Equipos');
+    await t.tap(find.text('Infantil A').first);
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    for (final label in [
+      'Datos',
+      'Entrenadores',
+      'Plantilla',
+      'Partidos',
+      'Estadísticas',
+    ]) {
+      expect(inTabs(label), findsOneWidget);
+    }
+    expect(find.text('Guardar datos'), findsOneWidget);
+    expect(find.text('Mi club'), findsWidgets); // botón volver
+  });
+
+  testWidgets('guarda los datos del equipo en su página', (t) async {
+    final repo = FakeRepo(role: 'club_admin');
+    await open(t, repo, 'Mi club');
+    await goTab(t, 'Equipos');
+    await teamMenu(t, 'Editar equipo');
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    await t.enterText(find.byType(TextFormField).at(0), 'Infantil Z');
+    await t.enterText(find.byType(TextFormField).at(1), 'Preferente');
+    await t.tap(find.text('Guardar datos'));
+    await t.pump(const Duration(seconds: 1));
+    expect(repo.created, ['equipo:Infantil Z|Infantil|Preferente']);
+  });
+
+  testWidgets('desasigna y asigna entrenadores desde la página del equipo', (
+    t,
+  ) async {
+    final repo = FakeRepo(role: 'coordinator');
+    await open(t, repo, 'Gestión de equipos');
+    await teamMenu(t, 'Editar equipo');
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    await t.tap(inTabs('Entrenadores'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('mister@c.test'), findsWidgets);
+    await t.tap(find.byTooltip('Quitar'));
+    await t.pump(const Duration(seconds: 1));
+    expect(repo.assigned, ['u-c:']);
+    await t.tap(find.byType(DropdownButtonFormField<String>));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('Luis Gil').last);
+    await t.pump();
+    await t.tap(find.text('Añadir'));
+    await t.pump(const Duration(seconds: 1));
+    expect(repo.assigned.last, 'u2-c:t1,t2');
+  });
+
+  testWidgets('el entrenador ve su equipo sin datos ni entrenadores', (
+    t,
+  ) async {
+    final repo = FakeRepo(role: 'trainer');
+    await open(t, repo, 'Equipos');
+    await t.tap(find.text('Infantil A').first);
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    for (final label in ['Plantilla', 'Partidos', 'Estadísticas']) {
+      expect(inTabs(label), findsOneWidget);
+    }
+    expect(inTabs('Datos'), findsNothing);
+    expect(inTabs('Entrenadores'), findsNothing);
+    // Sí puede dar de alta e importar jugadores.
+    expect(find.text('Importar jugadores'), findsOneWidget);
+    expect(find.text('Nuevo jugador'), findsOneWidget);
+  });
+
+  testWidgets('la lista de equipos del panel filtra por categoría y agrupa', (
+    t,
+  ) async {
+    final repo = FakeRepo(role: 'club_admin')
+      ..teamsOverride = [
+        for (var i = 0; i < 6; i++)
+          Team(id: 'i$i', name: 'Infantil ${i + 1}', category: 'Infantil'),
+        for (var i = 0; i < 4; i++)
+          Team(
+            id: 'j$i',
+            name: 'Juvenil ${i + 1}',
+            category: 'Juvenil',
+            division: 'Preferente',
+          ),
+      ];
+    await open(t, repo, 'Mi club');
+    await goTab(t, 'Equipos');
+    // Más de ocho equipos: títulos de sección por categoría.
+    expect(find.byType(TeamSectionTitle), findsNWidgets(2));
+    expect(find.text('JUVENIL · PREFERENTE'), findsWidgets);
+    await t.tap(find.widgetWithText(ChoiceChip, 'Juvenil'));
+    await t.pump();
+    expect(find.text('Juvenil 1'), findsOneWidget);
+    expect(find.text('Infantil 1'), findsNothing);
+    expect(find.byType(TeamSectionTitle), findsNothing);
+    await t.tap(find.widgetWithText(ChoiceChip, 'Todos'));
+    await t.pump();
+    expect(find.text('Infantil 1'), findsOneWidget);
+  });
+
+  testWidgets('la ficha del equipo muestra datos y resumen a un lado', (
+    t,
+  ) async {
+    final repo = FakeRepo(role: 'club_admin');
+    await open(t, repo, 'Mi club');
+    await goTab(t, 'Equipos');
+    await t.tap(find.text('Infantil A').first);
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('FICHA DEL EQUIPO'), findsOneWidget);
+    for (final label in ['CATEGORÍA', 'DIVISIÓN', 'FÚTBOL', 'JUGADORES']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('ENTRENADORES'), findsWidgets);
+    // Columna de resumen (escritorio): a la derecha de la ficha.
+    final header = t.getTopLeft(find.text('FICHA DEL EQUIPO'));
+    final summary = t.getTopLeft(find.text('PARTIDOS'));
+    expect(summary.dx, greaterThan(header.dx + 400));
+    expect(find.text('GOLES'), findsOneWidget);
+    expect(find.text('Media por partido'), findsOneWidget);
+  });
+
+  testWidgets('en móvil el resumen del equipo va debajo de la ficha', (
+    t,
+  ) async {
+    final repo = FakeRepo(role: 'club_admin');
+    await open(t, repo, 'Mi club');
+    await goTab(t, 'Equipos');
+    await t.tap(find.text('Infantil A').first);
+    t.view.physicalSize = const Size(390, 1800);
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    final header = t.getTopLeft(find.text('FICHA DEL EQUIPO'));
+    final summary = t.getTopLeft(find.text('PARTIDOS'));
+    expect(summary.dy, greaterThan(header.dy));
+    expect(summary.dx, lessThan(60));
+    expect(t.takeException(), isNull);
+  });
+
+  test('pestañas del equipo por perfil', () {
+    Profile p(String role) =>
+        Profile(fullName: '', role: role, clubId: 'c', clubName: 'CD');
+    expect(teamTabsFor(p('club_admin')).length, 5);
+    expect(teamTabsFor(p('coordinator')).length, 5);
+    expect(teamTabsFor(p('trainer')), [
+      TeamTab.roster,
+      TeamTab.matches,
+      TeamTab.stats,
+    ]);
+  });
+
+  testWidgets('importa el calendario de la federación al equipo', (t) async {
+    final repo = FakeRepo(role: 'club_admin');
+    await open(t, repo, 'Mi club');
+    await goTab(t, 'Equipos');
+    await t.tap(find.text('Infantil A').first);
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    await t.tap(inTabs('Partidos'));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.text('Importar calendario de la federación'));
+    await t.pump(const Duration(seconds: 1));
+    await t.enterText(find.byType(TextField).last, _calendarPage);
+    await t.tap(find.byTooltip('Cargar calendario'));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Importar 2'), findsOneWidget);
+    await t.tap(find.text('Importar 2'));
+    await t.pump(const Duration(seconds: 1));
+    expect(repo.savedMatches, [
+      't1|Otro CF|L|Jornada 1|-',
+      't1|Rival Fc|V|Jornada 2|3-1',
+    ]);
   });
 
   testWidgets('importa desde el acta de la federación', (t) async {
@@ -642,9 +993,49 @@ final _clubPage =
       },
     })}</script></html>';
 
+/// Abre el menú del primer equipo de la lista y elige [item].
+Future<void> teamMenu(WidgetTester t, String item) async {
+  await t.tap(find.byTooltip('Acciones de Infantil A').first);
+  await t.pump(const Duration(milliseconds: 100));
+  await t.pump(const Duration(milliseconds: 600));
+  await t.tap(find.text(item).last);
+}
+
 Future<void> goTab(WidgetTester t, String label) async {
   await t.tap(
     find.descendant(of: find.byType(TabBar), matching: find.text(label)),
   );
   await t.pump(const Duration(milliseconds: 400));
 }
+
+/// Calendario de rffm.es reducido a lo que lee la importación.
+final _calendarPage =
+    '<html><script id="__NEXT_DATA__" type="application/json">'
+    '${jsonEncode({
+      'props': {
+        'pageProps': {
+          'calendar': {
+            'rounds': [
+              {
+                'codjornada': '1',
+                'jornada': '10-01-2027',
+                'equipos': [
+                  {'equipo_local': "C.D. PRUEBA 'A'", 'equipo_visitante': 'OTRO CF', 'fecha': '10-01-2027', 'hora': '11:00', 'goles_casa': '', 'goles_visitante': ''},
+                ],
+              },
+              {
+                'codjornada': '2',
+                'jornada': '17-01-2027',
+                'equipos': [
+                  {'equipo_local': 'RIVAL FC', 'equipo_visitante': "C.D. PRUEBA 'A'", 'fecha': '17-01-2027', 'hora': '12:00', 'goles_casa': '1', 'goles_visitante': '3'},
+                ],
+              },
+            ],
+          },
+        },
+      },
+    })}</script></html>';
+
+/// Una pestaña de la página de un equipo (el menú lateral repite algunos nombres).
+Finder inTabs(String label) =>
+    find.descendant(of: find.byType(PageTabs), matching: find.text(label));

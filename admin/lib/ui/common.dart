@@ -397,7 +397,27 @@ Future<void> showMatchDetail(
     title: Text('$teamName vs ${match.opponent}'),
     content: SizedBox(
       width: 520,
-      child: SingleChildScrollView(child: LineupView(match: match)),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (match.status != MatchStatus.scheduled) ...[
+              Text(
+                'Resultado: ${match.ourScore} - ${match.rivalScore}'
+                '${match.isHome ? ' (local)' : ' (visitante)'}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Goleadores, tarjetas, cambios y minutos todavía no se '
+                'guardan en la API; solo la alineación y las expulsiones.',
+              ),
+              const SizedBox(height: 12),
+            ],
+            LineupView(match: match),
+          ],
+        ),
+      ),
     ),
     actions: [
       TextButton(
@@ -450,7 +470,11 @@ Future<void> saveChanges(
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          e.status == 409 ? conflict : 'No se pudo guardar (${e.status}).',
+          e.playerExists
+              ? e.playerExistsMessage
+              : e.status == 409
+              ? conflict
+              : 'No se pudo guardar (${e.status}).',
         ),
       ),
     );

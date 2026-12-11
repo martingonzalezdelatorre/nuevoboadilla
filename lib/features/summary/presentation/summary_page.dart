@@ -235,6 +235,7 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
                   child: Row(
                     children: [
                       Expanded(
+                        flex: 2,
                         child: BqButton(
                           label: l.cancel,
                           icon: Icons.close,
@@ -247,7 +248,7 @@ class _SummaryPageState extends ConsumerState<SummaryPage> {
                       ),
                       const SizedBox(width: BqSpace.md),
                       Expanded(
-                        flex: 2,
+                        flex: 3,
                         child: BqButton(
                           label: l.save,
                           icon: Icons.save,

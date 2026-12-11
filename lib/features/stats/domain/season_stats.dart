@@ -13,6 +13,7 @@ class PlayerSeasonStats {
     this.assists = 0,
     this.yellows = 0,
     this.reds = 0,
+    this.doubleYellows = 0,
   });
 
   final Player player;
@@ -23,6 +24,10 @@ class PlayerSeasonStats {
   final int assists;
   final int yellows;
   final int reds;
+
+  /// Expulsiones por doble amarilla (la segunda amarilla del mismo partido
+  /// seguida de la roja). Cuentan también en [yellows] (2) y en [reds] (1).
+  final int doubleYellows;
 
   int get minutes => seconds ~/ 60;
 
@@ -43,7 +48,7 @@ class SeasonStatsCalculator {
     final result = <PlayerSeasonStats>[];
     for (final player in roster) {
       var called = 0, starts = 0, seconds = 0;
-      var goals = 0, assists = 0, yellows = 0, reds = 0;
+      var goals = 0, assists = 0, yellows = 0, reds = 0, doubleYellows = 0;
       for (final m in finished) {
         final lp = m.players.where((p) => p.player.id == player.id).firstOrNull;
         if (lp == null) continue;
@@ -67,6 +72,7 @@ class SeasonStatsCalculator {
             reds++;
           }
         }
+        if (_hasDoubleYellow(m.events, lp.matchPlayerId)) doubleYellows++;
       }
       if (!player.active && called == 0) continue;
       result.add(
@@ -79,9 +85,28 @@ class SeasonStatsCalculator {
           assists: assists,
           yellows: yellows,
           reds: reds,
+          doubleYellows: doubleYellows,
         ),
       );
     }
     return result;
   }
+}
+
+/// El jugador vio la segunda amarilla del partido y, con ella, la roja
+/// (mismo minuto o posterior). Una roja directa no cuenta.
+bool _hasDoubleYellow(List<LiveEvent> events, int matchPlayerId) {
+  int at(LiveEvent e) => e.period * 100000 + e.second;
+  final yellows = [
+    for (final e in events)
+      if (e.type == EventType.yellow && e.matchPlayer1Id == matchPlayerId) e,
+  ]..sort((a, b) => at(a).compareTo(at(b)));
+  if (yellows.length < 2) return false;
+  final second = at(yellows[1]);
+  return events.any(
+    (e) =>
+        e.type == EventType.red &&
+        e.matchPlayer1Id == matchPlayerId &&
+        at(e) >= second,
+  );
 }

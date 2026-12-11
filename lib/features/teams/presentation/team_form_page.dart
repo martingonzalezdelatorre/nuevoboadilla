@@ -6,6 +6,7 @@ import '../../../app/design/bq_button.dart';
 import '../../../app/design/bq_tokens.dart';
 import '../../../app/widgets/page_frame.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../sync/presentation/providers.dart' show canManageTeamsProvider;
 import '../domain/team.dart';
 import 'providers.dart';
 import 'teams_visuals.dart';
@@ -19,6 +20,29 @@ class TeamFormPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
     final title = teamId == null ? l.newTeam : l.editTeam;
+    // Los entrenadores no crean ni editan equipos, solo sus jugadores.
+    if (!ref.watch(canManageTeamsProvider)) {
+      return Scaffold(
+        body: PageFrame(
+          title: title,
+          actions: [
+            TextButton.icon(
+              onPressed: () => context.go('/teams'),
+              icon: const Icon(Icons.arrow_back),
+              label: Text(l.teams),
+            ),
+          ],
+          children: [
+            BqPanel(
+              child: FriendlyEmpty(
+                icon: Icons.lock_outline,
+                message: l.teamsNoPermission,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     if (teamId == null) return _TeamForm(title: title);
 
     final teams = ref.watch(teamsProvider);
@@ -95,6 +119,7 @@ class _TeamFormState extends ConsumerState<_TeamForm> {
               child: Row(
                 children: [
                   Expanded(
+                    flex: 2,
                     child: BqButton(
                       label: l.cancel,
                       kind: BqButtonKind.outline,
@@ -104,7 +129,7 @@ class _TeamFormState extends ConsumerState<_TeamForm> {
                   ),
                   const SizedBox(width: BqSpace.md),
                   Expanded(
-                    flex: 2,
+                    flex: 3,
                     child: BqButton(
                       label: l.save,
                       icon: Icons.check,
@@ -120,7 +145,7 @@ class _TeamFormState extends ConsumerState<_TeamForm> {
       ),
       body: PageFrame(
         title: widget.title,
-        subtitle: 'Nombre y categoría del equipo',
+        subtitle: l.teamFormSubtitle,
         maxWidth: 640,
         actions: [
           TextButton.icon(
@@ -129,29 +154,63 @@ class _TeamFormState extends ConsumerState<_TeamForm> {
             ),
             onPressed: () => context.pop(),
             icon: const Icon(Icons.arrow_back),
-            label: const Text('Volver'),
+            label: Text(l.back),
           ),
         ],
         children: [
           BqPanel(
-            padding: const EdgeInsets.all(BqSpace.xl),
+            padding: const EdgeInsets.all(BqSpace.lg),
             child: Form(
               key: _key,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextFormField(
-                    controller: _name,
-                    autofocus: widget.team == null,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(labelText: l.teamName),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? l.required : null,
+                  TeamSectionTitle(l.teamFormDataTitle),
+                  const SizedBox(height: BqSpace.lg),
+                  // La chapa se actualiza al escribir: así se ve cómo quedará
+                  // el equipo en la lista.
+                  Row(
+                    children: [
+                      ListenableBuilder(
+                        listenable: _name,
+                        builder: (_, _) => TeamBadge(
+                          name: _name.text.isEmpty ? '?' : _name.text,
+                          category: _category ?? '',
+                          size: 64,
+                        ),
+                      ),
+                      const SizedBox(width: BqSpace.lg),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _name,
+                          autofocus: widget.team == null,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: InputDecoration(
+                            labelText: l.teamName,
+                            helperText: l.teamFormHintName,
+                            helperMaxLines: 2,
+                            constraints: const BoxConstraints(
+                              minHeight: BqTouch.comfy,
+                            ),
+                          ),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? l.required
+                              : null,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: BqSpace.lg),
                   DropdownButtonFormField<String>(
                     initialValue: _category,
-                    decoration: InputDecoration(labelText: l.teamCategory),
+                    decoration: InputDecoration(
+                      labelText: l.teamCategory,
+                      helperText: l.teamFormHintCategory,
+                      helperMaxLines: 2,
+                      constraints: const BoxConstraints(
+                        minHeight: BqTouch.comfy,
+                      ),
+                    ),
                     isExpanded: true,
                     items: [
                       for (final (value, label) in options)
