@@ -433,6 +433,14 @@ namespace Banquillo.Api.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("club_id");
 
+                    b.Property<string>("Division")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasDefaultValue("")
+                        .HasColumnName("division");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)

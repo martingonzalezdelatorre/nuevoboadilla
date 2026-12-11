@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../design/bq_tokens.dart';
 
 /// Campo de fútbol de fondo: franjas de césped casi invisibles, línea y
 /// círculo central y las dos áreas. Es el motivo de las tarjetas destacadas.
@@ -9,7 +9,7 @@ class PitchLinesPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final stripe = Paint()..color = AppColors.green.withAlpha(9);
+    final stripe = Paint()..color = const Color(0xFF45B584).withAlpha(9);
     const n = 8;
     for (var i = 0; i < n; i += 2) {
       canvas.drawRect(
@@ -46,27 +46,20 @@ class NightCard extends StatelessWidget {
   const NightCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(20),
-    this.color = AppColors.night,
+    this.padding = const EdgeInsets.all(BqSpace.lg),
+    this.color,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(AppSpace.radius + 6),
+      color: color ?? context.bq.ink,
+      borderRadius: BqRadius.lgAll,
       border: Border.all(color: Colors.white.withAlpha(18)),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x33000000),
-          blurRadius: 30,
-          offset: Offset(0, 14),
-        ),
-      ],
     ),
     clipBehavior: Clip.antiAlias,
     child: Stack(
@@ -90,7 +83,7 @@ class CrestRing extends StatelessWidget {
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       border: Border.all(
-        color: highlight ? AppColors.green : Colors.white.withAlpha(50),
+        color: highlight ? context.bq.accent : Colors.white.withAlpha(50),
         width: 2,
       ),
     ),

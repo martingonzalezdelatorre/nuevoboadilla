@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:banquillo/app/widgets/side_menu.dart';
 import 'package:banquillo/features/match_setup/domain/acta_import.dart';
+import 'package:banquillo/features/stats/presentation/team_scope.dart';
 import 'package:banquillo_admin/app.dart';
 import 'package:banquillo_admin/data/admin_repository.dart';
 import 'package:banquillo_admin/data/models.dart';
@@ -20,6 +22,10 @@ class FakeRepo implements AdminRepository {
   final created = <String>[];
   final approved = <String>[];
   final rejected = <String>[];
+
+  /// Para probar con muchos equipos o partidos.
+  List<Team>? teamsOverride;
+  List<MatchInfo>? matchesOverride;
   final registered = <String>[];
   int? signInError;
   List<Club> extraClubs = const [];
@@ -36,7 +42,12 @@ class FakeRepo implements AdminRepository {
     String? id,
     required String name,
     required String category,
-  }) async => created.add('equipo:$name|$category');
+    String division = '',
+  }) async => created.add(
+    division.isEmpty
+        ? 'equipo:$name|$category'
+        : 'equipo:$name|$category|$division',
+  );
   @override
   Future<List<Category>> listCategories() async => const [
     Category(id: 'k1', name: 'Alevín', football: 7),
@@ -144,6 +155,7 @@ class FakeRepo implements AdminRepository {
   @override
   Stream<List<Team>> watchTeams({String? clubId}) {
     teamClubsAsked.add(clubId);
+    if (teamsOverride != null) return Stream.value(teamsOverride!);
     return Stream.value(const [
       Team(id: 't1', name: 'Infantil A', category: 'Infantil'),
       Team(id: 't2', name: 'Juvenil', category: 'Juvenil'),
@@ -156,36 +168,38 @@ class FakeRepo implements AdminRepository {
     return _matches();
   }
 
-  Stream<List<MatchInfo>> _matches() => Stream.value([
-    MatchInfo(
-      id: 'm1',
-      teamId: 't1',
-      opponent: 'Rival FC',
-      date: DateTime(2026, 12, 6, 11),
-      isHome: true,
-      status: MatchStatus.inProgress,
-      period: 0,
-      ourScore: 2,
-      rivalScore: 1,
-      clockSeconds: 600,
-      paused: true,
-      updatedAt: DateTime(2026, 12, 6, 11, 10),
-    ),
-    MatchInfo(
-      id: 'm2',
-      teamId: 't2',
-      opponent: 'Otro CF',
-      date: DateTime(2026, 12, 13, 10),
-      isHome: false,
-      status: MatchStatus.scheduled,
-      period: 0,
-      ourScore: 0,
-      rivalScore: 0,
-      clockSeconds: 0,
-      paused: false,
-      updatedAt: DateTime(2026, 12, 1),
-    ),
-  ]);
+  Stream<List<MatchInfo>> _matches() => matchesOverride != null
+      ? Stream.value(matchesOverride!)
+      : Stream.value([
+          MatchInfo(
+            id: 'm1',
+            teamId: 't1',
+            opponent: 'Rival FC',
+            date: DateTime(2026, 12, 6, 11),
+            isHome: true,
+            status: MatchStatus.inProgress,
+            period: 0,
+            ourScore: 2,
+            rivalScore: 1,
+            clockSeconds: 600,
+            paused: true,
+            updatedAt: DateTime(2026, 12, 6, 11, 10),
+          ),
+          MatchInfo(
+            id: 'm2',
+            teamId: 't2',
+            opponent: 'Otro CF',
+            date: DateTime(2026, 12, 13, 10),
+            isHome: false,
+            status: MatchStatus.scheduled,
+            period: 0,
+            ourScore: 0,
+            rivalScore: 0,
+            clockSeconds: 0,
+            paused: false,
+            updatedAt: DateTime(2026, 12, 1),
+          ),
+        ]);
   @override
   Stream<List<LineupPlayer>> watchLineup(String matchId) => Stream.value([
     const LineupPlayer(
@@ -208,6 +222,8 @@ class FakeRepo implements AdminRepository {
     ),
   ]);
 }
+
+Widget appFor(FakeRepo repo) => _app(repo);
 
 Widget _app(FakeRepo repo) {
   final router = buildRouter(
@@ -307,6 +323,7 @@ void main() {
     );
     await t.pump(const Duration(milliseconds: 200));
     await t.pump(const Duration(milliseconds: 200));
+    await goTab(t, 'Usuarios');
     expect(find.textContaining('mister@c.test'), findsWidgets);
 
     await t.tap(find.text('CD Prueba'));
@@ -417,9 +434,33 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('estadísticas: balance y comparativa de equipos', (t) async {
+  testWidgets('estadísticas: se elige equipo o categoría en un buscador', (
+    t,
+  ) async {
     await open(t, FakeRepo(), 'Estadísticas');
-    expect(find.text('Comparativa de equipos'), findsOneWidget);
+    expect(find.text('Todo el club'), findsOneWidget);
+
+    // Con muchos equipos no hay un botón por equipo: se abre el buscador.
+    expect(find.text('Infantil A'), findsNothing);
+    await t.tap(find.text('Todo el club'));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.enterText(find.byType(TextField), 'infantil');
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Juvenil'), findsNothing);
+    await t.tap(find.text('Infantil A'));
+    await t.pump(const Duration(seconds: 1));
+    expect(
+      find.descendant(
+        of: find.byType(TeamScopeField),
+        matching: find.text('Infantil A'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Todo el club'), findsNothing);
+
+    // Quitar el filtro vuelve a todo el club.
+    await t.tap(find.byTooltip('Ver todo el club'));
+    await t.pump(const Duration(milliseconds: 300));
     expect(find.text('Todo el club'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
@@ -449,19 +490,20 @@ void main() {
         ),
       ];
     await open(t, repo, 'Administración');
-    expect(find.text('Solicitudes pendientes'), findsOneWidget);
+    expect(find.text('CD Nuevo'), findsOneWidget);
     await t.tap(find.text('Aprobar'));
     await t.pump(const Duration(seconds: 1));
     await t.tap(find.text('Aprobar').last);
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(milliseconds: 200));
     expect(repo.approved, ['p']);
-    expect(find.text('Solicitudes pendientes'), findsNothing);
+    expect(find.text('No hay solicitudes pendientes.'), findsOneWidget);
   });
 
   testWidgets('el administrador de club solo gestiona su club', (t) async {
     final repo = FakeRepo(role: 'club_admin');
     await open(t, repo, 'Mi club');
+    await goTab(t, 'Usuarios');
     expect(find.textContaining('mister@c.test'), findsWidgets);
     expect(find.text('Nuevo usuario'), findsOneWidget);
     expect(find.text('Nuevo club'), findsNothing);
@@ -469,10 +511,49 @@ void main() {
     expect(repo.clubsAsked.toSet(), {null});
   });
 
+  testWidgets('la administración se reparte en pestañas', (t) async {
+    final repo = FakeRepo(role: 'club_admin');
+    await open(t, repo, 'Mi club');
+    for (final label in ['Resumen', 'Equipos', 'Usuarios']) {
+      expect(
+        find.descendant(of: find.byType(TabBar), matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    // Solo se ve el contenido de la pestaña elegida.
+    expect(find.text('Nuevo equipo'), findsNothing);
+    await goTab(t, 'Equipos');
+    expect(find.text('Nuevo equipo'), findsOneWidget);
+    expect(find.textContaining('mister@c.test'), findsNothing);
+  });
+  testWidgets('importa los equipos del club desde la federación', (t) async {
+    final repo = FakeRepo(role: 'club_admin')..page = _clubPage;
+    await open(t, repo, 'Mi club');
+    await goTab(t, 'Equipos');
+    await t.tap(find.text('Importar de la federación'));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.enterText(
+      find.byType(TextField),
+      'https://www.rffm.es/fichaclub/334015',
+    );
+    await t.tap(find.byTooltip('Buscar equipos'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text("AFICIONADO C.D. NUEVO BOADILLA 'A'"), findsOneWidget);
+    expect(find.textContaining('División: PREFERENTE'), findsOneWidget);
+    // Los que no están en competición llegan sin marcar.
+    expect(find.text('Importar 2'), findsOneWidget);
+    await t.tap(find.text('Importar 2'));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(milliseconds: 200));
+    expect(repo.created, [
+      "equipo:AFICIONADO C.D. NUEVO BOADILLA 'A'|Aficionado|PREFERENTE",
+      "equipo:JUVENIL C.D. NUEVO BOADILLA 'A'|Juvenil|PRIMERA DIVISION AUTONOMICA",
+    ]);
+  });
   testWidgets('el administrador de club da de alta un equipo', (t) async {
     final repo = FakeRepo(role: 'club_admin');
     await open(t, repo, 'Mi club');
-    expect(find.text('Equipos del club'), findsOneWidget);
+    await goTab(t, 'Equipos');
     await t.tap(find.text('Nuevo equipo'));
     await t.pump(const Duration(seconds: 1));
     await t.enterText(find.byType(TextFormField).at(0), 'Alevín B');
@@ -488,11 +569,7 @@ void main() {
   testWidgets('el administrador general crea una categoría', (t) async {
     final repo = FakeRepo(role: 'admin');
     await open(t, repo, 'Administración');
-    await t.scrollUntilVisible(
-      find.text('Nueva categoría'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await goTab(t, 'Categorías');
     await t.tap(find.text('Nueva categoría'));
     await t.pump(const Duration(seconds: 1));
     await t.enterText(find.byType(TextFormField), 'Femenino');
@@ -503,6 +580,7 @@ void main() {
 
   Future<void> openRoster(WidgetTester t, FakeRepo repo) async {
     await open(t, repo, 'Mi club');
+    await goTab(t, 'Equipos');
     await t.tap(find.byTooltip('Jugadores').first);
     for (var i = 0; i < 4; i++) {
       await t.pump(const Duration(milliseconds: 200));
@@ -545,4 +623,28 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(repo.roster.length, 1 + acta.home.players.length);
   });
+}
+
+/// Página de un club de rffm.es reducida a lo que lee la importación.
+final _clubPage =
+    '<html><script id="__NEXT_DATA__" type="application/json">'
+    '${jsonEncode({
+      'props': {
+        'pageProps': {
+          'club': {
+            'equipos_club': [
+              {'codigo_equipo': '1', 'categoria': 'PREFERENTE AFICIONADO', 'nombre_equipo': "C.D. NUEVO BOADILLA 'A'", 'en_competicion': '1'},
+              {'codigo_equipo': '2', 'categoria': 'PRIMERA DIVISION AUTONOMICA JUVENIL', 'nombre_equipo': "C.D. NUEVO BOADILLA 'A'", 'en_competicion': '1'},
+              {'codigo_equipo': '3', 'categoria': 'SEGUNDA AFICIONADO', 'nombre_equipo': "C.D. NUEVO BOADILLA 'Z'", 'en_competicion': '0'},
+            ],
+          },
+        },
+      },
+    })}</script></html>';
+
+Future<void> goTab(WidgetTester t, String label) async {
+  await t.tap(
+    find.descendant(of: find.byType(TabBar), matching: find.text(label)),
+  );
+  await t.pump(const Duration(milliseconds: 400));
 }

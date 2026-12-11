@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/design/bq_button.dart';
+import '../../../app/design/bq_tokens.dart';
 import '../../../app/widgets/page_frame.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/team.dart';
 import 'providers.dart';
+import 'teams_visuals.dart';
 
 /// Vista de alta/edición de un equipo ([teamId] nulo = alta).
 class TeamFormPage extends ConsumerWidget {
@@ -21,15 +24,7 @@ class TeamFormPage extends ConsumerWidget {
     final teams = ref.watch(teamsProvider);
     return teams.when(
       loading: () => Scaffold(
-        body: PageFrame(
-          title: title,
-          children: const [
-            Padding(
-              padding: EdgeInsets.all(48),
-              child: Center(child: CircularProgressIndicator()),
-            ),
-          ],
-        ),
+        body: PageFrame(title: title, children: const [SkeletonList(count: 2)]),
       ),
       error: (e, _) => Scaffold(
         body: PageFrame(title: title, children: [Text('$e')]),
@@ -89,20 +84,57 @@ class _TeamFormState extends ConsumerState<_TeamForm> {
         (_category!, _category!),
     ];
     return Scaffold(
+      // Guardar y cancelar abajo, al alcance del pulgar.
+      bottomNavigationBar: SafeArea(
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Padding(
+              padding: const EdgeInsets.all(BqSpace.lg),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: BqButton(
+                      label: l.cancel,
+                      kind: BqButtonKind.outline,
+                      expand: true,
+                      onPressed: () => context.pop(),
+                    ),
+                  ),
+                  const SizedBox(width: BqSpace.md),
+                  Expanded(
+                    flex: 2,
+                    child: BqButton(
+                      label: l.save,
+                      icon: Icons.check,
+                      expand: true,
+                      onPressed: _save,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
       body: PageFrame(
         title: widget.title,
         subtitle: 'Nombre y categoría del equipo',
         maxWidth: 640,
         actions: [
           TextButton.icon(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(BqTouch.min, BqTouch.min),
+            ),
             onPressed: () => context.pop(),
             icon: const Icon(Icons.arrow_back),
             label: const Text('Volver'),
           ),
         ],
         children: [
-          SurfaceCard(
-            padding: const EdgeInsets.all(22),
+          BqPanel(
+            padding: const EdgeInsets.all(BqSpace.xl),
             child: Form(
               key: _key,
               child: Column(
@@ -116,7 +148,7 @@ class _TeamFormState extends ConsumerState<_TeamForm> {
                     validator: (v) =>
                         (v == null || v.trim().isEmpty) ? l.required : null,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: BqSpace.lg),
                   DropdownButtonFormField<String>(
                     initialValue: _category,
                     decoration: InputDecoration(labelText: l.teamCategory),
@@ -127,18 +159,6 @@ class _TeamFormState extends ConsumerState<_TeamForm> {
                     ],
                     validator: (v) => v == null ? l.required : null,
                     onChanged: (v) => setState(() => _category = v),
-                  ),
-                  const SizedBox(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: () => context.pop(),
-                        child: Text(l.cancel),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton(onPressed: _save, child: Text(l.save)),
-                    ],
                   ),
                 ],
               ),

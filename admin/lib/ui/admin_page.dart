@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../data/providers.dart';
 import 'club_summary_view.dart';
 import 'common.dart';
+import 'federation_teams_dialog.dart';
 
 /// Usuarios y equipos de cada entrenador. El administrador general además
 /// aprueba y crea clubes; el administrador de club solo ve el suyo.
@@ -29,7 +30,42 @@ class AdminPage extends ConsumerWidget {
       for (final c in ref.watch(clubsProvider).value ?? const <Club>[])
         if (c.pending) c,
     ];
-    return PageBody(
+    final users = <Widget>[
+      if (clubId == null)
+        const EmptyNote('Todavía no hay ningún club activo.')
+      else
+        whenData(ref.watch(usersProvider(clubId)), (users) {
+          if (users.isEmpty) {
+            return const EmptyNote('Este club todavía no tiene usuarios.');
+          }
+          return Column(
+            children: [for (final u in users) _tile(context, ref, clubId, u)],
+          );
+        }),
+    ];
+    final tabs = isAdmin
+        ? [
+            _AdminTab('Solicitudes', Icons.inbox_outlined, [
+              if (pending.isEmpty)
+                const EmptyNote('No hay solicitudes pendientes.')
+              else
+                for (final c in pending) _request(context, ref, c),
+            ], badge: pending.length),
+            _AdminTab('Usuarios', Icons.people_outline, users),
+            _AdminTab(
+              'Categorías',
+              Icons.category_outlined,
+              _categories(context, ref),
+            ),
+          ]
+        : [
+            _AdminTab('Resumen', Icons.dashboard_outlined, const [
+              ClubSummary(),
+            ]),
+            _AdminTab('Equipos', Icons.groups_outlined, _teams(context, ref)),
+            _AdminTab('Usuarios', Icons.people_outline, users),
+          ];
+    return _TabbedPage(
       title: isAdmin ? 'Administración' : 'Mi club',
       subtitle: isAdmin
           ? 'Clubes, solicitudes, usuarios y categorías'
@@ -54,40 +90,26 @@ class AdminPage extends ConsumerWidget {
             label: const Text('Buscar solicitudes'),
           ),
       ],
-      children: [
-        if (!isAdmin) const ClubSummary(),
-        if (pending.isNotEmpty) ...[
-          const SectionTitle('Solicitudes pendientes'),
-          for (final c in pending) _request(context, ref, c),
-        ],
-        if (!isAdmin) ..._teams(context, ref),
-        if (isAdmin) ..._categories(context, ref),
-        if (clubId == null)
-          const EmptyNote('Todavía no hay ningún club activo.')
-        else ...[
-          const SectionTitle('Usuarios del club'),
-          whenData(ref.watch(usersProvider(clubId)), (users) {
-            if (users.isEmpty) {
-              return const EmptyNote('Este club todavía no tiene usuarios.');
-            }
-            return Column(
-              children: [for (final u in users) _tile(context, ref, clubId, u)],
-            );
-          }),
-        ],
-      ],
+      tabs: tabs,
     );
   }
 
   List<Widget> _teams(BuildContext context, WidgetRef ref) => [
-    const SectionTitle('Equipos del club'),
-    Align(
-      alignment: Alignment.centerLeft,
-      child: FilledButton.tonalIcon(
-        onPressed: () => _editTeam(context, ref, null),
-        icon: const Icon(Icons.group_add),
-        label: const Text('Nuevo equipo'),
-      ),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilledButton.tonalIcon(
+          onPressed: () => _editTeam(context, ref, null),
+          icon: const Icon(Icons.group_add),
+          label: const Text('Nuevo equipo'),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => showFederationTeamsImport(context),
+          icon: const Icon(Icons.cloud_download_outlined),
+          label: const Text('Importar de la federación'),
+        ),
+      ],
     ),
     whenData(ref.watch(teamsProvider), (teams) {
       if (teams.isEmpty) {
@@ -138,6 +160,7 @@ class AdminPage extends ConsumerWidget {
     }
     if (!context.mounted) return;
     var name = team?.name ?? '';
+    var division = team?.division ?? '';
     // Una categoría antigua fuera del catálogo obliga a elegir otra.
     var category = categories
         .where((c) => c.name == team?.category)
@@ -166,6 +189,15 @@ class AdminPage extends ConsumerWidget {
             ],
             onChanged: (v) => category = v,
           ),
+          TextFormField(
+            initialValue: division,
+            maxLength: 100,
+            decoration: const InputDecoration(
+              labelText: 'División',
+              hintText: 'Preferente, Primera división autonómica…',
+            ),
+            onChanged: (v) => division = v,
+          ),
         ],
       ),
       'Guardar',
@@ -179,7 +211,12 @@ class AdminPage extends ConsumerWidget {
       context,
       () => ref
           .read(repositoryProvider)
-          .saveTeam(id: team?.id, name: name.trim(), category: category!),
+          .saveTeam(
+            id: team?.id,
+            name: name.trim(),
+            category: category!,
+            division: division.trim(),
+          ),
     );
     // La lista se consulta sola; así aparece sin esperar.
     ref.invalidate(teamsProvider);
@@ -553,5 +590,88 @@ class AdminPage extends ConsumerWidget {
       await ref.read(repositoryProvider).setUserTeams(user.id, [...selected]);
       ref.invalidate(usersProvider(clubId));
     });
+  }
+}
+
+class _AdminTab {
+  const _AdminTab(this.label, this.icon, this.children, {this.badge = 0});
+
+  final String label;
+  final IconData icon;
+  final List<Widget> children;
+
+  /// Número que se muestra junto al nombre (solicitudes pendientes).
+  final int badge;
+}
+
+/// Cabecera de la página y, debajo, pestañas: en móvil se desplazan de lado y
+/// en tablet o web caben todas. Cada pestaña muestra su contenido en la misma
+/// página, sin alargarla hacia abajo con todas las secciones.
+class _TabbedPage extends StatefulWidget {
+  const _TabbedPage({
+    required this.title,
+    required this.subtitle,
+    required this.actions,
+    required this.tabs,
+  });
+
+  final String title;
+  final String subtitle;
+  final List<Widget> actions;
+  final List<_AdminTab> tabs;
+
+  @override
+  State<_TabbedPage> createState() => _TabbedPageState();
+}
+
+class _TabbedPageState extends State<_TabbedPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _controller = TabController(
+    length: widget.tabs.length,
+    vsync: this,
+  )..addListener(() => setState(() {}));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final index = _controller.index.clamp(0, widget.tabs.length - 1);
+    return PageBody(
+      title: widget.title,
+      subtitle: widget.subtitle,
+      actions: widget.actions,
+      children: [
+        TabBar(
+          controller: _controller,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          dividerColor: Theme.of(context).dividerColor,
+          tabs: [
+            for (final t in widget.tabs)
+              Tab(
+                height: 56,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(t.icon, size: 20),
+                    const SizedBox(width: 8),
+                    Text(t.label),
+                    if (t.badge > 0) ...[
+                      const SizedBox(width: 8),
+                      Badge(label: Text('${t.badge}')),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        ...widget.tabs[index].children,
+      ],
+    );
   }
 }

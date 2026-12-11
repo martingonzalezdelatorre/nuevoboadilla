@@ -1,3 +1,4 @@
+import 'package:banquillo/app/design/bq_theme.dart';
 import 'package:banquillo/features/match_setup/presentation/matches_layout.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +24,7 @@ void main() {
       addTearDown(t.view.reset);
       await t.pumpWidget(
         MaterialApp(
+          theme: BqTheme.light,
           home: Scaffold(
             body: MatchesLayout(
               emptyMessage: 'vacío',

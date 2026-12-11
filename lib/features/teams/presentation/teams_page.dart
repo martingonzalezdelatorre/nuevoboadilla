@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/design/bq_button.dart';
+import '../../../app/design/bq_tokens.dart';
+import '../../../app/widgets/page_frame.dart';
 import '../../../core/responsive/breakpoints.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/team.dart';
 import 'providers.dart';
 import 'teams_layout.dart';
+import 'teams_visuals.dart';
 
 enum _TeamAction { edit, delete }
 
@@ -26,25 +29,36 @@ class TeamsPage extends ConsumerWidget {
       appBar: isWide(context)
           ? null
           : AppBar(leading: BackButton(onPressed: () => context.go('/'))),
+      // Acción frecuente abajo, al alcance del pulgar.
+      floatingActionButton: (teams.value ?? const []).isEmpty
+          ? null
+          : FloatingAction(
+              label: l.newTeam,
+              icon: Icons.add,
+              onPressed: () => context.go('/teams/new'),
+            ),
       body: teams.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const PageFrame(
+          title: 'Equipos',
+          subtitle: 'Gestiona los equipos de tu club',
+          children: [SkeletonList(count: 4)],
+        ),
         error: (_, _) => Center(
           child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(BqTouch.min, BqTouch.comfy),
+            ),
             onPressed: () => ref.invalidate(teamsProvider),
             child: const Text('No se pudieron cargar. Reintentar'),
           ),
         ),
         data: (list) => TeamsLayout(
           emptyMessage: l.noTeams,
-          action: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.greenStrong,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(64, 48),
-            ),
+          emptyHint: l.teamsEmptyHint,
+          emptyAction: BqButton(
+            label: l.newTeam,
+            icon: Icons.add,
             onPressed: () => context.go('/teams/new'),
-            icon: const Icon(Icons.add),
-            label: Text(l.newTeam),
           ),
           teams: [
             for (final team in list)
@@ -68,6 +82,10 @@ class TeamsPage extends ConsumerWidget {
     final l = AppLocalizations.of(context);
     return PopupMenuButton<_TeamAction>(
       tooltip: 'Acciones de ${team.name}',
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(BqTouch.min),
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
       onSelected: (action) async {
         if (action == _TeamAction.edit) {
           context.go('/teams/${team.id}/edit');
@@ -110,6 +128,9 @@ Future<bool> confirmDialog(BuildContext context, String message) async {
           child: Text(l.cancel),
         ),
         FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(c).colorScheme.error,
+          ),
           onPressed: () => Navigator.pop(c, true),
           child: Text(l.delete),
         ),

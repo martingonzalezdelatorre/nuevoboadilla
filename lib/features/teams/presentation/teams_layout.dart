@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/design/bq_tokens.dart';
 import '../../../app/widgets/page_frame.dart';
+import 'teams_visuals.dart';
 
 /// Un equipo en la rejilla de «Equipos».
 class TeamItem {
@@ -37,11 +38,19 @@ class TeamsLayout extends StatefulWidget {
     super.key,
     required this.teams,
     required this.emptyMessage,
+    this.emptyHint,
+    this.emptyAction,
     this.action,
   });
 
   final List<TeamItem> teams;
   final String emptyMessage;
+
+  /// Frase de ayuda bajo el mensaje de «sin equipos».
+  final String? emptyHint;
+
+  /// Acción del estado vacío (crear el primer equipo).
+  final Widget? emptyAction;
 
   /// Botón junto al título.
   final Widget? action;
@@ -70,27 +79,33 @@ class _TeamsLayoutState extends State<TeamsLayout> {
       actions: [?widget.action],
       children: [
         if (types.isNotEmpty) ...[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _filterChip('Todos', null, filter),
-              for (final f in types) _filterChip('Fútbol $f', f, filter),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _filterChip('Todos', null, filter),
+                for (final f in types) ...[
+                  const SizedBox(width: BqSpace.sm),
+                  _filterChip('Fútbol $f', f, filter),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: BqSpace.lg),
         ],
         if (shown.isEmpty)
-          SurfaceCard(
-            child: EmptyState(
+          BqPanel(
+            child: FriendlyEmpty(
               message: widget.emptyMessage,
+              hint: widget.emptyHint,
               icon: Icons.groups_outlined,
+              actions: [?widget.emptyAction],
             ),
           )
         else
           LayoutBuilder(
             builder: (context, box) {
-              const gap = 16.0;
+              const gap = BqSpace.md;
               final columns = (box.maxWidth ~/ 320).clamp(1, 3);
               final width =
                   (box.maxWidth - gap * (columns - 1)) / columns - 0.01;
@@ -108,135 +123,133 @@ class _TeamsLayoutState extends State<TeamsLayout> {
     );
   }
 
-  Widget _filterChip(String label, int? value, int? selected) => ChoiceChip(
-    label: Text(label),
-    selected: value == selected,
-    showCheckmark: false,
-    selectedColor: AppColors.greenStrong,
-    labelStyle: TextStyle(
-      fontWeight: FontWeight.w700,
-      color: value == selected ? Colors.white : null,
-    ),
-    onSelected: (_) => setState(() => _football = value),
-  );
+  Widget _filterChip(String label, int? value, int? selected) =>
+      RosterFilterChip(
+        label: label,
+        selected: value == selected,
+        onSelected: (_) => setState(() => _football = value),
+      );
 }
 
 class _TeamCard extends StatelessWidget {
   const _TeamCard(this.team);
   final TeamItem team;
 
-  /// Color de camiseta según la categoría: no se guardan los colores reales.
-  static Color _shirt(String category) {
-    const colors = [
-      Color(0xFFF2B807),
-      Color(0xFF2563EB),
-      AppColors.greenStrong,
-      Color(0xFFD9363E),
-      Color(0xFF7C3AED),
-    ];
-    return colors[category.runes.fold(0, (a, b) => a + b) % colors.length];
-  }
-
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final muted = TextStyle(color: scheme.onSurfaceVariant, fontSize: 14);
-    final shirt = _shirt(team.category);
-    final type = [
+    final t = tokensOf(context);
+    final muted = TextStyle(color: t.textMuted, fontSize: 14);
+    final tags = [
       if (team.category.isNotEmpty) team.category,
       if (team.football != null) 'Fútbol ${team.football}',
     ].join(' · ');
-    return SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
-      onTap: team.onTap,
-      child: Row(
-        children: [
-          SizedBox(
-            width: 56,
-            height: 56,
-            child: CustomPaint(painter: _ShirtPainter(shirt)),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  team.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                if (type.isNotEmpty) Text(type, style: muted),
-                const SizedBox(height: 6),
-                if (team.live)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.circle,
-                        size: 9,
-                        color: Color(0xFFD9363E),
+    return Container(
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: BqRadius.mdAll,
+        border: Border.all(color: t.outline),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BqRadius.mdAll,
+          onTap: team.onTap == null
+              ? null
+              : () {
+                  BqHaptics.tap();
+                  team.onTap!();
+                },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: BqTouch.primary + 8),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                BqSpace.md,
+                BqSpace.md,
+                BqSpace.xs,
+                BqSpace.md,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: t.brandSoft,
+                      borderRadius: BorderRadius.circular(BqRadius.sm),
+                    ),
+                    child: Text(
+                      TeamAvatar.initials(team.name),
+                      style: TextStyle(
+                        color: t.onBrandSoft,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          team.detail,
-                          style: const TextStyle(
-                            color: Color(0xFFD9363E),
+                    ),
+                  ),
+                  const SizedBox(width: BqSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          team.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: t.text,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
-                            fontSize: 14,
+                            height: 1.2,
                           ),
                         ),
-                      ),
-                    ],
-                  )
-                else
-                  Text(team.detail, style: muted),
-              ],
+                        if (tags.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(tags.toUpperCase(), style: t.label),
+                        ],
+                        const SizedBox(height: BqSpace.xs),
+                        if (team.live)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 10,
+                                height: 10,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: t.redCard,
+                                ),
+                              ),
+                              const SizedBox(width: BqSpace.sm - 2),
+                              Flexible(
+                                child: Text(
+                                  team.detail,
+                                  style: TextStyle(
+                                    color: t.danger,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          Text(team.detail, style: muted),
+                      ],
+                    ),
+                  ),
+                  ?team.menu,
+                  if (team.onTap != null)
+                    Icon(Icons.chevron_right, color: t.textMuted),
+                  if (team.menu == null && team.onTap != null)
+                    const SizedBox(width: BqSpace.xs),
+                ],
+              ),
             ),
           ),
-          ?team.menu,
-          if (team.onTap != null)
-            Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
-        ],
+        ),
       ),
     );
   }
-}
-
-class _ShirtPainter extends CustomPainter {
-  const _ShirtPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final shirt = Path()
-      ..moveTo(w * 0.32, h * 0.06)
-      ..quadraticBezierTo(w * 0.5, h * 0.22, w * 0.68, h * 0.06)
-      ..lineTo(w, h * 0.24)
-      ..lineTo(w * 0.87, h * 0.46)
-      ..lineTo(w * 0.76, h * 0.40)
-      ..lineTo(w * 0.76, h * 0.96)
-      ..lineTo(w * 0.24, h * 0.96)
-      ..lineTo(w * 0.24, h * 0.40)
-      ..lineTo(w * 0.13, h * 0.46)
-      ..lineTo(0, h * 0.24)
-      ..close();
-    canvas
-      ..drawPath(shirt, Paint()..color = color)
-      ..drawRect(
-        Rect.fromLTWH(w * 0.44, h * 0.2, w * 0.12, h * 0.76),
-        Paint()..color = Colors.white.withAlpha(90),
-      );
-  }
-
-  @override
-  bool shouldRepaint(_ShirtPainter old) => old.color != color;
 }

@@ -21,6 +21,7 @@ abstract class AdminRepository {
     String? id,
     required String name,
     required String category,
+    String division = '',
   });
 
   Future<List<Category>> listCategories();
@@ -237,9 +238,11 @@ class ApiAdminRepository implements AdminRepository {
     String? id,
     required String name,
     required String category,
+    String division = '',
   }) => _send('PUT', 'teams/${id ?? const Uuid().v4()}', {
     'name': name,
     'category': category,
+    'division': division,
   });
 
   @override

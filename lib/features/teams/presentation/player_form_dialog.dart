@@ -3,9 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../app/design/bq_button.dart';
+import '../../../app/design/bq_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/team.dart';
 import 'providers.dart';
+import 'teams_visuals.dart';
 
 /// Abre el formulario de alta/edición de jugador.
 Future<void> showPlayerForm(
@@ -112,8 +115,25 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final warning = _duplicateWarning(l);
+    final t = tokensOf(context);
+    const gap = SizedBox(height: BqSpace.md);
+    final smallButton = OutlinedButton.styleFrom(
+      minimumSize: const Size(BqTouch.min, BqTouch.min),
+    );
     return AlertDialog(
-      title: Text(widget.player == null ? l.newPlayer : l.editPlayer),
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: BqSpace.lg,
+        vertical: BqSpace.xl,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BqRadius.lgAll),
+      title: Text(
+        widget.player == null ? l.newPlayer : l.editPlayer,
+        style: TextStyle(
+          color: t.text,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -126,22 +146,32 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
                   children: [
                     CircleAvatar(
                       radius: 32,
+                      backgroundColor: t.brandSoft,
+                      foregroundColor: t.onBrandSoft,
                       backgroundImage: _photo != null
                           ? MemoryImage(_photo!)
                           : null,
                       child: _photo == null ? const Icon(Icons.person) : null,
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: BqSpace.md),
                     Expanded(
                       child: Wrap(
-                        spacing: 8,
+                        spacing: BqSpace.sm,
+                        runSpacing: BqSpace.xs,
                         children: [
                           OutlinedButton(
+                            style: smallButton,
                             onPressed: _pickPhoto,
                             child: Text(l.choosePhoto),
                           ),
                           if (_photo != null)
                             TextButton(
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(
+                                  BqTouch.min,
+                                  BqTouch.min,
+                                ),
+                              ),
                               onPressed: () => setState(() {
                                 _photo = null;
                                 _photoChanged = true;
@@ -153,7 +183,7 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: BqSpace.lg),
                 TextFormField(
                   controller: _first,
                   autofocus: widget.player == null,
@@ -162,13 +192,13 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? l.required : null,
                 ),
-                const SizedBox(height: 12),
+                gap,
                 TextFormField(
                   controller: _last,
                   textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(labelText: l.lastName),
                 ),
-                const SizedBox(height: 12),
+                gap,
                 TextFormField(
                   controller: _number,
                   keyboardType: TextInputType.number,
@@ -177,8 +207,10 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
                   decoration: InputDecoration(
                     labelText: l.number,
                     helperText: warning,
+                    helperMaxLines: 2,
                     helperStyle: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                      color: t.danger,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   validator: (v) {
@@ -188,7 +220,7 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
                         : null;
                   },
                 ),
-                const SizedBox(height: 12),
+                gap,
                 DropdownButtonFormField<String?>(
                   initialValue: _position,
                   isExpanded: true,
@@ -206,6 +238,7 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
+                  activeThumbColor: t.brand,
                   title: Text(l.active),
                   value: _active,
                   onChanged: (v) => setState(() => _active = v),
@@ -215,12 +248,19 @@ class _PlayerFormDialogState extends ConsumerState<_PlayerFormDialog> {
           ),
         ),
       ),
+      actionsPadding: const EdgeInsets.fromLTRB(
+        BqSpace.xl,
+        0,
+        BqSpace.xl,
+        BqSpace.lg,
+      ),
       actions: [
-        TextButton(
+        BqButton(
+          label: l.cancel,
+          kind: BqButtonKind.outline,
           onPressed: () => Navigator.pop(context),
-          child: Text(l.cancel),
         ),
-        FilledButton(onPressed: _save, child: Text(l.save)),
+        BqButton(label: l.save, icon: Icons.check, onPressed: _save),
       ],
     );
   }

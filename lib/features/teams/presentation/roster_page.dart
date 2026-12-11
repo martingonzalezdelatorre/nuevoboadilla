@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/design/bq_tokens.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/widgets/page_frame.dart';
 import '../../../app/widgets/team_header.dart';
@@ -20,6 +21,7 @@ import 'player_form_dialog.dart';
 import 'providers.dart';
 import 'roster_import_dialog.dart';
 import 'roster_players_tab.dart';
+import 'teams_visuals.dart';
 
 /// Plantel de un equipo: cabecera con club, equipo, categoría y temporada, y
 /// pestañas con jugadores, cuerpo técnico, calendario y estadísticas.
@@ -48,18 +50,34 @@ class _RosterPageState extends ConsumerState<RosterPage> {
         .firstOrNull;
     final roster = players.value ?? const <Player>[];
 
+    final iconStyle = IconButton.styleFrom(
+      minimumSize: const Size.square(BqTouch.min),
+    );
+
     return Scaffold(
+      // Acción frecuente abajo, al alcance del pulgar.
+      floatingActionButton: _tab == 0
+          ? FloatingAction(
+              label: l.newPlayer,
+              icon: Icons.person_add,
+              onPressed: () => showPlayerForm(context, teamId: teamId),
+            )
+          : null,
       body: PageFrame(
         title: 'Plantel',
         subtitle: 'Jugadores, calendario y estadísticas del equipo',
         maxWidth: 1180,
         actions: [
           TextButton.icon(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(BqTouch.min, BqTouch.min),
+            ),
             onPressed: () => context.go('/teams'),
             icon: const Icon(Icons.arrow_back),
             label: const Text('Equipos'),
           ),
           IconButton.filledTonal(
+            style: iconStyle,
             tooltip: l.importPlayers,
             icon: const Icon(Icons.upload_file),
             // Hace falta la plantilla cargada para detectar repetidos.
@@ -72,19 +90,10 @@ class _RosterPageState extends ConsumerState<RosterPage> {
                 : null,
           ),
           IconButton.filledTonal(
+            style: iconStyle,
             tooltip: l.editTeam,
             icon: const Icon(Icons.edit_outlined),
             onPressed: () => context.go('/teams/$teamId/edit'),
-          ),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.greenStrong,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(64, 48),
-            ),
-            onPressed: () => showPlayerForm(context, teamId: teamId),
-            icon: const Icon(Icons.person_add),
-            label: Text(l.newPlayer),
           ),
         ],
         tabs: PageTabs(
@@ -114,15 +123,14 @@ class _RosterPageState extends ConsumerState<RosterPage> {
           const SizedBox(height: AppSpace.gap),
           switch (_tab) {
             0 => players.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.all(48),
-                child: Center(child: CircularProgressIndicator()),
+              loading: () => const SkeletonList(),
+              error: (e, _) => BqPanel(
+                child: FriendlyEmpty(icon: Icons.error_outline, message: '$e'),
               ),
-              error: (e, _) => Text('$e'),
               data: (list) => RosterPlayersTab(teamId: teamId, list: list),
             ),
-            1 => const SurfaceCard(
-              child: EmptyState(
+            1 => const BqPanel(
+              child: FriendlyEmpty(
                 icon: Icons.badge_outlined,
                 message:
                     'Banquillo todavía no guarda el cuerpo técnico del '
@@ -186,8 +194,8 @@ class _CalendarTab extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         if (items.isEmpty)
-          SurfaceCard(
-            child: EmptyState(
+          BqPanel(
+            child: FriendlyEmpty(
               icon: Icons.calendar_month_outlined,
               message: AppLocalizations.of(context).noMatches,
             ),

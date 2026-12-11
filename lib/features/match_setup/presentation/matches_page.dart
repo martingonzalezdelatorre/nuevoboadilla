@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../app/theme/app_colors.dart';
+import '../../../app/design/bq_button.dart';
+import '../../../app/design/bq_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../teams/presentation/providers.dart';
 import '../../teams/presentation/teams_page.dart' show confirmDialog;
@@ -33,20 +34,80 @@ class MatchesPage extends ConsumerWidget {
         leading: BackButton(onPressed: () => context.go('/teams/$teamId')),
         title: Text(team?.name ?? ''),
       ),
+      // Acciones principales abajo, al alcance del pulgar.
+      bottomNavigationBar: _MatchesBar(
+        onImport: () => showCalendarImport(context, teamId: teamId),
+        onNew: () => context.go('/teams/$teamId/matches/new'),
+      ),
       body: matches.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
         data: (list) => MatchesLayout(
           emptyMessage: l.noMatches,
           subtitle: 'Partidos de ${team?.name ?? 'tu equipo'}',
-          actions: matchActions(
-            context,
-            onImport: () => showCalendarImport(context, teamId: teamId),
-            onNew: () => context.go('/teams/$teamId/matches/new'),
-          ),
           matches: [
             for (final m in list) matchItem(context, ref, m, team?.name ?? ''),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Barra inferior de la lista de partidos: importar el calendario y crear
+/// un partido nuevo (la acción principal, en lima y grande).
+class _MatchesBar extends StatelessWidget {
+  const _MatchesBar({required this.onImport, required this.onNew});
+  final VoidCallback onImport;
+  final VoidCallback onNew;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.bq;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: t.surface,
+        border: Border(top: BorderSide(color: t.outline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
+            child: Padding(
+              padding: const EdgeInsets.all(BqSpace.md),
+              child: Row(
+                children: [
+                  IconButton.outlined(
+                    tooltip: l.importCalendar,
+                    icon: const Icon(Icons.upload_file),
+                    iconSize: 28,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size.square(BqTouch.primary),
+                      side: BorderSide(color: t.outline),
+                    ),
+                    onPressed: () {
+                      BqHaptics.tap();
+                      onImport();
+                    },
+                  ),
+                  const SizedBox(width: BqSpace.md),
+                  Expanded(
+                    child: BqButton(
+                      label: l.newMatch,
+                      icon: Icons.add,
+                      kind: BqButtonKind.accent,
+                      large: true,
+                      expand: true,
+                      onPressed: onNew,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -66,16 +127,14 @@ List<Widget> matchActions(
       icon: const Icon(Icons.upload_file),
       onPressed: onImport,
     ),
-    const SizedBox(width: 8),
-    FilledButton.icon(
-      style: FilledButton.styleFrom(
-        backgroundColor: AppColors.greenStrong,
-        foregroundColor: Colors.white,
-        minimumSize: const Size(64, 48),
+    const SizedBox(width: BqSpace.sm),
+    Flexible(
+      child: BqButton(
+        label: l.newMatch,
+        icon: Icons.add,
+        kind: BqButtonKind.accent,
+        onPressed: onNew,
       ),
-      onPressed: onNew,
-      icon: const Icon(Icons.add),
-      label: Text(l.newMatch),
     ),
   ];
 }

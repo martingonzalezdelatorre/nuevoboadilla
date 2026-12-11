@@ -494,5 +494,75 @@
     "placeholders": {
       "date": {}
     }
+  },
+  "liveTabField": "Campo",
+  "liveTabTimeline": "Cronología",
+  "liveMore": "Más",
+  "liveUndo": "Deshacer",
+  "liveNoPlayers": "No hay jugadores disponibles.",
+  "liveBenchEmpty": "Banquillo vacío",
+  "liveStatGoalsFor": "Goles a favor",
+  "liveStatGoalsAgainst": "Goles en contra",
+  "liveStatYellow": "Amarillas",
+  "liveStatRed": "Rojas",
+  "liveStatSubs": "Cambios",
+  "liveStatInjuries": "Lesiones",
+  "liveStatsPlayerCol": "JUGADOR",
+  "liveStatsMinCol": "MIN",
+  "liveStatsGoalsCol": "G",
+  "liveStatsAssistsCol": "A",
+  "liveStatsCardsCol": "TA",
+  "liveStatsInjuriesCol": "LES",
+  "liveStatsLegend": "MIN minutos jugados · G goles · A asistencias · TA tarjetas (R = expulsado) · LES lesiones",
+  "rosterMinutesMark": "{m}'",
+  "@rosterMinutesMark": {
+    "placeholders": {"m": {}}
+  },
+  "rosterFairShare": "Reparto justo: {m} min por jugador",
+  "@rosterFairShare": {
+    "placeholders": {"m": {}}
+  },
+  "rosterNoMinutesYet": "Aún no hay minutos jugados esta temporada.",
+  "rosterMarkInactive": "Marcar como inactivo",
+  "rosterMarkActive": "Marcar como activo",
+  "rosterPlayerActions": "Acciones de {name}",
+  "@rosterPlayerActions": {
+    "placeholders": {"name": {}}
+  },
+  "rosterEmptyHint": "Añade a tus jugadores uno a uno o importa la lista de golpe.",
+  "rosterMinutesLegend": "La barra compara los minutos del jugador con el reparto justo del equipo.",
+  "teamsEmptyHint": "Un equipo reúne a sus jugadores, partidos y estadísticas.",
+  "summaryFinalResult": "Resultado final",
+  "setupDataTitle": "Datos del partido",
+  "lineupTitle": "Alineación",
+  "startersCount": "{count}/{max} titulares",
+  "@startersCount": {
+    "placeholders": {
+      "count": {},
+      "max": {}
+    }
+  },
+  "benchTitle": "Banquillo",
+  "notCalledTitle": "Sin convocar",
+  "lineupHint": "Toca un suplente para ponerlo en el campo.",
+  "lineupSwapPrompt": "Elige en el campo a quién sustituye {name}.",
+  "@lineupSwapPrompt": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "lineupEmpty": "Aún no hay titulares. Toca un suplente para ponerlo en el campo.",
+  "sendToBench": "Pasar al banquillo",
+  "sendToField": "Poner en el campo",
+  "changeNumber": "Cambiar dorsal",
+  "removeFromCallup": "Quitar de la convocatoria",
+  "callUpPlayer": "Convocar",
+  "matchSettingsSummary": "{players} jugadores · {periods} × {minutes} min",
+  "@matchSettingsSummary": {
+    "placeholders": {
+      "players": {},
+      "periods": {},
+      "minutes": {}
+    }
   }
 }

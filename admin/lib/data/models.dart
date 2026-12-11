@@ -39,6 +39,7 @@ class Team {
     required this.id,
     required this.name,
     required this.category,
+    this.division = '',
     this.football,
   });
 
@@ -46,11 +47,15 @@ class Team {
   final String name;
   final String category;
 
+  /// Competición dentro de la categoría («Preferente»…); puede estar vacía.
+  final String division;
+
   /// 7 u 11 según la categoría; `null` si no está en el catálogo.
   final int? football;
 
-  /// «Infantil · Fútbol 11», o lo que se sepa.
+  /// «Preferente · Aficionado · Fútbol 11», o lo que se sepa.
   String get categoryLabel => [
+    if (division.isNotEmpty) division,
     if (category.isNotEmpty) category,
     if (football != null) footballLabel(football!),
   ].join(' · ');
@@ -59,6 +64,7 @@ class Team {
     id: j['id'] as String,
     name: j['name'] as String,
     category: (j['category'] as String?) ?? '',
+    division: (j['division'] as String?) ?? '',
     football: j['football'] as int?,
   );
 }

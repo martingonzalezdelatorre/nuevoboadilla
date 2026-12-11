@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/design/bq_tokens.dart';
 import '../../../core/import/import_source_bar.dart';
 import '../../../core/import/import_sources.dart';
 import '../../../l10n/app_localizations.dart';
@@ -353,12 +354,20 @@ class _PlayerLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final t = context.bq;
     Widget card(Color color, int count) => Padding(
-      padding: const EdgeInsets.only(left: 6),
+      padding: const EdgeInsets.only(left: BqSpace.sm - 2),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(width: 9, height: 13, color: color),
+          Container(
+            width: 10,
+            height: 14,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
           if (count > 1) Text(' $count', style: theme.textTheme.bodySmall),
         ],
       ),
@@ -372,7 +381,7 @@ class _PlayerLine extends StatelessWidget {
             width: 30,
             child: Text(
               '${player.number}',
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: t.number.copyWith(fontSize: 15),
             ),
           ),
           Expanded(
@@ -394,14 +403,14 @@ class _PlayerLine extends StatelessWidget {
             const Icon(Icons.sports_soccer, size: 15),
             if (goals > 1) Text('$goals', style: theme.textTheme.bodySmall),
           ],
-          if (yellows > 0) card(const Color(0xFFF9A825), yellows),
-          if (reds > 0) card(const Color(0xFFD32F2F), reds),
+          if (yellows > 0) card(t.yellowCard, yellows),
+          if (reds > 0) card(t.redCard, reds),
           SizedBox(
             width: 52,
             child: Text(
               "${player.minutes}'",
               textAlign: TextAlign.end,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: t.number.copyWith(fontSize: 15),
             ),
           ),
         ],

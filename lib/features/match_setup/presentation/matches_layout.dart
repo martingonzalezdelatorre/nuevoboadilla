@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/design/bq_tokens.dart';
 import '../../../app/widgets/page_frame.dart';
 
 enum MatchState { scheduled, live, finished }
@@ -138,12 +139,16 @@ class _MatchesLayoutState extends State<MatchesLayout> {
           )
         else
           SurfaceCard(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(vertical: BqSpace.xs),
             child: Column(
               children: [
                 for (var i = 0; i < shown.length; i++) ...[
                   if (i > 0)
-                    const Divider(height: 1, indent: 18, endIndent: 18),
+                    const Divider(
+                      height: 1,
+                      indent: BqSpace.lg,
+                      endIndent: BqSpace.lg,
+                    ),
                   MatchRow(shown[i], showDate: _tab == 1),
                 ],
               ],
@@ -169,12 +174,12 @@ class _DayStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final theme = Theme.of(context);
+      final t = context.bq;
       final index = days.indexOf(selected);
       // Tantos días como quepan entre las dos flechas, con el elegido dentro.
       final fit = math.min(
         days.length,
-        ((box.maxWidth - 96) / 96).floor().clamp(1, 7),
+        ((box.maxWidth - 96) / 88).floor().clamp(1, 7),
       );
       final first = (index - fit ~/ 2).clamp(0, days.length - fit);
       // Con pocos días, cada uno no se estira de más.
@@ -186,7 +191,12 @@ class _DayStrip extends StatelessWidget {
             children: [
               IconButton(
                 tooltip: 'Día anterior',
-                onPressed: index > 0 ? () => onSelected(days[index - 1]) : null,
+                onPressed: index > 0
+                    ? () {
+                        BqHaptics.tap();
+                        onSelected(days[index - 1]);
+                      }
+                    : null,
                 icon: const Icon(Icons.chevron_left),
               ),
               for (final d in days.skip(first).take(fit))
@@ -196,60 +206,59 @@ class _DayStrip extends StatelessWidget {
                     child: Semantics(
                       selected: d == selected,
                       button: true,
-                      child: Material(
-                        color: d == selected
-                            ? AppColors.greenStrong
-                            : theme.cardTheme.color,
-                        clipBehavior: Clip.antiAlias,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: d == selected
-                              ? BorderSide.none
-                              : BorderSide(
-                                  color: theme.colorScheme.outlineVariant,
-                                ),
+                      child: AnimatedContainer(
+                        duration: BqMotion.fast,
+                        curve: BqMotion.curve,
+                        decoration: BoxDecoration(
+                          color: d == selected ? t.brand : t.surface,
+                          borderRadius: BqRadius.mdAll,
+                          border: Border.all(
+                            color: d == selected ? t.brand : t.outline,
+                          ),
                         ),
-                        child: InkWell(
-                          onTap: () => onSelected(d),
-                          child: SizedBox(
-                            height: 58,
-                            child: Center(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        DateFormat(
-                                          'EEE',
-                                          'es',
-                                        ).format(d).toUpperCase(),
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: 0.8,
-                                          color: d == selected
-                                              ? Colors.white.withAlpha(200)
-                                              : theme
-                                                    .colorScheme
-                                                    .onSurfaceVariant,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            borderRadius: BqRadius.mdAll,
+                            onTap: () {
+                              BqHaptics.tap();
+                              onSelected(d);
+                            },
+                            child: SizedBox(
+                              height: BqTouch.primary,
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: BqSpace.sm,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          DateFormat(
+                                            'EEE',
+                                            'es',
+                                          ).format(d).toUpperCase(),
+                                          style: t.label.copyWith(
+                                            color: d == selected
+                                                ? t.onBrand.withAlpha(210)
+                                                : t.textMuted,
+                                          ),
                                         ),
-                                      ),
-                                      Text(
-                                        DateFormat('d MMM', 'es').format(d),
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w800,
-                                          color: d == selected
-                                              ? Colors.white
-                                              : null,
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          DateFormat('d MMM', 'es').format(d),
+                                          style: t.number.copyWith(
+                                            fontSize: 16,
+                                            color: d == selected
+                                                ? t.onBrand
+                                                : t.text,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -263,7 +272,10 @@ class _DayStrip extends StatelessWidget {
               IconButton(
                 tooltip: 'Día siguiente',
                 onPressed: index < days.length - 1
-                    ? () => onSelected(days[index + 1])
+                    ? () {
+                        BqHaptics.tap();
+                        onSelected(days[index + 1]);
+                      }
                     : null,
                 icon: const Icon(Icons.chevron_right),
               ),
@@ -289,21 +301,28 @@ class MatchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = TextStyle(color: theme.colorScheme.onSurfaceVariant);
+    final t = context.bq;
+    final muted = TextStyle(color: t.textMuted);
     final badge = match.badge ?? _StateBadge(match.state);
     final competition = match.competition ?? '';
     final goals = _goals;
     final live = match.state == MatchState.live;
+    final outcome = matchOutcome(match);
+    // Color del resultado desde los tokens (V, E, D).
+    final outcomeColor = switch (outcome?.letter) {
+      'V' => t.goal,
+      'D' => t.danger,
+      'E' => t.textMuted,
+      _ => null,
+    };
+    final edge = live ? t.accent : outcomeColor ?? Colors.transparent;
 
     final dateBlock = Container(
-      width: 54,
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      width: 56,
+      padding: const EdgeInsets.symmetric(vertical: BqSpace.sm),
       decoration: BoxDecoration(
-        color: live
-            ? AppColors.greenStrong.withAlpha(30)
-            : theme.colorScheme.onSurface.withAlpha(theme.isDark ? 20 : 10),
-        borderRadius: BorderRadius.circular(14),
+        color: live ? t.accent : t.surfaceRaised,
+        borderRadius: BqRadius.smAll,
       ),
       child: showDate
           ? Column(
@@ -311,18 +330,15 @@ class MatchRow extends StatelessWidget {
               children: [
                 Text(
                   '${match.date.day}',
-                  style: const TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    height: 1.1,
+                  style: t.number.copyWith(
+                    fontSize: 20,
+                    color: live ? t.onAccent : t.text,
                   ),
                 ),
                 Text(
                   DateFormat('MMM', 'es').format(match.date).toUpperCase(),
-                  style: muted.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.6,
+                  style: t.label.copyWith(
+                    color: live ? t.onAccent : t.textMuted,
                   ),
                 ),
               ],
@@ -332,19 +348,20 @@ class MatchRow extends StatelessWidget {
               children: [
                 Text(
                   DateFormat('HH:mm').format(match.date),
-                  style: const TextStyle(
+                  style: t.number.copyWith(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    color: live ? t.onAccent : t.text,
                   ),
                 ),
+                const SizedBox(height: 2),
                 Tooltip(
                   message: match.isHome ? 'Local' : 'Visitante',
                   child: Icon(
                     match.isHome
                         ? Icons.home_outlined
                         : Icons.directions_bus_outlined,
-                    size: 15,
-                    color: muted.color,
+                    size: 16,
+                    color: live ? t.onAccent : t.textMuted,
                   ),
                 ),
               ],
@@ -354,64 +371,78 @@ class MatchRow extends StatelessWidget {
     Widget name(String value, {bool end = false}) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (!end) ...[TeamAvatar(value, size: 30), const SizedBox(width: 10)],
+        if (!end) ...[
+          TeamAvatar(value, size: 30),
+          const SizedBox(width: BqSpace.sm),
+        ],
         Flexible(
           child: Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: end ? TextAlign.end : TextAlign.start,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              color: t.text,
+            ),
           ),
         ),
-        if (end) ...[const SizedBox(width: 10), TeamAvatar(value, size: 30)],
+        if (end) ...[
+          const SizedBox(width: BqSpace.sm),
+          TeamAvatar(value, size: 30),
+        ],
       ],
     );
 
-    final outcome = matchOutcome(match);
-    final edge = live ? AppColors.rose : outcome?.color ?? Colors.transparent;
     return InkWell(
-      onTap: match.onTap,
+      onTap: match.onTap == null
+          ? null
+          : () {
+              BqHaptics.tap();
+              match.onTap!();
+            },
       child: Container(
+        constraints: const BoxConstraints(minHeight: BqTouch.primary + 16),
         decoration: BoxDecoration(
           border: Border(left: BorderSide(width: 4, color: edge)),
         ),
-        padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+        padding: const EdgeInsets.fromLTRB(
+          BqSpace.md,
+          BqSpace.md,
+          BqSpace.sm,
+          BqSpace.md,
+        ),
         child: LayoutBuilder(
           builder: (context, box) {
             if (box.maxWidth >= 640) {
               final scoreBox = Container(
                 constraints: const BoxConstraints(minWidth: 76),
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
+                  horizontal: BqSpace.md,
+                  vertical: BqSpace.sm - 2,
                 ),
                 decoration: BoxDecoration(
-                  color: goals == null
-                      ? Colors.transparent
-                      : theme.colorScheme.onSurface.withAlpha(
-                          theme.isDark ? 24 : 12,
-                        ),
-                  borderRadius: BorderRadius.circular(12),
+                  color: goals == null ? Colors.transparent : t.surfaceRaised,
+                  borderRadius: BqRadius.smAll,
                 ),
                 child: Text(
                   goals == null ? 'vs' : '${goals.$1}  -  ${goals.$2}',
                   textAlign: TextAlign.center,
                   style: goals == null
                       ? muted.copyWith(fontWeight: FontWeight.w700)
-                      : TextStyle(
+                      : t.number.copyWith(
                           fontSize: 20,
-                          fontWeight: FontWeight.w900,
-                          color: outcome?.color == AppColors.greenStrong
-                              ? theme.accent
-                              : outcome?.color,
+                          color: outcomeColor == t.goal && t.isDark
+                              ? t.goal
+                              : outcomeColor ?? t.text,
                         ),
                 ),
               );
               return Row(
                 children: [
                   dateBlock,
-                  const SizedBox(width: 16),
+                  const SizedBox(width: BqSpace.lg),
                   Expanded(
                     flex: 5,
                     child: Align(
@@ -420,7 +451,7 @@ class MatchRow extends StatelessWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    padding: const EdgeInsets.symmetric(horizontal: BqSpace.md),
                     child: scoreBox,
                   ),
                   Expanded(
@@ -434,7 +465,7 @@ class MatchRow extends StatelessWidget {
                     Expanded(
                       flex: 3,
                       child: Padding(
-                        padding: const EdgeInsets.only(left: 12),
+                        padding: const EdgeInsets.only(left: BqSpace.md),
                         child: Text(
                           competition,
                           maxLines: 2,
@@ -444,53 +475,48 @@ class MatchRow extends StatelessWidget {
                       ),
                     ),
                   SizedBox(width: 150, child: Center(child: badge)),
-                  SizedBox(width: 40, child: match.menu),
+                  SizedBox(width: BqTouch.min, child: match.menu),
                 ],
               );
             }
             Widget line(String team, String? goal) => Row(
               children: [
                 TeamAvatar(team, size: 26),
-                const SizedBox(width: 10),
+                const SizedBox(width: BqSpace.sm),
                 Expanded(
                   child: Text(
                     team,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
+                      color: t.text,
                     ),
                   ),
                 ),
                 if (goal != null)
-                  Text(
-                    goal,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
+                  Text(goal, style: t.number.copyWith(fontSize: 20)),
               ],
             );
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 dateBlock,
-                const SizedBox(width: 14),
+                const SizedBox(width: BqSpace.md),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       line(match.team, goals?.$1),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: BqSpace.xs + 2),
                       line(match.opponent, goals?.$2),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: BqSpace.sm),
                       Row(
                         children: [
                           badge,
                           if (competition.isNotEmpty) ...[
-                            const SizedBox(width: 8),
+                            const SizedBox(width: BqSpace.sm),
                             Expanded(
                               child: Text(
                                 competition,
@@ -521,26 +547,30 @@ class _StateBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).isDark;
-    final (label, color) = switch (state) {
+    final t = context.bq;
+    final (label, bg, fg, dot) = switch (state) {
       MatchState.scheduled => (
         'Pendiente',
-        dark ? const Color(0xFF9AA9BC) : const Color(0xFF52627A),
+        t.surfaceRaised,
+        t.textMuted,
+        t.textMuted,
       ),
-      MatchState.live => (
-        'En juego',
-        dark ? AppColors.green : AppColors.greenStrong,
-      ),
+      MatchState.live => ('En juego', t.accent, t.onAccent, t.onAccent),
       MatchState.finished => (
         'Finalizado',
-        dark ? const Color(0xFF7FA8FF) : const Color(0xFF2563EB),
+        t.brandSoft,
+        t.onBrandSoft,
+        t.onBrandSoft,
       ),
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(
+        horizontal: BqSpace.sm + 2,
+        vertical: BqSpace.xs + 1,
+      ),
       decoration: BoxDecoration(
-        color: color.withAlpha(dark ? 36 : 26),
-        borderRadius: BorderRadius.circular(99),
+        color: bg,
+        borderRadius: BorderRadius.circular(BqRadius.sm),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -548,18 +578,18 @@ class _StateBadge extends StatelessWidget {
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: BqSpace.xs + 2),
           Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: color,
+                color: fg,
                 fontSize: 12,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),

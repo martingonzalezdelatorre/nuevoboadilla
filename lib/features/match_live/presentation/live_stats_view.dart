@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../app/widgets/page_frame.dart';
+import '../../../app/design/bq_event.dart';
+import '../../../app/design/bq_tokens.dart';
+import '../../../l10n/app_localizations.dart';
 import '../domain/live_match.dart';
+import 'live_sheets.dart' show LiveBadge;
 
 /// Estadísticas del partido en curso: cifras del equipo y, por jugador, los
 /// minutos, goles, asistencias y tarjetas. Se calcula solo con los eventos
@@ -17,6 +19,8 @@ class LiveStatsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final t = context.bq;
     final nowSecond = live.clock.secondAt(now);
     final players = [...live.players]
       ..sort((a, b) => a.number.compareTo(b.number));
@@ -39,113 +43,117 @@ class LiveStatsView extends StatelessWidget {
         )
         .length;
 
-    final tiles = [
+    final tiles = <(String, String, Widget)>[
       (
-        'Goles a favor',
+        l.liveStatGoalsFor,
         '${live.ourScore}',
-        Icons.sports_soccer,
-        AppColors.greenStrong,
+        const BqEventBadge(BqEvent.goal),
       ),
       (
-        'Goles en contra',
+        l.liveStatGoalsAgainst,
         '${live.rivalScore}',
-        Icons.sports_soccer_outlined,
-        AppColors.rose,
+        LiveBadge(Icons.sports_soccer, t.danger),
       ),
       (
-        'Amarillas',
+        l.liveStatYellow,
         '${_count(EventType.yellow)}',
-        Icons.square_rounded,
-        AppColors.amber,
+        const BqEventBadge(BqEvent.yellowCard),
       ),
       (
-        'Rojas',
+        l.liveStatRed,
         '${_count(EventType.red)}',
-        Icons.square_rounded,
-        AppColors.rose,
+        const BqEventBadge(BqEvent.redCard),
       ),
       (
-        'Cambios',
+        l.liveStatSubs,
         '${_count(EventType.substitution)}',
-        Icons.swap_horiz,
-        AppColors.blue,
+        const BqEventBadge(BqEvent.substitution),
       ),
       (
-        'Lesiones',
+        l.liveStatInjuries,
         '${_count(EventType.injury)}',
-        Icons.healing,
-        AppColors.violet,
+        const BqEventBadge(BqEvent.injury),
       ),
     ];
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    final head = TextStyle(
-      fontSize: 11,
-      fontWeight: FontWeight.w800,
-      letterSpacing: 0.4,
-      color: muted,
-    );
 
+    final head = t.label;
     Widget cell(String text, {TextStyle? style, TextAlign? align}) => Text(
       text,
       textAlign: align,
-      style: style ?? const TextStyle(fontWeight: FontWeight.w700),
+      style:
+          style ??
+          TextStyle(
+            color: t.text,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
     );
 
     return ListView(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(BqSpace.md),
       children: [
         LayoutBuilder(
           builder: (context, box) {
-            const gap = 10.0;
             final columns = box.maxWidth >= 420 ? 3 : 2;
-            final width = (box.maxWidth - gap * (columns - 1)) / columns;
+            final width = (box.maxWidth - BqSpace.sm * (columns - 1)) / columns;
             return Wrap(
-              spacing: gap,
-              runSpacing: gap,
+              spacing: BqSpace.sm,
+              runSpacing: BqSpace.sm,
               children: [
-                for (final t in tiles)
-                  SizedBox(
+                for (final tile in tiles)
+                  Container(
                     width: width,
-                    child: SurfaceCard(
-                      padding: const EdgeInsets.all(12),
-                      radius: 16,
-                      child: Row(
-                        children: [
-                          IconChip(t.$3, color: t.$4, size: 36),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  t.$2,
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    height: 1.1,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                    padding: const EdgeInsets.all(BqSpace.md),
+                    decoration: BoxDecoration(
+                      color: t.surface,
+                      borderRadius: BqRadius.mdAll,
+                      border: Border.all(color: t.outline),
+                    ),
+                    child: Row(
+                      children: [
+                        tile.$3,
+                        const SizedBox(width: BqSpace.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                tile.$2,
+                                style: t.number.copyWith(fontSize: 22),
+                              ),
+                              Text(
+                                tile.$1,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: t.textMuted,
                                 ),
-                                Text(
-                                  t.$1,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 12, color: muted),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
               ],
             );
           },
         ),
-        const SizedBox(height: 14),
-        SurfaceCard(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-          radius: 16,
+        const SizedBox(height: BqSpace.lg),
+        Container(
+          padding: const EdgeInsets.fromLTRB(
+            BqSpace.md,
+            BqSpace.md,
+            BqSpace.md,
+            BqSpace.sm,
+          ),
+          decoration: BoxDecoration(
+            color: t.surface,
+            borderRadius: BqRadius.mdAll,
+            border: Border.all(color: t.outline),
+          ),
           child: Table(
             columnWidths: const {
               0: FixedColumnWidth(34),
@@ -154,35 +162,45 @@ class LiveStatsView extends StatelessWidget {
               3: FixedColumnWidth(30),
               4: FixedColumnWidth(30),
               5: FixedColumnWidth(30),
-              6: FixedColumnWidth(30),
+              6: FixedColumnWidth(34),
             },
             defaultVerticalAlignment: TableCellVerticalAlignment.middle,
             children: [
               TableRow(
                 children: [
                   cell('#', style: head),
-                  cell('JUGADOR', style: head),
-                  cell('MIN', style: head, align: TextAlign.end),
-                  cell('G', style: head, align: TextAlign.end),
-                  cell('A', style: head, align: TextAlign.end),
-                  cell('TA', style: head, align: TextAlign.end),
-                  cell('LES', style: head, align: TextAlign.end),
+                  cell(l.liveStatsPlayerCol, style: head),
+                  cell(l.liveStatsMinCol, style: head, align: TextAlign.end),
+                  cell(l.liveStatsGoalsCol, style: head, align: TextAlign.end),
+                  cell(
+                    l.liveStatsAssistsCol,
+                    style: head,
+                    align: TextAlign.end,
+                  ),
+                  cell(l.liveStatsCardsCol, style: head, align: TextAlign.end),
+                  cell(
+                    l.liveStatsInjuriesCol,
+                    style: head,
+                    align: TextAlign.end,
+                  ),
                 ],
               ),
               for (final p in players)
                 TableRow(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      padding: const EdgeInsets.symmetric(vertical: 9),
                       child: cell('${p.number}'),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsets.only(right: BqSpace.sm),
                       child: Text(
                         p.player.fullName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
+                          color: p.sentOff ? t.textMuted : t.text,
+                          fontSize: 14,
                           fontWeight: FontWeight.w600,
                           decoration: p.sentOff
                               ? TextDecoration.lineThrough
@@ -206,11 +224,10 @@ class LiveStatsView extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: BqSpace.sm),
         Text(
-          'MIN minutos jugados · G goles · A asistencias · TA tarjetas '
-          '(R = expulsado) · LES lesiones',
-          style: TextStyle(fontSize: 12, color: muted),
+          l.liveStatsLegend,
+          style: TextStyle(fontSize: 12, color: t.textMuted),
         ),
       ],
     );

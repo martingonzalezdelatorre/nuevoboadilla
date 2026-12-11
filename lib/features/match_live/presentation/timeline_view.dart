@@ -2,12 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/design/bq_button.dart';
+import '../../../app/design/bq_event.dart';
+import '../../../app/design/bq_tokens.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/live_match.dart';
 import 'live_match_page.dart' show runLive;
+import 'live_sheets.dart';
 import 'providers.dart';
 
-/// Línea de tiempo del partido: cambios, goles y tarjetas en orden.
+enum _RowAction { edit, delete }
+
+/// Línea de tiempo del partido: lo último arriba. Cada evento lleva su
+/// insignia (color + icono); tocar uno abre editar minuto / borrar.
 class TimelineView extends ConsumerWidget {
   const TimelineView({super.key, required this.live, required this.matchId});
   final LiveMatch live;
@@ -16,15 +23,19 @@ class TimelineView extends ConsumerWidget {
   String _name(LivePlayer? p) =>
       p == null ? '?' : '${p.number} ${p.player.fullName}';
 
-  Widget _icon(EventType t) => switch (t) {
-    EventType.substitution => const Icon(Icons.swap_horiz),
-    EventType.goal => const Icon(Icons.sports_soccer),
-    EventType.opponentGoal => const Icon(Icons.sports_soccer_outlined),
-    EventType.ownGoal => const Icon(Icons.sports_soccer, color: Colors.orange),
-    EventType.yellow => Container(width: 14, height: 20, color: Colors.amber),
-    EventType.red => Container(width: 14, height: 20, color: Colors.red),
-    EventType.injury => const Icon(Icons.healing, color: Colors.red),
-  };
+  Widget _badge(BuildContext context, EventType type) {
+    final t = context.bq;
+    return switch (type) {
+      EventType.substitution => const BqEventBadge(BqEvent.substitution),
+      EventType.goal => const BqEventBadge(BqEvent.goal),
+      EventType.yellow => const BqEventBadge(BqEvent.yellowCard),
+      EventType.red => const BqEventBadge(BqEvent.redCard),
+      EventType.injury => const BqEventBadge(BqEvent.injury),
+      // Los goles que suman al rival llevan el color de peligro.
+      EventType.opponentGoal => LiveBadge(Icons.sports_soccer, t.danger),
+      EventType.ownGoal => LiveBadge(Icons.sports_soccer, t.injured),
+    };
+  }
 
   String _text(AppLocalizations l, LiveEvent e) {
     final p1 = live.playerById(e.matchPlayer1Id);
@@ -46,14 +57,20 @@ class TimelineView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
-    final events = live.events;
+    final t = context.bq;
+    final events = live.events.reversed.toList();
     if (events.isEmpty) {
-      return Center(child: Text(l.noEvents));
+      return Center(
+        child: Text(l.noEvents, style: TextStyle(color: t.textMuted)),
+      );
     }
     return ListView.separated(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: BqSpace.md,
+        vertical: BqSpace.sm,
+      ),
       itemCount: events.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
+      separatorBuilder: (_, _) => Divider(height: 1, color: t.outline),
       itemBuilder: (context, i) {
         final e = events[i];
         // Editables: todo menos la roja. Borrables: goles y amarillas.
@@ -64,67 +81,98 @@ class TimelineView extends ConsumerWidget {
             e.type == EventType.ownGoal ||
             e.type == EventType.injury ||
             e.type == EventType.yellow;
-        return ListTile(
-          leading: SizedBox(
-            width: 92,
+        return InkWell(
+          onTap: editable
+              ? () => _actions(context, ref, e, deletable: deletable)
+              : null,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: BqTouch.comfy),
             child: Row(
               children: [
-                SizedBox(width: 28, child: Center(child: _icon(e.type))),
-                const SizedBox(width: 6),
-                Expanded(
+                SizedBox(
+                  width: 56,
                   child: Text(
                     live.clock.minuteLabel(e.second, e.period),
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
+                    style: t.number.copyWith(fontSize: 16),
+                  ),
+                ),
+                _badge(context, e.type),
+                const SizedBox(width: BqSpace.md),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: BqSpace.sm),
+                    child: Text(
+                      _text(l, e),
+                      style: TextStyle(
+                        color: t.text,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ),
+                if (editable)
+                  Icon(Icons.more_horiz, color: t.textMuted, size: 20),
               ],
             ),
-          ),
-          title: Text(_text(l, e)),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (editable)
-                IconButton(
-                  tooltip: l.editMinute,
-                  icon: const Icon(Icons.edit),
-                  onPressed: () => _editMinute(context, ref, e),
-                ),
-              if (deletable)
-                IconButton(
-                  tooltip: l.delete,
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _delete(context, ref, e),
-                ),
-            ],
           ),
         );
       },
     );
   }
 
-  Future<void> _delete(BuildContext context, WidgetRef ref, LiveEvent e) async {
+  Future<void> _actions(
+    BuildContext context,
+    WidgetRef ref,
+    LiveEvent e, {
+    required bool deletable,
+  }) async {
     final l = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        content: Text(l.confirmDeleteEvent),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(l.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(l.delete),
-          ),
-        ],
+    final choice = await showLiveSheet<_RowAction>(
+      context,
+      builder: (c) => LiveSheetBody(
+        title: _text(l, e),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            BqButton(
+              label: l.editMinute,
+              icon: Icons.edit_outlined,
+              kind: BqButtonKind.outline,
+              expand: true,
+              onPressed: () => Navigator.pop(c, _RowAction.edit),
+            ),
+            if (deletable) ...[
+              const SizedBox(height: BqSpace.sm),
+              BqButton(
+                label: l.delete,
+                icon: Icons.delete_outline,
+                kind: BqButtonKind.outline,
+                expand: true,
+                onPressed: () => Navigator.pop(c, _RowAction.delete),
+              ),
+            ],
+          ],
+        ),
       ),
     );
-    if (ok != true || !context.mounted) return;
+    if (choice == null || !context.mounted) return;
+    switch (choice) {
+      case _RowAction.edit:
+        await _editMinute(context, ref, e);
+      case _RowAction.delete:
+        await _delete(context, ref, e);
+    }
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref, LiveEvent e) async {
+    final l = AppLocalizations.of(context);
+    final ok = await confirmSheet(
+      context,
+      message: l.confirmDeleteEvent,
+      confirmLabel: l.delete,
+    );
+    if (!ok || !context.mounted) return;
     await runLive(
       context,
       () => ref
@@ -138,30 +186,9 @@ class TimelineView extends ConsumerWidget {
     WidgetRef ref,
     LiveEvent e,
   ) async {
-    final l = AppLocalizations.of(context);
-    final ctrl = TextEditingController(text: '${e.second ~/ 60}');
-    final minute = await showDialog<int>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(l.editMinute),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(labelText: l.minute),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
-          FilledButton(
-            onPressed: () {
-              final m = int.tryParse(ctrl.text);
-              if (m != null) Navigator.pop(c, m);
-            },
-            child: Text(l.save),
-          ),
-        ],
-      ),
+    final minute = await showLiveSheet<int>(
+      context,
+      builder: (c) => _MinuteSheet(initial: e.second ~/ 60),
     );
     if (minute == null || !context.mounted) return;
     final repo = ref.read(liveRepositoryProvider);
@@ -175,6 +202,58 @@ class TimelineView extends ConsumerWidget {
               DateTime.now(),
             )
           : repo.editEventSecond(matchId, e.id, minute * 60, DateTime.now()),
+    );
+  }
+}
+
+class _MinuteSheet extends StatefulWidget {
+  const _MinuteSheet({required this.initial});
+  final int initial;
+
+  @override
+  State<_MinuteSheet> createState() => _MinuteSheetState();
+}
+
+class _MinuteSheetState extends State<_MinuteSheet> {
+  late final TextEditingController _ctrl = TextEditingController(
+    text: '${widget.initial}',
+  );
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final m = int.tryParse(_ctrl.text);
+    if (m != null) Navigator.pop(context, m);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return AnimatedPadding(
+      duration: BqMotion.fast,
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: LiveSheetBody(
+        title: l.editMinute,
+        footer: BqButton(
+          label: l.save,
+          kind: BqButtonKind.primary,
+          large: true,
+          expand: true,
+          onPressed: _save,
+        ),
+        child: TextField(
+          controller: _ctrl,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onSubmitted: (_) => _save(),
+          decoration: InputDecoration(labelText: l.minute),
+        ),
+      ),
     );
   }
 }

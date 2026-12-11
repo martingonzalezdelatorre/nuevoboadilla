@@ -48,6 +48,9 @@ public class Team
     public Guid ClubId { get; set; }
     public string Name { get; set; } = "";
     public string Category { get; set; } = "";
+    /// Competición dentro de la categoría («Preferente», «Primera división
+    /// autonómica»…). Texto libre.
+    public string Division { get; set; } = "";
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
@@ -208,6 +211,8 @@ public class Schema(DbContextOptions<Schema> options) : DbContext(options)
             e.Property(t => t.ClubId).HasColumnName("club_id");
             e.Property(t => t.Name).HasColumnName("name").HasMaxLength(200);
             e.Property(t => t.Category).HasColumnName("category").HasMaxLength(100)
+                .HasDefaultValue("");
+            e.Property(t => t.Division).HasColumnName("division").HasMaxLength(100)
                 .HasDefaultValue("");
             e.Property(t => t.UpdatedAt).HasColumnName("updated_at").HasPrecision(3)
                 .HasDefaultValueSql(Now);

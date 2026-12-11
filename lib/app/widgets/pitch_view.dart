@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/teams/domain/position_group.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_theme.dart';
+import '../design/bq_tokens.dart';
 
 /// Jugador colocado en el campo táctico.
 class PitchPlayer {
@@ -23,7 +22,7 @@ class PitchPlayer {
   /// Se resalta (p. ej. tiene tarjeta o está seleccionado).
   final bool highlight;
 
-  /// Elegido (p. ej. para un cambio): se dibuja con un halo verde.
+  /// Elegido (p. ej. para un cambio): se dibuja con un halo lima.
   final bool selected;
 
   /// Texto pequeño bajo el nombre (p. ej. los minutos jugados).
@@ -50,6 +49,11 @@ class PitchView extends StatelessWidget {
     PositionGroup.none: 0.45,
     PositionGroup.forward: 0.18,
   };
+
+  /// Ancho máximo de la zona táctil de cada jugador; con muchos en una línea
+  /// se estrecha para que los nombres no se pisen.
+  static const _slotWidth = 72.0;
+  static const _slotMin = 44.0;
 
   /// Reparte a los jugadores por línea y, dentro de ella, de izquierda a
   /// derecha; devuelve cada uno con su posición (x, y) entre 0 y 1.
@@ -82,24 +86,29 @@ class PitchView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.bq;
     final placed = layout(players);
     return AspectRatio(
       aspectRatio: aspectRatio,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppSpace.radiusSmall),
+        borderRadius: BqRadius.mdAll,
         child: LayoutBuilder(
           builder: (context, box) {
-            final marker = (box.maxWidth / 9).clamp(26.0, 40.0);
+            final marker = (box.maxWidth / 9).clamp(34.0, 44.0);
+            // Jugadores por línea (misma altura), para repartir el ancho.
+            final perRow = <double, int>{};
+            for (final (_, at) in placed) {
+              perRow[at.dy] = (perRow[at.dy] ?? 0) + 1;
+            }
             return Stack(
               children: [
-                Positioned.fill(child: CustomPaint(painter: _PitchPainter())),
-                for (final (p, at) in placed)
-                  Positioned(
-                    left: at.dx * box.maxWidth - 36,
-                    top: at.dy * box.maxHeight - marker / 2,
-                    width: 72,
-                    child: _Marker(player: p, size: marker),
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _PitchPainter(t.pitch, t.pitchLine),
                   ),
+                ),
+                for (final (p, at) in placed)
+                  ..._slot(p, at, box, marker, perRow[at.dy]!),
               ],
             );
           },
@@ -107,91 +116,144 @@ class PitchView extends StatelessWidget {
       ),
     );
   }
+
+  static List<Widget> _slot(
+    PitchPlayer p,
+    Offset at,
+    BoxConstraints box,
+    double marker,
+    int inRow,
+  ) {
+    final slot = (box.maxWidth / (inRow + 1)).clamp(_slotMin, _slotWidth);
+    return [
+      AnimatedPositioned(
+        key: ValueKey('${p.number}-${p.name}'),
+        duration: BqMotion.base,
+        curve: BqMotion.curve,
+        left: at.dx * box.maxWidth - slot / 2,
+        top: at.dy * box.maxHeight - marker / 2,
+        width: slot,
+        child: _Marker(player: p, size: marker, slot: slot),
+      ),
+    ];
+  }
 }
 
 class _Marker extends StatelessWidget {
-  const _Marker({required this.player, required this.size});
+  const _Marker({required this.player, required this.size, required this.slot});
   final PitchPlayer player;
   final double size;
+  final double slot;
+
+  static const _shadow = [Shadow(blurRadius: 3, color: Color(0xCC000000))];
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: '${player.number} ${player.name}',
-    button: player.onTap != null,
-    child: InkResponse(
-      onTap: player.onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: size,
-            height: size,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: player.highlight ? AppColors.amber : AppColors.night,
-              border: Border.all(
-                color: player.selected ? AppColors.green : Colors.white,
-                width: player.selected ? 4 : 2,
-              ),
-            ),
-            child: Text(
-              '${player.number}',
-              style: TextStyle(
-                color: player.highlight ? AppColors.night : Colors.white,
-                fontSize: size * 0.42,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            player.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              shadows: [Shadow(blurRadius: 3, color: Color(0xAA000000))],
-            ),
-          ),
-          if (player.caption != null)
-            Text(
-              player.caption!,
-              maxLines: 1,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                shadows: [Shadow(blurRadius: 3, color: Color(0xAA000000))],
-              ),
-            ),
-        ],
+  Widget build(BuildContext context) {
+    final t = context.bq;
+    final selected = player.selected;
+    final fill = player.highlight ? t.yellowCard : Colors.white;
+    final onFill = player.highlight ? const Color(0xFF16120A) : t.ink;
+    final chip = AnimatedContainer(
+      duration: BqMotion.fast,
+      curve: BqMotion.curve,
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: fill,
+        border: Border.all(
+          color: selected ? t.accent : t.ink.withAlpha(90),
+          width: selected ? 4 : 1.5,
+        ),
+        boxShadow: selected
+            ? [BoxShadow(color: t.accent.withAlpha(120), blurRadius: 10)]
+            : null,
       ),
-    ),
-  );
+      child: Text(
+        '${player.number}',
+        style: t.number.copyWith(color: onFill, fontSize: size * 0.42),
+      ),
+    );
+    return Semantics(
+      label: '${player.number} ${player.name}',
+      button: player.onTap != null,
+      selected: selected,
+      child: InkResponse(
+        onTap: player.onTap == null
+            ? null
+            : () {
+                BqHaptics.tap();
+                player.onTap!();
+              },
+        radius: slot / 2,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.6, end: 1),
+          duration: BqMotion.base,
+          curve: BqMotion.curve,
+          builder: (_, v, child) => Transform.scale(
+            scale: v,
+            child: Opacity(opacity: v, child: child),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              chip,
+              const SizedBox(height: 3),
+              Text(
+                player.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  shadows: _shadow,
+                ),
+              ),
+              if (player.caption != null)
+                Text(
+                  player.caption!,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    shadows: _shadow,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _PitchPainter extends CustomPainter {
+  const _PitchPainter(this.grass, this.lines);
+  final Color grass;
+  final Color lines;
+
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
-    // Franjas de césped.
+    canvas.drawRect(Offset.zero & size, Paint()..color = grass);
+    // Franjas de césped: una de cada dos, algo más oscura.
     const stripes = 8;
-    for (var i = 0; i < stripes; i++) {
-      canvas.drawRect(
-        Rect.fromLTWH(0, h / stripes * i, w, h / stripes + 1),
-        Paint()..color = i.isEven ? AppTheme.pitch : AppTheme.pitchDark,
-      );
+    final shade = Paint()..color = const Color(0x14000000);
+    for (var i = 1; i < stripes; i += 2) {
+      canvas.drawRect(Rect.fromLTWH(0, h / stripes * i, w, h / stripes), shade);
     }
     final line = Paint()
-      ..color = Colors.white.withAlpha(200)
+      ..color = lines
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
+      ..strokeWidth = 1.5;
     final m = w * 0.04;
     canvas.drawRect(Rect.fromLTRB(m, m, w - m, h - m), line);
     canvas.drawLine(Offset(m, h / 2), Offset(w - m, h / 2), line);
     canvas.drawCircle(Offset(w / 2, h / 2), w * 0.13, line);
+    canvas.drawCircle(Offset(w / 2, h / 2), 2.5, Paint()..color = lines);
     // Áreas.
     final areaW = w * 0.5, areaH = h * 0.14;
     canvas.drawRect(Rect.fromLTWH((w - areaW) / 2, m, areaW, areaH), line);
@@ -208,5 +270,6 @@ class _PitchPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PitchPainter old) => false;
+  bool shouldRepaint(_PitchPainter old) =>
+      old.grass != grass || old.lines != lines;
 }

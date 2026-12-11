@@ -1685,6 +1685,264 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'La fecha del acta ({date}) no coincide con la del partido. Comprueba que es el acta correcta.'**
   String actaOtherDate(Object date);
+
+  /// No description provided for @liveTabField.
+  ///
+  /// In es, this message translates to:
+  /// **'Campo'**
+  String get liveTabField;
+
+  /// No description provided for @liveTabTimeline.
+  ///
+  /// In es, this message translates to:
+  /// **'Cronología'**
+  String get liveTabTimeline;
+
+  /// No description provided for @liveMore.
+  ///
+  /// In es, this message translates to:
+  /// **'Más'**
+  String get liveMore;
+
+  /// No description provided for @liveUndo.
+  ///
+  /// In es, this message translates to:
+  /// **'Deshacer'**
+  String get liveUndo;
+
+  /// No description provided for @liveNoPlayers.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay jugadores disponibles.'**
+  String get liveNoPlayers;
+
+  /// No description provided for @liveBenchEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Banquillo vacío'**
+  String get liveBenchEmpty;
+
+  /// No description provided for @liveStatGoalsFor.
+  ///
+  /// In es, this message translates to:
+  /// **'Goles a favor'**
+  String get liveStatGoalsFor;
+
+  /// No description provided for @liveStatGoalsAgainst.
+  ///
+  /// In es, this message translates to:
+  /// **'Goles en contra'**
+  String get liveStatGoalsAgainst;
+
+  /// No description provided for @liveStatYellow.
+  ///
+  /// In es, this message translates to:
+  /// **'Amarillas'**
+  String get liveStatYellow;
+
+  /// No description provided for @liveStatRed.
+  ///
+  /// In es, this message translates to:
+  /// **'Rojas'**
+  String get liveStatRed;
+
+  /// No description provided for @liveStatSubs.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambios'**
+  String get liveStatSubs;
+
+  /// No description provided for @liveStatInjuries.
+  ///
+  /// In es, this message translates to:
+  /// **'Lesiones'**
+  String get liveStatInjuries;
+
+  /// No description provided for @liveStatsPlayerCol.
+  ///
+  /// In es, this message translates to:
+  /// **'JUGADOR'**
+  String get liveStatsPlayerCol;
+
+  /// No description provided for @liveStatsMinCol.
+  ///
+  /// In es, this message translates to:
+  /// **'MIN'**
+  String get liveStatsMinCol;
+
+  /// No description provided for @liveStatsGoalsCol.
+  ///
+  /// In es, this message translates to:
+  /// **'G'**
+  String get liveStatsGoalsCol;
+
+  /// No description provided for @liveStatsAssistsCol.
+  ///
+  /// In es, this message translates to:
+  /// **'A'**
+  String get liveStatsAssistsCol;
+
+  /// No description provided for @liveStatsCardsCol.
+  ///
+  /// In es, this message translates to:
+  /// **'TA'**
+  String get liveStatsCardsCol;
+
+  /// No description provided for @liveStatsInjuriesCol.
+  ///
+  /// In es, this message translates to:
+  /// **'LES'**
+  String get liveStatsInjuriesCol;
+
+  /// No description provided for @liveStatsLegend.
+  ///
+  /// In es, this message translates to:
+  /// **'MIN minutos jugados · G goles · A asistencias · TA tarjetas (R = expulsado) · LES lesiones'**
+  String get liveStatsLegend;
+
+  /// No description provided for @rosterMinutesMark.
+  ///
+  /// In es, this message translates to:
+  /// **'{m}\''**
+  String rosterMinutesMark(Object m);
+
+  /// No description provided for @rosterFairShare.
+  ///
+  /// In es, this message translates to:
+  /// **'Reparto justo: {m} min por jugador'**
+  String rosterFairShare(Object m);
+
+  /// No description provided for @rosterNoMinutesYet.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay minutos jugados esta temporada.'**
+  String get rosterNoMinutesYet;
+
+  /// No description provided for @rosterMarkInactive.
+  ///
+  /// In es, this message translates to:
+  /// **'Marcar como inactivo'**
+  String get rosterMarkInactive;
+
+  /// No description provided for @rosterMarkActive.
+  ///
+  /// In es, this message translates to:
+  /// **'Marcar como activo'**
+  String get rosterMarkActive;
+
+  /// No description provided for @rosterPlayerActions.
+  ///
+  /// In es, this message translates to:
+  /// **'Acciones de {name}'**
+  String rosterPlayerActions(Object name);
+
+  /// No description provided for @rosterEmptyHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Añade a tus jugadores uno a uno o importa la lista de golpe.'**
+  String get rosterEmptyHint;
+
+  /// No description provided for @rosterMinutesLegend.
+  ///
+  /// In es, this message translates to:
+  /// **'La barra compara los minutos del jugador con el reparto justo del equipo.'**
+  String get rosterMinutesLegend;
+
+  /// No description provided for @teamsEmptyHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Un equipo reúne a sus jugadores, partidos y estadísticas.'**
+  String get teamsEmptyHint;
+
+  /// No description provided for @summaryFinalResult.
+  ///
+  /// In es, this message translates to:
+  /// **'Resultado final'**
+  String get summaryFinalResult;
+
+  /// No description provided for @setupDataTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos del partido'**
+  String get setupDataTitle;
+
+  /// No description provided for @lineupTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Alineación'**
+  String get lineupTitle;
+
+  /// No description provided for @startersCount.
+  ///
+  /// In es, this message translates to:
+  /// **'{count}/{max} titulares'**
+  String startersCount(Object count, Object max);
+
+  /// No description provided for @benchTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Banquillo'**
+  String get benchTitle;
+
+  /// No description provided for @notCalledTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin convocar'**
+  String get notCalledTitle;
+
+  /// No description provided for @lineupHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Toca un suplente para ponerlo en el campo.'**
+  String get lineupHint;
+
+  /// No description provided for @lineupSwapPrompt.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige en el campo a quién sustituye {name}.'**
+  String lineupSwapPrompt(Object name);
+
+  /// No description provided for @lineupEmpty.
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay titulares. Toca un suplente para ponerlo en el campo.'**
+  String get lineupEmpty;
+
+  /// No description provided for @sendToBench.
+  ///
+  /// In es, this message translates to:
+  /// **'Pasar al banquillo'**
+  String get sendToBench;
+
+  /// No description provided for @sendToField.
+  ///
+  /// In es, this message translates to:
+  /// **'Poner en el campo'**
+  String get sendToField;
+
+  /// No description provided for @changeNumber.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambiar dorsal'**
+  String get changeNumber;
+
+  /// No description provided for @removeFromCallup.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar de la convocatoria'**
+  String get removeFromCallup;
+
+  /// No description provided for @callUpPlayer.
+  ///
+  /// In es, this message translates to:
+  /// **'Convocar'**
+  String get callUpPlayer;
+
+  /// No description provided for @matchSettingsSummary.
+  ///
+  /// In es, this message translates to:
+  /// **'{players} jugadores · {periods} × {minutes} min'**
+  String matchSettingsSummary(Object players, Object periods, Object minutes);
 }
 
 class _AppLocalizationsDelegate

@@ -913,4 +913,150 @@ class AppLocalizationsEs extends AppLocalizations {
   String actaOtherDate(Object date) {
     return 'La fecha del acta ($date) no coincide con la del partido. Comprueba que es el acta correcta.';
   }
+
+  @override
+  String get liveTabField => 'Campo';
+
+  @override
+  String get liveTabTimeline => 'Cronología';
+
+  @override
+  String get liveMore => 'Más';
+
+  @override
+  String get liveUndo => 'Deshacer';
+
+  @override
+  String get liveNoPlayers => 'No hay jugadores disponibles.';
+
+  @override
+  String get liveBenchEmpty => 'Banquillo vacío';
+
+  @override
+  String get liveStatGoalsFor => 'Goles a favor';
+
+  @override
+  String get liveStatGoalsAgainst => 'Goles en contra';
+
+  @override
+  String get liveStatYellow => 'Amarillas';
+
+  @override
+  String get liveStatRed => 'Rojas';
+
+  @override
+  String get liveStatSubs => 'Cambios';
+
+  @override
+  String get liveStatInjuries => 'Lesiones';
+
+  @override
+  String get liveStatsPlayerCol => 'JUGADOR';
+
+  @override
+  String get liveStatsMinCol => 'MIN';
+
+  @override
+  String get liveStatsGoalsCol => 'G';
+
+  @override
+  String get liveStatsAssistsCol => 'A';
+
+  @override
+  String get liveStatsCardsCol => 'TA';
+
+  @override
+  String get liveStatsInjuriesCol => 'LES';
+
+  @override
+  String get liveStatsLegend =>
+      'MIN minutos jugados · G goles · A asistencias · TA tarjetas (R = expulsado) · LES lesiones';
+
+  @override
+  String rosterMinutesMark(Object m) {
+    return '$m\'';
+  }
+
+  @override
+  String rosterFairShare(Object m) {
+    return 'Reparto justo: $m min por jugador';
+  }
+
+  @override
+  String get rosterNoMinutesYet => 'Aún no hay minutos jugados esta temporada.';
+
+  @override
+  String get rosterMarkInactive => 'Marcar como inactivo';
+
+  @override
+  String get rosterMarkActive => 'Marcar como activo';
+
+  @override
+  String rosterPlayerActions(Object name) {
+    return 'Acciones de $name';
+  }
+
+  @override
+  String get rosterEmptyHint =>
+      'Añade a tus jugadores uno a uno o importa la lista de golpe.';
+
+  @override
+  String get rosterMinutesLegend =>
+      'La barra compara los minutos del jugador con el reparto justo del equipo.';
+
+  @override
+  String get teamsEmptyHint =>
+      'Un equipo reúne a sus jugadores, partidos y estadísticas.';
+
+  @override
+  String get summaryFinalResult => 'Resultado final';
+
+  @override
+  String get setupDataTitle => 'Datos del partido';
+
+  @override
+  String get lineupTitle => 'Alineación';
+
+  @override
+  String startersCount(Object count, Object max) {
+    return '$count/$max titulares';
+  }
+
+  @override
+  String get benchTitle => 'Banquillo';
+
+  @override
+  String get notCalledTitle => 'Sin convocar';
+
+  @override
+  String get lineupHint => 'Toca un suplente para ponerlo en el campo.';
+
+  @override
+  String lineupSwapPrompt(Object name) {
+    return 'Elige en el campo a quién sustituye $name.';
+  }
+
+  @override
+  String get lineupEmpty =>
+      'Aún no hay titulares. Toca un suplente para ponerlo en el campo.';
+
+  @override
+  String get sendToBench => 'Pasar al banquillo';
+
+  @override
+  String get sendToField => 'Poner en el campo';
+
+  @override
+  String get changeNumber => 'Cambiar dorsal';
+
+  @override
+  String get removeFromCallup => 'Quitar de la convocatoria';
+
+  @override
+  String get callUpPlayer => 'Convocar';
+
+  @override
+  String matchSettingsSummary(Object players, Object periods, Object minutes) {
+    return '$players jugadores · $periods × $minutes min';
+  }
 }

@@ -56,6 +56,7 @@ public static class Endpoints
                     Id = t.Id,
                     Name = t.Name,
                     Category = t.Category,
+                    Division = t.Division,
                     Football = db.Categories.Where(k => k.Name == t.Category)
                         .Select(k => (int?)k.Football).FirstOrDefault(),
                 })
@@ -129,10 +130,13 @@ public static class Endpoints
                 var club = who.Club!.Value;
                 var name = body.Name ?? "";
                 var category = body.Category ?? "";
+                var division = (body.Division ?? "").Trim();
+                if (division.Length > 100) return Results.BadRequest();
                 var team = await db.Teams.FirstOrDefaultAsync(t => t.Id == id);
                 if (team is null)
                 {
-                    db.Teams.Add(new Team { Id = id, ClubId = club, Name = name, Category = category });
+                    db.Teams.Add(new Team { Id = id, ClubId = club, Name = name, Category = category,
+                        Division = division });
                     if (who.Role == "trainer")
                         db.TeamTrainers.Add(new TeamTrainer { ClubId = club, TeamId = id, UserId = who.User });
                 }
@@ -145,12 +149,13 @@ public static class Endpoints
                     if (!allowed) return Forbidden;
                     team.Name = name;
                     team.Category = category;
+                    team.Division = division;
                     team.UpdatedAt = DateTimeOffset.UtcNow;
                 }
                 await db.SaveChangesAsync();
                 return Results.NoContent();
             })).RequireAuthorization("teams")
-            .WithSummary("Crear o actualizar un equipo (entrenador o administrador de club)").Produces(204).Produces(403).Produces(409);
+            .WithSummary("Crear o actualizar un equipo (entrenador o administrador de club)").Produces(204).Produces(400).Produces(403).Produces(409);
 
         // Guarda el partido y sustituye su alineación en una sola transacción.
         api.MapPut("/matches/{id:guid}", (Guid id, MatchInput body, ClaimsPrincipal me, Schema db) =>

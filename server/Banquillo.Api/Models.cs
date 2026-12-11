@@ -16,7 +16,7 @@ public record NewUserInput(Guid ClubId, string? Email, string? Password, string?
 public record UserChanges(string? Role, string? FullName, string? Password);
 public record AssignedTeams(List<Guid>? TeamIds);
 
-public record TeamInput(string? Name, string? Category);
+public record TeamInput(string? Name, string? Category, string? Division);
 public record CategoryInput(string? Name, int Football);
 public record CategoryRow
 {
@@ -67,6 +67,7 @@ public record TeamRow
     public Guid Id { get; init; }
     public string Name { get; init; } = "";
     public string Category { get; init; } = "";
+    public string Division { get; init; } = "";
     /// 7 u 11 según su categoría; `null` si no está en el catálogo.
     public int? Football { get; init; }
 }
