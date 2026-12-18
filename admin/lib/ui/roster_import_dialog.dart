@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/admin_repository.dart';
 import '../data/models.dart';
+import '../data/federation_teams.dart';
 import '../data/ocr.dart';
 import '../data/providers.dart';
 
@@ -137,6 +138,12 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
     final html = await ref
         .read(repositoryProvider)
         .federationPage(_link.text.trim());
+    // Página de un equipo (rffm.es/fichaequipo/…): trae su lista de jugadores.
+    final teamPlayers = parseFederationPage(html).players;
+    if (teamPlayers.isNotEmpty) {
+      _add(teamPlayers.join('\n'));
+      return;
+    }
     final acta = readActa(html);
     if (acta != null) {
       _acta = acta;
@@ -212,7 +219,7 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
                 controller: _link,
                 keyboardType: TextInputType.url,
                 decoration: InputDecoration(
-                  labelText: 'Enlace de un acta de la federación',
+                  labelText: 'Enlace del equipo o de un acta de la federación',
                   suffixIcon: IconButton(
                     tooltip: 'Cargar enlace',
                     icon: const Icon(Icons.download),

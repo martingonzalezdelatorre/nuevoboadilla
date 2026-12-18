@@ -40,13 +40,21 @@ class FederationTeam {
 
 /// Lo que se saca de una página de la federación.
 class FederationPage {
-  const FederationPage({this.teams = const [], this.clubCode});
+  const FederationPage({
+    this.teams = const [],
+    this.clubCode,
+    this.players = const [],
+  });
 
   /// Equipos del club, si la página es la de un club.
   final List<FederationTeam> teams;
 
   /// Código del club, si la página es la de un equipo (para ir a la del club).
   final String? clubCode;
+
+  /// Jugadores del equipo («APELLIDOS, NOMBRE»), si la página es la de un
+  /// equipo. La federación no da su dorsal.
+  final List<String> players;
 }
 
 final _nextData = RegExp(
@@ -89,9 +97,19 @@ FederationPage parseFederationPage(String html) {
       );
     }
   }
-  final club = _map(props['team'])['codigo_club'];
+  final team = _map(props['team']);
+  final players = <String>[];
+  final roster = team['jugadores_equipo'];
+  if (roster is List) {
+    for (final e in roster) {
+      final name = '${_map(e)['nombre'] ?? ''}'.trim();
+      if (name.isNotEmpty) players.add(name);
+    }
+  }
+  final club = team['codigo_club'];
   return FederationPage(
     teams: teams,
+    players: players,
     clubCode: club == null || '$club'.isEmpty ? null : '$club',
   );
 }

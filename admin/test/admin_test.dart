@@ -984,7 +984,39 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(repo.roster.length, 1 + acta.home.players.length);
   });
+  testWidgets('importa la lista de jugadores de la página de un equipo', (
+    t,
+  ) async {
+    final repo = FakeRepo(role: 'club_admin')..page = _teamPage;
+    await openRoster(t, repo);
+    await t.enterText(
+      find.byType(TextField).first,
+      'rffm.es/fichaequipo/334288',
+    );
+    await t.tap(find.byTooltip('Cargar enlace'));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('Importar 2'));
+    await t.pump(const Duration(seconds: 1));
+    expect(repo.roster.length, 1 + 2);
+  });
 }
+
+/// Página de un equipo de rffm.es reducida a su lista de jugadores.
+final _teamPage =
+    '<html><script id="__NEXT_DATA__" type="application/json">'
+    '${jsonEncode({
+      'props': {
+        'pageProps': {
+          'team': {
+            'codigo_club': 334015,
+            'jugadores_equipo': [
+              {'cod_jugador': '1', 'nombre': 'ALMENAR PEIQUE, GAEL'},
+              {'cod_jugador': '2', 'nombre': 'SANZ ROMERO, MARIO'},
+            ],
+          },
+        },
+      },
+    })}</script></html>';
 
 /// Página de un club de rffm.es reducida a lo que lee la importación.
 final _clubPage =
