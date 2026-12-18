@@ -6,6 +6,7 @@ import '../features/import_shared/shared_import_listener.dart';
 import '../l10n/app_localizations.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
+import 'theme/locale_provider.dart';
 import 'theme/theme_mode_provider.dart';
 
 class BanquilloApp extends ConsumerWidget {
@@ -21,7 +22,7 @@ class BanquilloApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ref.watch(themeModeProvider), // oscuro por defecto (banda)
-      locale: const Locale('es'),
+      locale: ref.watch(localeProvider),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
         AppLocalizations.delegate,

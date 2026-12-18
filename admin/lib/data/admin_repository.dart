@@ -10,7 +10,28 @@ import 'models.dart';
 /// Datos deportivos (solo lectura) y gestión de clubes y usuarios (solo el
 /// administrador). Es una interfaz para poder usar datos falsos en los tests.
 /// Qué se puede ver lo decide siempre la API.
+/// Jugador de una alineación leída de un acta.
+class ActaLineupEntry {
+  const ActaLineupEntry({
+    required this.number,
+    required this.name,
+    required this.starter,
+  });
+  final int number;
+  final String name;
+  final bool starter;
+}
+
 abstract class AdminRepository {
+  /// Aplica un acta a un partido: lo da por terminado con su resultado y
+  /// sustituye la alineación por la del acta (titulares y suplentes).
+  Future<void> applyActa(
+    MatchInfo match, {
+    required int ourScore,
+    required int rivalScore,
+    required List<ActaLineupEntry> lineup,
+  });
+
   /// [clubId] acota la consulta a un club (lo usa el administrador).
   Stream<List<Team>> watchTeams({String? clubId});
   Stream<List<MatchInfo>> watchMatches({String? clubId});
@@ -334,6 +355,37 @@ class ApiAdminRepository implements AdminRepository {
 
   @override
   Future<void> deletePlayer(String id) => _send('DELETE', 'players/$id');
+
+  @override
+  Future<void> applyActa(
+    MatchInfo match, {
+    required int ourScore,
+    required int rivalScore,
+    required List<ActaLineupEntry> lineup,
+  }) => _send('PUT', 'matches/${match.id}', {
+    'team_id': match.teamId,
+    'opponent': match.opponent,
+    'date': match.date.toUtc().toIso8601String(),
+    'is_home': match.isHome,
+    'competition': match.competition,
+    'status': 'finished',
+    'period': match.period,
+    'our_score': ourScore,
+    'rival_score': rivalScore,
+    'clock_seconds': match.clockSeconds,
+    'paused': false,
+    'updated_at': DateTime.now().toUtc().toIso8601String(),
+    'lineup': [
+      for (final p in lineup)
+        {
+          'number': p.number,
+          'name': p.name,
+          'role': p.starter ? 'starter' : 'substitute',
+          'on_field': false,
+          'sent_off': false,
+        },
+    ],
+  });
 
   @override
   Future<String> federationPage(String url) async {

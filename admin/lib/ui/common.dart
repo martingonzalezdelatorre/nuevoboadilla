@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../data/admin_repository.dart';
 import '../data/models.dart';
 import '../data/providers.dart';
+import 'acta_import_dialog.dart';
 
 String formatClock(int seconds) {
   final m = seconds ~/ 60;
@@ -420,6 +421,15 @@ Future<void> showMatchDetail(
       ),
     ),
     actions: [
+      // Solo quien puede editar partidos (la API lo vuelve a comprobar).
+      TextButton.icon(
+        onPressed: () {
+          Navigator.of(context).pop();
+          showActaImport(context, match: match);
+        },
+        icon: const Icon(Icons.description_outlined),
+        label: const Text('Importar acta'),
+      ),
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
         child: const Text('Cerrar'),

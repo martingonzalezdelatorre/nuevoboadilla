@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/theme/locale_provider.dart';
 import '../../../app/theme/theme_mode_provider.dart';
 import '../../../app/widgets/settings_layout.dart';
 import '../../../l10n/app_localizations.dart';
@@ -131,6 +132,25 @@ class _Appearance extends ConsumerWidget {
               selected: {ref.watch(themeModeProvider)},
               onSelectionChanged: (s) =>
                   ref.read(themeModeProvider.notifier).set(s.first),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'Idioma / Language',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (locale, name) in appLanguages)
+                  ChoiceChip(
+                    label: Text(name),
+                    selected: ref.watch(localeProvider) == locale,
+                    onSelected: (_) =>
+                        ref.read(localeProvider.notifier).set(locale),
+                  ),
+              ],
             ),
           ],
         ),

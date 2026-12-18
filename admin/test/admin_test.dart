@@ -35,6 +35,16 @@ class FakeRepo implements AdminRepository {
   int? signInError;
   List<Club> extraClubs = const [];
 
+  final actasApplied = <String>[];
+
+  @override
+  Future<void> applyActa(
+    MatchInfo match, {
+    required int ourScore,
+    required int rivalScore,
+    required List<ActaLineupEntry> lineup,
+  }) async => actasApplied.add('${match.id}:$ourScore-$rivalScore');
+
   @override
   Future<List<Club>> listClubs() async => [
     const Club(id: 'c', name: 'CD Prueba'),

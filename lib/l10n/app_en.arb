@@ -1,0 +1,664 @@
+{
+  "@@locale": "en",
+  "appTitle": "Banquillo",
+  "teams": "Teams",
+  "newTeam": "New team",
+  "editTeam": "Edit team",
+  "teamName": "Team name",
+  "teamCategory": "Category",
+  "noTeams": "No teams yet. Create the first one.",
+  "roster": "Squad",
+  "noPlayers": "This team has no players yet.",
+  "newPlayer": "New player",
+  "editPlayer": "Edit player",
+  "importPlayers": "Import list",
+  "importHint": "One player per line: SURNAME, FIRST NAME. You can put the shirt number first; otherwise the first free one is assigned. Load the list with the buttons or type it here.",
+  "importSkipped": "{name}: already exists, not imported",
+  "@importSkipped": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "importCount": "Import {count}",
+  "@importCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "firstName": "First name",
+  "lastName": "Surname",
+  "number": "Shirt number",
+  "position": "Position (optional)",
+  "noPosition": "No position",
+  "active": "Active",
+  "inactive": "Inactive",
+  "photo": "Photo",
+  "choosePhoto": "Choose photo",
+  "removePhoto": "Remove photo",
+  "save": "Save",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "required": "Required field",
+  "invalidNumber": "Enter a number between 0 and 99",
+  "duplicateNumber": "Shirt number {number} is already used by {player}",
+  "@duplicateNumber": {
+    "placeholders": {
+      "number": {},
+      "player": {}
+    }
+  },
+  "confirmDeletePlayer": "Delete {name}? Their history will be lost.",
+  "@confirmDeletePlayer": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "confirmDeleteTeam": "Delete the team {name} and its entire squad?",
+  "@confirmDeleteTeam": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "playersCount": "{count} players",
+  "@playersCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "matches": "Matches",
+  "newMatch": "New match",
+  "prepareMatch": "Prepare match",
+  "noMatches": "No matches for this team yet.",
+  "opponent": "Opponent",
+  "dateTime": "Date and time",
+  "home": "Home",
+  "away": "Away",
+  "competition": "Competition or matchday",
+  "matchSettings": "Settings",
+  "playersOnField": "Players on the pitch",
+  "numPeriods": "Number of periods",
+  "periodMinutes": "Minutes per period",
+  "unlimitedSubs": "Unlimited substitutions with re-entry",
+  "callup": "Matchday squad",
+  "calledCount": "{count}/{max} selected",
+  "@calledCount": {
+    "placeholders": {
+      "count": {},
+      "max": {}
+    }
+  },
+  "callupFull": "Squad full: maximum {max} players.",
+  "@callupFull": {
+    "placeholders": {
+      "max": {}
+    }
+  },
+  "issueTooManyCalled": "{actual} players selected and the maximum is {needed}.",
+  "@issueTooManyCalled": {
+    "placeholders": {
+      "actual": {},
+      "needed": {}
+    }
+  },
+  "starter": "STARTER",
+  "substitute": "SUB",
+  "matchNumber": "Match shirt number",
+  "issueNotEnoughCalled": "{actual} players selected and at least {needed} are needed.",
+  "@issueNotEnoughCalled": {
+    "placeholders": {
+      "actual": {},
+      "needed": {}
+    }
+  },
+  "issueStartersMismatch": "There are {actual} starters but the match is played with {needed}.",
+  "@issueStartersMismatch": {
+    "placeholders": {
+      "actual": {},
+      "needed": {}
+    }
+  },
+  "issueDuplicateNumber": "Shirt number {number} repeated: {players}.",
+  "@issueDuplicateNumber": {
+    "placeholders": {
+      "number": {},
+      "players": {}
+    }
+  },
+  "setupReady": "Match ready to start",
+  "matchLocked": "This match has already started: the setup can no longer be edited.",
+  "statusScheduled": "Scheduled",
+  "statusInProgress": "In play",
+  "statusFinished": "Finished",
+  "confirmDeleteMatch": "Delete the match against {opponent}?",
+  "@confirmDeleteMatch": {
+    "placeholders": {
+      "opponent": {}
+    }
+  },
+  "noCandidates": "The team has no active players. Add them in the squad.",
+  "resetNumber": "Use usual shirt number",
+  "liveStartMatch": "Start match",
+  "livePause": "Pause",
+  "liveResume": "Resume",
+  "liveEndPeriod": "End period",
+  "liveStartPeriod": "Start period {n}",
+  "@liveStartPeriod": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "liveEndMatch": "End match",
+  "confirmEndPeriod": "End the period? This cannot be undone.",
+  "confirmEndMatchLive": "End the match? This cannot be undone.",
+  "confirm": "Confirm",
+  "zoneField": "ON THE PITCH",
+  "zoneBench": "BENCH",
+  "history": "History",
+  "undoSub": "Undo substitution",
+  "noEvents": "No events yet.",
+  "eventSub": "Off {out} · On {inn}",
+  "@eventSub": {
+    "placeholders": {
+      "out": {},
+      "inn": {}
+    }
+  },
+  "editMinute": "Edit minute",
+  "minute": "Minute",
+  "periodLabel": "Period {n}",
+  "@periodLabel": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "matchFinishedLabel": "Match finished",
+  "minutesShort": "{m} min",
+  "@minutesShort": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "pickIn": "Choose who comes on",
+  "pickOut": "Choose who goes off",
+  "selectedPlayer": "Selected: {name}",
+  "@selectedPlayer": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "statePaused": "PAUSED",
+  "stateBreak": "HALF-TIME",
+  "saveAndStart": "Save and start",
+  "sentOffLabel": "Sent off",
+  "notStartedHint": "The match hasn't started yet.",
+  "errSetupNotReady": "The setup isn't ready: check starters and selected players.",
+  "errInvalidPhase": "That action isn't available right now.",
+  "errNotInProgress": "The match isn't in play.",
+  "errPlayerNotOnField": "That player isn't on the pitch.",
+  "errPlayerNotAvailable": "That player can't come on (sent off or not selected).",
+  "errReentry": "In this match a player who goes off cannot come back on.",
+  "errNothingToUndo": "There are no substitutions to undo.",
+  "errUndoNotPossible": "This substitution can no longer be undone.",
+  "errInvalidMinute": "That minute isn't valid for this substitution.",
+  "goalBtn": "Goal",
+  "opponentGoalBtn": "Opp. goal",
+  "ownGoalBtn": "Own goal",
+  "cardBtn": "Card",
+  "pickScorer": "Who scored?",
+  "pickAssist": "Assist (optional)",
+  "noAssist": "No assist",
+  "pickOwnGoal": "Who scored the own goal?",
+  "pickCardType": "Card type",
+  "yellowCard": "Yellow",
+  "redCard": "Red",
+  "pickCardPlayer": "Who got it?",
+  "secondYellowRed": "Second yellow: sent off",
+  "eventGoal": "Goal: {scorer}",
+  "@eventGoal": {
+    "placeholders": {
+      "scorer": {}
+    }
+  },
+  "eventGoalAssist": "Goal: {scorer} (assist {assist})",
+  "@eventGoalAssist": {
+    "placeholders": {
+      "scorer": {},
+      "assist": {}
+    }
+  },
+  "eventOpponentGoal": "Opponent goal",
+  "eventOwnGoal": "Own goal: {player}",
+  "@eventOwnGoal": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "eventYellow": "Yellow: {player}",
+  "@eventYellow": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "eventRed": "Red: {player}",
+  "@eventRed": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "eventInjury": "Injury: {player}",
+  "@eventInjury": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "injuryBtn": "Injury",
+  "pickInjuryPlayer": "Who got injured?",
+  "confirmDeleteEvent": "Delete this event?",
+  "summary": "Summary",
+  "viewSummary": "View summary",
+  "result": "Result",
+  "scorers": "Scorers",
+  "cardsTitle": "Cards",
+  "timelineTitle": "Timeline",
+  "minutesTable": "Minutes per player",
+  "noScorers": "No goals scored.",
+  "noCards": "No cards.",
+  "ownGoalShort": "o.g.",
+  "stintEnter": "On {m}",
+  "@stintEnter": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "stintExit": "Off {m}",
+  "@stintExit": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "stintOngoing": "in play",
+  "editMinutesOf": "{name}'s minutes",
+  "@editMinutesOf": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "stintEnterField": "On (min)",
+  "stintExitField": "Off (min)",
+  "addStint": "Add spell",
+  "removeStint": "Remove spell",
+  "tapToEditMinutes": "Tap a player in the table to correct their minutes.",
+  "errInvalidStints": "Invalid minutes: the exit must be after the entry, within the same period and without overlapping another spell.",
+  "totalMin": "{m} min",
+  "@totalMin": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "exportPdf": "PDF",
+  "exportImage": "Image",
+  "exportCsv": "Minutes CSV",
+  "savedTo": "Saved to {path}",
+  "@savedTo": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "savedGeneric": "File saved or shared.",
+  "exportError": "Could not export: {error}",
+  "@exportError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "statsExport": "Export statistics",
+  "exportCsvShort": "CSV",
+  "exportJson": "JSON",
+  "statsTitle": "Statistics",
+  "seasonStats": "Season statistics",
+  "colPlayer": "Player",
+  "colCalled": "MS",
+  "colStarts": "GS",
+  "colMinutes": "Min",
+  "colAvg": "Avg",
+  "colGoals": "G",
+  "colAssists": "A",
+  "colYellow": "Y",
+  "colRed": "R",
+  "statsLegend": "MS: matches in squad · GS: games started · Min: total minutes · Avg: minutes per match in squad · G: goals · A: assists · Y: yellows · R: reds",
+  "noFinishedMatches": "No finished matches yet.",
+  "finishedMatchesCount": "{count} finished matches",
+  "@finishedMatchesCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "csvNumber": "Shirt number",
+  "csvPlayer": "Player",
+  "csvRole": "Role",
+  "csvStints": "Spells",
+  "csvMinutes": "Minutes",
+  "csvGoals": "Goals",
+  "csvAssists": "Assists",
+  "csvYellows": "Yellows",
+  "csvRed": "Red",
+  "yes": "Yes",
+  "eventSubShort": "Sub",
+  "matchSingle": "Match",
+  "settings": "Settings",
+  "navHome": "Home",
+  "clubNamePrompt": "Enter the club name",
+  "clubNameHint": "Official club name",
+  "clubNameHelp": "We'll use it to identify your club and filter matches and teams. You can change it in Settings.",
+  "clubNameContinue": "Continue",
+  "club": "Club",
+  "clubNameMin": "Enter at least 2 characters",
+  "clubCrest": "Crest",
+  "clubCrestPick": "Choose crest",
+  "clubCrestChange": "Change crest",
+  "clubCrestRemove": "Remove crest",
+  "clubCrestError": "Could not load the image",
+  "homeSubtitle": "Your team, on the touchline",
+  "appearance": "Appearance",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSystem": "System",
+  "noMatchesYet": "No matches yet.",
+  "noPendingMatch": "There are no upcoming matches.",
+  "chooseTeam": "Choose team",
+  "playerSheet": "Player profile",
+  "statCalled": "Squad selections",
+  "statStarts": "Starts",
+  "statMinutes": "Minutes",
+  "statAverage": "Avg. min.",
+  "statReds": "Reds",
+  "matchByMatch": "Match by match",
+  "noPlayerMatches": "Not yet selected for any finished match.",
+  "playedAsStarter": "Starter",
+  "playedAsSub": "Sub",
+  "playerExistsInTeam": "{name} is already registered in the team {team}",
+  "@playerExistsInTeam": {
+    "placeholders": {
+      "name": {},
+      "team": {}
+    }
+  },
+  "importOtherTeam": "{name}: already in the team {team}, not imported",
+  "@importOtherTeam": {
+    "placeholders": {
+      "name": {},
+      "team": {}
+    }
+  },
+  "importOmittedOtherTeams": "{count} players already in other teams were skipped.",
+  "@importOmittedOtherTeams": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "actaPlayersOtherTeams": "The match report can't be imported: some players are already registered in another team. Fix the report or first remove those players from the other team.",
+  "teamsNoPermission": "Your coach profile doesn't allow creating or editing teams. Ask the club coordinator.",
+  "birthDate": "Date of birth",
+  "clearBirthDate": "Clear date",
+  "playerCode": "Player code",
+  "fieldName": "Name",
+  "fieldTeam": "Team",
+  "fieldAge": "Age",
+  "fieldCategory": "Category",
+  "ageYears": "{years} years",
+  "@ageYears": {
+    "placeholders": {
+      "years": {}
+    }
+  },
+  "compCompetition": "Competition",
+  "compGroup": "Group name",
+  "compTeam": "Team name",
+  "compPoints": "Team points",
+  "sheetSeason": "Season",
+  "sheetMatches": "Matches",
+  "sheetGoals": "Goals",
+  "sheetCards": "Cards",
+  "sheetCalled": "In squad",
+  "sheetStarter": "Starter",
+  "sheetSub": "Sub",
+  "sheetPlayed": "Played",
+  "sheetTotalGoals": "Total goals",
+  "sheetGoalsAvg": "Goals per match",
+  "sheetYellow": "Yellows",
+  "sheetRed": "Reds",
+  "sheetDoubleYellow": "Double yellow",
+  "sheetAssists": "Assists",
+  "sheetMinutesTotal": "Total minutes",
+  "sheetMinutesAvg": "Average minutes",
+  "sheetPhoto": "Player photo",
+  "importCalendar": "Import fixtures",
+  "calendarHint": "Load the full fixture list (link, file, photo or copied text). All your team's matches are imported, played (with result) and upcoming.",
+  "calendarUnreadable": "No match recognised in the text.",
+  "whichTeam": "Your team in the fixtures",
+  "provisionalTime": "Provisional time: {time}",
+  "@provisionalTime": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "calendarSkipped": "Skipping {loaded} already loaded.",
+  "@calendarSkipped": {
+    "placeholders": {
+      "loaded": {}
+    }
+  },
+  "roundName": "Matchday {round}",
+  "@roundName": {
+    "placeholders": {
+      "round": {}
+    }
+  },
+  "importFrom": "Load from",
+  "sourcePaste": "Paste",
+  "sourceFile": "File",
+  "sourceCamera": "Photo",
+  "sourceGallery": "Screenshot",
+  "sourceLink": "Link",
+  "linkTitle": "Fixtures link",
+  "linkLabel": "Page address",
+  "linkLoad": "Load",
+  "importReading": "Reading…",
+  "importErrEmptyClipboard": "No text copied.",
+  "importErrUnsupported": "That file can't be read. Use text, CSV, Excel or an image (for a PDF, take a screenshot).",
+  "importErrNoOcr": "Reading photos only works on mobile or tablet.",
+  "importErrNothing": "No text found.",
+  "importErrNetwork": "The page could not be opened.",
+  "sharedTitle": "Import shared content",
+  "sharedKindRoster": "Player list",
+  "sharedKindCalendar": "Fixtures",
+  "sharedWhichTeam": "Which team?",
+  "sharedNoTeams": "Create a team first to be able to import.",
+  "sharedContinue": "Continue",
+  "pickTeamTitle": "Which is your team?",
+  "pickTeamHelp": "Only that team's matches will be imported; the rest of the fixtures are ignored.",
+  "pickTeamClub": "{club} teams",
+  "@pickTeamClub": {
+    "placeholders": {
+      "club": {}
+    }
+  },
+  "showAllTeams": "Show all teams",
+  "changeTeam": "Change team",
+  "otherCalendar": "Other fixtures",
+  "calendarOfTeam": "{team} fixtures",
+  "@calendarOfTeam": {
+    "placeholders": {
+      "team": {}
+    }
+  },
+  "noPendingMatches": "No new matches to import.",
+  "importActa": "Import match report",
+  "actaHint": "Load the match report: federation link, screenshot or photo, or text copied from the page. Your team's minutes, goals and cards are added.",
+  "actaLinkTitle": "Match report link",
+  "actaUnreadable": "No match report recognised in what was loaded.",
+  "actaOurTeam": "Your team: {team}",
+  "@actaOurTeam": {
+    "placeholders": {
+      "team": {}
+    }
+  },
+  "actaNotThisTeam": "Not this team",
+  "actaOther": "Other report",
+  "actaMatchTitle": "{home} {homeGoals} - {awayGoals} {away}",
+  "@actaMatchTitle": {
+    "placeholders": {
+      "home": {},
+      "homeGoals": {},
+      "awayGoals": {},
+      "away": {}
+    }
+  },
+  "actaRulesRegistered": "Minutes based on the report's substitutions · {periods} × {minutes} min",
+  "@actaRulesRegistered": {
+    "placeholders": {
+      "periods": {},
+      "minutes": {}
+    }
+  },
+  "actaRulesUnlisted": "The report doesn't list substitutions: starters play the whole match and subs {sub} min · {periods} × {minutes} min",
+  "@actaRulesUnlisted": {
+    "placeholders": {
+      "sub": {},
+      "periods": {},
+      "minutes": {}
+    }
+  },
+  "actaNewPlayers": "{count} players not in the squad will be registered: {names}",
+  "@actaNewPlayers": {
+    "placeholders": {
+      "count": {},
+      "names": {}
+    }
+  },
+  "actaUnmatched": "{count} entries in the report mention players who could not be identified and are skipped.",
+  "@actaUnmatched": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "actaCardsApprox": "A photo or text can't tell yellow from red: all cards are treated as yellow.",
+  "actaPending": "Report loaded, pending save. Tap Save to apply it or Cancel to discard it.",
+  "actaReplace": "This match already has a squad or minutes: they will be replaced by those from the report.",
+  "actaOtherDate": "The report's date ({date}) doesn't match the match date. Check it's the right report.",
+  "@actaOtherDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "liveTabField": "Pitch",
+  "liveTabTimeline": "Timeline",
+  "liveMore": "More",
+  "liveUndo": "Undo",
+  "liveNoPlayers": "No players available.",
+  "liveBenchEmpty": "Bench empty",
+  "liveStatGoalsFor": "Goals for",
+  "liveStatGoalsAgainst": "Goals against",
+  "liveStatYellow": "Yellows",
+  "liveStatRed": "Reds",
+  "liveStatSubs": "Subs",
+  "liveStatInjuries": "Injuries",
+  "liveStatsPlayerCol": "PLAYER",
+  "liveStatsMinCol": "MIN",
+  "liveStatsGoalsCol": "G",
+  "liveStatsAssistsCol": "A",
+  "liveStatsCardsCol": "YC",
+  "liveStatsInjuriesCol": "INJ",
+  "liveStatsLegend": "MIN minutes played · G goals · A assists · YC cards (R = sent off) · INJ injuries",
+  "rosterMinutesMark": "{m}'",
+  "@rosterMinutesMark": {
+    "placeholders": {"m": {}}
+  },
+  "rosterFairShare": "Fair share: {m} min per player",
+  "@rosterFairShare": {
+    "placeholders": {"m": {}}
+  },
+  "rosterNoMinutesYet": "No minutes played this season yet.",
+  "rosterMarkInactive": "Mark as inactive",
+  "rosterMarkActive": "Mark as active",
+  "rosterPlayerActions": "Actions for {name}",
+  "@rosterPlayerActions": {
+    "placeholders": {"name": {}}
+  },
+  "rosterEmptyHint": "Add your players one by one or import the whole list at once.",
+  "rosterMinutesLegend": "The bar compares the player's minutes with the team's fair share.",
+  "teamsEmptyHint": "A team brings together its players, matches and statistics.",
+  "teamsSubtitle": "Manage your club's teams",
+  "teamsSearchHint": "Search team or category",
+  "teamsFilterAll": "All",
+  "teamsNoMatch": "No team matches the filters.",
+  "teamsNoCategory": "No category",
+  "teamsFootball": "{n}-a-side",
+  "@teamsFootball": {
+    "placeholders": {"n": {"type": "int"}}
+  },
+  "teamsCount": "{count, plural, =0{No teams} one{1 team} other{{count} teams}}",
+  "@teamsCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamsCategoryCount": "{count, plural, =0{No categories} one{1 category} other{{count} categories}}",
+  "@teamsCategoryCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamsLiveCount": "{count, plural, one{1 playing now} other{{count} playing now}}",
+  "@teamsLiveCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamsRecordLabel": "Won {w}, drawn {d}, lost {l}",
+  "@teamsRecordLabel": {
+    "placeholders": {"w": {"type": "int"}, "d": {"type": "int"}, "l": {"type": "int"}}
+  },
+  "teamPlayersCount": "{count, plural, =0{No players} one{1 player} other{{count} players}}",
+  "@teamPlayersCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamActions": "Actions for {name}",
+  "@teamActions": {
+    "placeholders": {"name": {}}
+  },
+  "teamFormSubtitle": "Team name and category",
+  "teamFormDataTitle": "Team details",
+  "teamFormHintName": "What you call it at the club: U13 A, U17 B…",
+  "teamFormHintCategory": "Select the team's football type (7 or 11).",
+  "back": "Back",
+  "retry": "Retry",
+  "teamsLoadError": "Could not load the teams.",
+  "summaryFinalResult": "Final result",
+  "setupDataTitle": "Match details",
+  "lineupTitle": "Line-up",
+  "startersCount": "{count}/{max} starters",
+  "@startersCount": {
+    "placeholders": {
+      "count": {},
+      "max": {}
+    }
+  },
+  "benchTitle": "Bench",
+  "notCalledTitle": "Not selected",
+  "lineupHint": "Tap a sub to put them on the pitch.",
+  "lineupSwapPrompt": "Choose on the pitch who {name} replaces.",
+  "@lineupSwapPrompt": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "lineupEmpty": "No starters yet. Tap a sub to put them on the pitch.",
+  "sendToBench": "Move to bench",
+  "sendToField": "Put on pitch",
+  "changeNumber": "Change shirt number",
+  "removeFromCallup": "Remove from squad",
+  "callUpPlayer": "Select",
+  "matchSettingsSummary": "{players} players · {periods} × {minutes} min",
+  "@matchSettingsSummary": {
+    "placeholders": {
+      "players": {},
+      "periods": {},
+      "minutes": {}
+    }
+  }
+}

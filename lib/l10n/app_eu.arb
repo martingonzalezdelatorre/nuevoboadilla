@@ -1,0 +1,664 @@
+{
+  "@@locale": "eu",
+  "appTitle": "Banquillo",
+  "teams": "Taldeak",
+  "newTeam": "Talde berria",
+  "editTeam": "Editatu taldea",
+  "teamName": "Taldearen izena",
+  "teamCategory": "Kategoria",
+  "noTeams": "Oraindik ez dago talderik. Sortu lehena.",
+  "roster": "Plantilla",
+  "noPlayers": "Talde honek ez du jokalaririk oraindik.",
+  "newPlayer": "Jokalari berria",
+  "editPlayer": "Editatu jokalaria",
+  "importPlayers": "Inportatu zerrenda",
+  "importHint": "Jokalari bat lerroko: ABIZENAK, IZENA. Dortsala aurrean jar dezakezu; bestela, lehen librea esleituko da. Kargatu zerrenda botoiekin edo idatzi hemen.",
+  "importSkipped": "{name}: badago jada, ez da inportatzen",
+  "@importSkipped": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "importCount": "Inportatu {count}",
+  "@importCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "firstName": "Izena",
+  "lastName": "Abizenak",
+  "number": "Dortsala",
+  "position": "Posizioa (aukerakoa)",
+  "noPosition": "Posiziorik gabe",
+  "active": "Aktibo",
+  "inactive": "Ez-aktibo",
+  "photo": "Argazkia",
+  "choosePhoto": "Aukeratu argazkia",
+  "removePhoto": "Kendu argazkia",
+  "save": "Gorde",
+  "cancel": "Utzi",
+  "delete": "Ezabatu",
+  "required": "Derrigorrezko eremua",
+  "invalidNumber": "Sartu 0 eta 99 arteko zenbaki bat",
+  "duplicateNumber": "{number} dortsala {player}(e)k darabil jada",
+  "@duplicateNumber": {
+    "placeholders": {
+      "number": {},
+      "player": {}
+    }
+  },
+  "confirmDeletePlayer": "{name} ezabatu? Bere historia galduko da.",
+  "@confirmDeletePlayer": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "confirmDeleteTeam": "{name} taldea ezabatu plantilla osoarekin?",
+  "@confirmDeleteTeam": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "playersCount": "{count} jokalari",
+  "@playersCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "matches": "Partidak",
+  "newMatch": "Partida berria",
+  "prepareMatch": "Prestatu partida",
+  "noMatches": "Oraindik ez dago talde honen partidarik.",
+  "opponent": "Arerioa",
+  "dateTime": "Data eta ordua",
+  "home": "Etxekoa",
+  "away": "Kanpokoa",
+  "competition": "Lehiaketa edo jardunaldia",
+  "matchSettings": "Konfigurazioa",
+  "playersOnField": "Jokalariak zelaian",
+  "numPeriods": "Zati kopurua",
+  "periodMinutes": "Minutuak zatiko",
+  "unlimitedSubs": "Aldaketa mugagabeak, berriro sartzeko aukerarekin",
+  "callup": "Deialdia",
+  "calledCount": "{count}/{max} deituta",
+  "@calledCount": {
+    "placeholders": {
+      "count": {},
+      "max": {}
+    }
+  },
+  "callupFull": "Deialdi osoa: gehienez {max} jokalari.",
+  "@callupFull": {
+    "placeholders": {
+      "max": {}
+    }
+  },
+  "issueTooManyCalled": "{actual} jokalari deitu dira eta gehienezkoa {needed} da.",
+  "@issueTooManyCalled": {
+    "placeholders": {
+      "actual": {},
+      "needed": {}
+    }
+  },
+  "starter": "HASIERAKOA",
+  "substitute": "ORDEZKOA",
+  "matchNumber": "Partidako dortsala",
+  "issueNotEnoughCalled": "{actual} jokalari deitu dira eta gutxienez {needed} behar dira.",
+  "@issueNotEnoughCalled": {
+    "placeholders": {
+      "actual": {},
+      "needed": {}
+    }
+  },
+  "issueStartersMismatch": "{actual} hasierako jokalari daude eta {needed} jokalarirekin jokatzen da.",
+  "@issueStartersMismatch": {
+    "placeholders": {
+      "actual": {},
+      "needed": {}
+    }
+  },
+  "issueDuplicateNumber": "{number} dortsala errepikatuta: {players}.",
+  "@issueDuplicateNumber": {
+    "placeholders": {
+      "number": {},
+      "players": {}
+    }
+  },
+  "setupReady": "Partida hasteko prest",
+  "matchLocked": "Partida hasi da jada: prestaketa ezin da editatu.",
+  "statusScheduled": "Programatuta",
+  "statusInProgress": "Jokoan",
+  "statusFinished": "Amaituta",
+  "confirmDeleteMatch": "{opponent} aurkako partida ezabatu?",
+  "@confirmDeleteMatch": {
+    "placeholders": {
+      "opponent": {}
+    }
+  },
+  "noCandidates": "Taldeak ez du jokalari aktiborik. Gehitu itzazu plantillan.",
+  "resetNumber": "Erabili ohiko dortsala",
+  "liveStartMatch": "Hasi partida",
+  "livePause": "Gelditu",
+  "liveResume": "Berrekin",
+  "liveEndPeriod": "Amaitu zatia",
+  "liveStartPeriod": "Hasi {n}. zatia",
+  "@liveStartPeriod": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "liveEndMatch": "Amaitu partida",
+  "confirmEndPeriod": "Zatia amaitu? Ezin da desegin.",
+  "confirmEndMatchLive": "Partida amaitu? Ezin da desegin.",
+  "confirm": "Berretsi",
+  "zoneField": "ZELAIAN",
+  "zoneBench": "BANKUA",
+  "history": "Historia",
+  "undoSub": "Desegin aldaketa",
+  "noEvents": "Oraindik ez dago gertaerarik.",
+  "eventSub": "Irteten da {out} · Sartzen da {inn}",
+  "@eventSub": {
+    "placeholders": {
+      "out": {},
+      "inn": {}
+    }
+  },
+  "editMinute": "Editatu minutua",
+  "minute": "Minutua",
+  "periodLabel": "{n}. zatia",
+  "@periodLabel": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "matchFinishedLabel": "Partida amaituta",
+  "minutesShort": "{m} min",
+  "@minutesShort": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "pickIn": "Aukeratu nor sartzen den",
+  "pickOut": "Aukeratu nor irteten den",
+  "selectedPlayer": "Hautatuta: {name}",
+  "@selectedPlayer": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "statePaused": "GELDITUTA",
+  "stateBreak": "ATSEDENALDIA",
+  "saveAndStart": "Gorde eta hasi",
+  "sentOffLabel": "Kanporatua",
+  "notStartedHint": "Partida ez da oraindik hasi.",
+  "errSetupNotReady": "Prestaketa ez dago prest: berrikusi hasierakoak eta deitutakoak.",
+  "errInvalidPhase": "Ekintza hori ez dago eskuragarri orain.",
+  "errNotInProgress": "Partida ez dago jokoan.",
+  "errPlayerNotOnField": "Jokalari hori ez dago zelaian.",
+  "errPlayerNotAvailable": "Jokalari hori ezin da sartu (kanporatua edo deitu gabea).",
+  "errReentry": "Partida honetan, irteten den jokalaria ezin da berriro sartu.",
+  "errNothingToUndo": "Ez dago desegiteko aldaketarik.",
+  "errUndoNotPossible": "Aldaketa hau ezin da dagoeneko desegin.",
+  "errInvalidMinute": "Minutu hori ez da baliozkoa aldaketa honetarako.",
+  "goalBtn": "Gola",
+  "opponentGoalBtn": "Arerioaren gola",
+  "ownGoalBtn": "Autogola",
+  "cardBtn": "Txartela",
+  "pickScorer": "Nork sartu du?",
+  "pickAssist": "Asistentzia (aukerakoa)",
+  "noAssist": "Asistentziarik gabe",
+  "pickOwnGoal": "Nork sartu du autogola?",
+  "pickCardType": "Txartel mota",
+  "yellowCard": "Horia",
+  "redCard": "Gorria",
+  "pickCardPlayer": "Nori?",
+  "secondYellowRed": "Bigarren horia: kanporatua",
+  "eventGoal": "Gola: {scorer}",
+  "@eventGoal": {
+    "placeholders": {
+      "scorer": {}
+    }
+  },
+  "eventGoalAssist": "Gola: {scorer} (asist. {assist})",
+  "@eventGoalAssist": {
+    "placeholders": {
+      "scorer": {},
+      "assist": {}
+    }
+  },
+  "eventOpponentGoal": "Arerioaren gola",
+  "eventOwnGoal": "Autogola: {player}",
+  "@eventOwnGoal": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "eventYellow": "Horia: {player}",
+  "@eventYellow": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "eventRed": "Gorria: {player}",
+  "@eventRed": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "eventInjury": "Lesioa: {player}",
+  "@eventInjury": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "injuryBtn": "Lesioa",
+  "pickInjuryPlayer": "Nor lesionatu da?",
+  "confirmDeleteEvent": "Gertaera hau ezabatu?",
+  "summary": "Laburpena",
+  "viewSummary": "Ikusi laburpena",
+  "result": "Emaitza",
+  "scorers": "Goleatzaileak",
+  "cardsTitle": "Txartelak",
+  "timelineTitle": "Denbora-lerroa",
+  "minutesTable": "Minutuak jokalariko",
+  "noScorers": "Aldeko golik gabe.",
+  "noCards": "Txartelik gabe.",
+  "ownGoalShort": "a.g.",
+  "stintEnter": "Sartzen da {m}",
+  "@stintEnter": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "stintExit": "Irteten da {m}",
+  "@stintExit": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "stintOngoing": "jokoan",
+  "editMinutesOf": "{name}(r)en minutuak",
+  "@editMinutesOf": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "stintEnterField": "Sartzen da (min)",
+  "stintExitField": "Irteten da (min)",
+  "addStint": "Gehitu tartea",
+  "removeStint": "Kendu tartea",
+  "tapToEditMinutes": "Ukitu taulako jokalari bat bere minutuak zuzentzeko.",
+  "errInvalidStints": "Minutu baliogabeak: irteerak sarreraren ondoren izan behar du, zati berean eta beste tarte batekin gainjarri gabe.",
+  "totalMin": "{m} min",
+  "@totalMin": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "exportPdf": "PDF",
+  "exportImage": "Irudia",
+  "exportCsv": "Minutuen CSV",
+  "savedTo": "Hemen gorde da: {path}",
+  "@savedTo": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "savedGeneric": "Fitxategia gorde edo partekatu da.",
+  "exportError": "Ezin izan da esportatu: {error}",
+  "@exportError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "statsExport": "Esportatu estatistikak",
+  "exportCsvShort": "CSV",
+  "exportJson": "JSON",
+  "statsTitle": "Estatistikak",
+  "seasonStats": "Denboraldiko estatistikak",
+  "colPlayer": "Jokalaria",
+  "colCalled": "DP",
+  "colStarts": "HP",
+  "colMinutes": "Min",
+  "colAvg": "Bat.",
+  "colGoals": "G",
+  "colAssists": "A",
+  "colYellow": "Ho",
+  "colRed": "Go",
+  "statsLegend": "DP: deitutako partidak · HP: hasierako partidak · Min: minutu guztiak · Bat.: minutuak deitutako partidako · G: golak · A: asistentziak · Ho: horiak · Go: gorriak",
+  "noFinishedMatches": "Oraindik ez dago amaitutako partidarik.",
+  "finishedMatchesCount": "{count} partida amaituta",
+  "@finishedMatchesCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "csvNumber": "Dortsala",
+  "csvPlayer": "Jokalaria",
+  "csvRole": "Rola",
+  "csvStints": "Tarteak",
+  "csvMinutes": "Minutuak",
+  "csvGoals": "Golak",
+  "csvAssists": "Asistentziak",
+  "csvYellows": "Horiak",
+  "csvRed": "Gorria",
+  "yes": "Bai",
+  "eventSubShort": "Aldaketa",
+  "matchSingle": "Partida",
+  "settings": "Ezarpenak",
+  "navHome": "Hasiera",
+  "clubNamePrompt": "Sartu klubaren izena",
+  "clubNameHint": "Klubaren izen ofiziala",
+  "clubNameHelp": "Zure kluba identifikatzeko eta partidak eta taldeak iragazteko erabiliko dugu. Ezarpenetan alda dezakezu.",
+  "clubNameContinue": "Jarraitu",
+  "club": "Kluba",
+  "clubNameMin": "Idatzi gutxienez 2 karaktere",
+  "clubCrest": "Ezkutua",
+  "clubCrestPick": "Aukeratu ezkutua",
+  "clubCrestChange": "Aldatu ezkutua",
+  "clubCrestRemove": "Kendu ezkutua",
+  "clubCrestError": "Ezin izan da irudia kargatu",
+  "homeSubtitle": "Zure taldea, zelai ertzean",
+  "appearance": "Itxura",
+  "themeLight": "Argia",
+  "themeDark": "Iluna",
+  "themeSystem": "Sistema",
+  "noMatchesYet": "Oraindik ez dago partidarik.",
+  "noPendingMatch": "Ez dago partida pendienteko bat ere.",
+  "chooseTeam": "Aukeratu taldea",
+  "playerSheet": "Jokalariaren fitxa",
+  "statCalled": "Deialdiak",
+  "statStarts": "Hasierakotasunak",
+  "statMinutes": "Minutuak",
+  "statAverage": "Bat. min.",
+  "statReds": "Gorriak",
+  "matchByMatch": "Partidaz partida",
+  "noPlayerMatches": "Oraindik ez dute deitu amaitutako partida batean ere.",
+  "playedAsStarter": "Hasierakoa",
+  "playedAsSub": "Ordezkoa",
+  "playerExistsInTeam": "{name} alta emanda dago jada {team} taldean",
+  "@playerExistsInTeam": {
+    "placeholders": {
+      "name": {},
+      "team": {}
+    }
+  },
+  "importOtherTeam": "{name}: {team} taldean dago jada, ez da inportatzen",
+  "@importOtherTeam": {
+    "placeholders": {
+      "name": {},
+      "team": {}
+    }
+  },
+  "importOmittedOtherTeams": "{count} jokalari saltatu dira, beste talde batzuetan daudelako jada.",
+  "@importOmittedOtherTeams": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "actaPlayersOtherTeams": "Ezin da akta inportatu: badaude beste talde batean alta emanda dauden jokalariak. Zuzendu akta edo eman baja lehenik jokalari horiei beste taldean.",
+  "teamsNoPermission": "Zure entrenatzaile-profilak ez du uzten taldeak sortzen edo editatzen. Eskatu klubaren koordinatzaileari.",
+  "birthDate": "Jaiotza-data",
+  "clearBirthDate": "Kendu data",
+  "playerCode": "Jokalariaren kodea",
+  "fieldName": "Izena",
+  "fieldTeam": "Taldea",
+  "fieldAge": "Adina",
+  "fieldCategory": "Kategoria",
+  "ageYears": "{years} urte",
+  "@ageYears": {
+    "placeholders": {
+      "years": {}
+    }
+  },
+  "compCompetition": "Lehiaketa",
+  "compGroup": "Multzoaren izena",
+  "compTeam": "Taldearen izena",
+  "compPoints": "Taldearen puntuak",
+  "sheetSeason": "Denboraldia",
+  "sheetMatches": "Partidak",
+  "sheetGoals": "Golak",
+  "sheetCards": "Txartelak",
+  "sheetCalled": "Deituak",
+  "sheetStarter": "Hasierakoa",
+  "sheetSub": "Ordezkoa",
+  "sheetPlayed": "Jokatuak",
+  "sheetTotalGoals": "Gol guztiak",
+  "sheetGoalsAvg": "Golen batez bestekoa partidako",
+  "sheetYellow": "Horiak",
+  "sheetRed": "Gorriak",
+  "sheetDoubleYellow": "Bi horiak",
+  "sheetAssists": "Asistentziak",
+  "sheetMinutesTotal": "Minutu guztiak",
+  "sheetMinutesAvg": "Minutuen batez bestekoa",
+  "sheetPhoto": "Jokalariaren argazkia",
+  "importCalendar": "Inportatu egutegia",
+  "calendarHint": "Kargatu egutegi osoa (esteka, fitxategia, argazkia edo kopiatutako testua). Zure taldearen partida guztiak inportatzen dira, jokatuak (emaitzarekin) eta pendienteak.",
+  "calendarUnreadable": "Ez da partidarik ezagutzen testuan.",
+  "whichTeam": "Zure taldea egutegian",
+  "provisionalTime": "Behin-behineko ordua: {time}",
+  "@provisionalTime": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "calendarSkipped": "{loaded} saltatu dira, kargatuta daudelako jada.",
+  "@calendarSkipped": {
+    "placeholders": {
+      "loaded": {}
+    }
+  },
+  "roundName": "{round}. jardunaldia",
+  "@roundName": {
+    "placeholders": {
+      "round": {}
+    }
+  },
+  "importFrom": "Kargatu hemendik",
+  "sourcePaste": "Itsatsi",
+  "sourceFile": "Fitxategia",
+  "sourceCamera": "Argazkia",
+  "sourceGallery": "Pantaila-argazkia",
+  "sourceLink": "Esteka",
+  "linkTitle": "Egutegiaren esteka",
+  "linkLabel": "Orriaren helbidea",
+  "linkLoad": "Kargatu",
+  "importReading": "Irakurtzen…",
+  "importErrEmptyClipboard": "Ez dago kopiatutako testurik.",
+  "importErrUnsupported": "Fitxategi hori ezin da irakurri. Erabili testua, CSV, Excel edo irudi bat (PDF bada, egin pantaila-argazki bat).",
+  "importErrNoOcr": "Argazkiak irakurtzea mugikorrean edo tabletan soilik dabil.",
+  "importErrNothing": "Ez da testurik aurkitu.",
+  "importErrNetwork": "Ezin izan da orria ireki.",
+  "sharedTitle": "Inportatu partekatutakoa",
+  "sharedKindRoster": "Jokalarien zerrenda",
+  "sharedKindCalendar": "Egutegia",
+  "sharedWhichTeam": "Zein taldetan?",
+  "sharedNoTeams": "Sortu lehenik talde bat inportatu ahal izateko.",
+  "sharedContinue": "Jarraitu",
+  "pickTeamTitle": "Zein da zure taldea?",
+  "pickTeamHelp": "Talde horren partidak soilik inportatuko dira; egutegiaren gainerakoa baztertu egiten da.",
+  "pickTeamClub": "{club} klubaren taldeak",
+  "@pickTeamClub": {
+    "placeholders": {
+      "club": {}
+    }
+  },
+  "showAllTeams": "Ikusi talde guztiak",
+  "changeTeam": "Aldatu taldea",
+  "otherCalendar": "Beste egutegi bat",
+  "calendarOfTeam": "{team} taldearen egutegia",
+  "@calendarOfTeam": {
+    "placeholders": {
+      "team": {}
+    }
+  },
+  "noPendingMatches": "Ez dago inportatzeko partida berririk.",
+  "importActa": "Inportatu akta",
+  "actaHint": "Kargatu partidaren akta: federazioaren esteka, pantaila-argazkia edo argazkia, edo orritik kopiatutako testua. Zure taldearen minutuak, golak eta txartelak gehitzen dira.",
+  "actaLinkTitle": "Aktaren esteka",
+  "actaUnreadable": "Ez da aktarik ezagutzen kargatutakoan.",
+  "actaOurTeam": "Zure taldea: {team}",
+  "@actaOurTeam": {
+    "placeholders": {
+      "team": {}
+    }
+  },
+  "actaNotThisTeam": "Ez da talde hau",
+  "actaOther": "Beste akta bat",
+  "actaMatchTitle": "{home} {homeGoals} - {awayGoals} {away}",
+  "@actaMatchTitle": {
+    "placeholders": {
+      "home": {},
+      "homeGoals": {},
+      "awayGoals": {},
+      "away": {}
+    }
+  },
+  "actaRulesRegistered": "Minutuak aktako aldaketen arabera · {periods} × {minutes} min",
+  "@actaRulesRegistered": {
+    "placeholders": {
+      "periods": {},
+      "minutes": {}
+    }
+  },
+  "actaRulesUnlisted": "Aktak ez ditu aldaketak jasotzen: hasierakoak partida osoan eta ordezkoak {sub} min · {periods} × {minutes} min",
+  "@actaRulesUnlisted": {
+    "placeholders": {
+      "sub": {},
+      "periods": {},
+      "minutes": {}
+    }
+  },
+  "actaNewPlayers": "Plantillan ez dauden {count} jokalariri emango zaie alta: {names}",
+  "@actaNewPlayers": {
+    "placeholders": {
+      "count": {},
+      "names": {}
+    }
+  },
+  "actaUnmatched": "Aktako {count} datuk identifikatu ezin izan diren jokalariak aipatzen dituzte eta saltatu egiten dira.",
+  "@actaUnmatched": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "actaCardsApprox": "Argazki edo testu batekin ez da bereizten horia eta gorria: txartel guztiak horitzat hartzen dira.",
+  "actaPending": "Akta kargatuta, gordetzeko dago. Sakatu Gorde aplikatzeko edo Utzi baztertzeko.",
+  "actaReplace": "Partida honek badu deialdia edo minutuak: aktakoekin ordezkatuko dira.",
+  "actaOtherDate": "Aktaren data ({date}) ez dator bat partidarenarekin. Egiaztatu akta zuzena dela.",
+  "@actaOtherDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "liveTabField": "Zelaia",
+  "liveTabTimeline": "Kronologia",
+  "liveMore": "Gehiago",
+  "liveUndo": "Desegin",
+  "liveNoPlayers": "Ez dago jokalaririk eskuragarri.",
+  "liveBenchEmpty": "Bankua hutsik",
+  "liveStatGoalsFor": "Aldeko golak",
+  "liveStatGoalsAgainst": "Kontrako golak",
+  "liveStatYellow": "Horiak",
+  "liveStatRed": "Gorriak",
+  "liveStatSubs": "Aldaketak",
+  "liveStatInjuries": "Lesioak",
+  "liveStatsPlayerCol": "JOKALARIA",
+  "liveStatsMinCol": "MIN",
+  "liveStatsGoalsCol": "G",
+  "liveStatsAssistsCol": "A",
+  "liveStatsCardsCol": "TX",
+  "liveStatsInjuriesCol": "LES",
+  "liveStatsLegend": "MIN jokatutako minutuak · G golak · A asistentziak · TX txartelak (R = kanporatua) · LES lesioak",
+  "rosterMinutesMark": "{m}'",
+  "@rosterMinutesMark": {
+    "placeholders": {"m": {}}
+  },
+  "rosterFairShare": "Banaketa bidezkoa: {m} min jokalariko",
+  "@rosterFairShare": {
+    "placeholders": {"m": {}}
+  },
+  "rosterNoMinutesYet": "Oraindik ez dago jokatutako minuturik denboraldi honetan.",
+  "rosterMarkInactive": "Markatu ez-aktibo gisa",
+  "rosterMarkActive": "Markatu aktibo gisa",
+  "rosterPlayerActions": "{name}(r)en ekintzak",
+  "@rosterPlayerActions": {
+    "placeholders": {"name": {}}
+  },
+  "rosterEmptyHint": "Gehitu zure jokalariak banan-banan edo inportatu zerrenda batera.",
+  "rosterMinutesLegend": "Barrak jokalariaren minutuak konparatzen ditu taldearen banaketa bidezkoarekin.",
+  "teamsEmptyHint": "Talde batek bere jokalariak, partidak eta estatistikak biltzen ditu.",
+  "teamsSubtitle": "Kudeatu zure klubaren taldeak",
+  "teamsSearchHint": "Bilatu taldea edo kategoria",
+  "teamsFilterAll": "Guztiak",
+  "teamsNoMatch": "Ez dago iragazkiekin bat datorren talderik.",
+  "teamsNoCategory": "Kategoriarik gabe",
+  "teamsFootball": "{n} futbola",
+  "@teamsFootball": {
+    "placeholders": {"n": {"type": "int"}}
+  },
+  "teamsCount": "{count, plural, =0{Talderik gabe} one{Talde 1} other{{count} talde}}",
+  "@teamsCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamsCategoryCount": "{count, plural, =0{Kategoriarik gabe} one{Kategoria 1} other{{count} kategoria}}",
+  "@teamsCategoryCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamsLiveCount": "{count, plural, one{1 orain jokatzen} other{{count} orain jokatzen}}",
+  "@teamsLiveCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamsRecordLabel": "Irabazitakoak {w}, berdinduak {d}, galdutakoak {l}",
+  "@teamsRecordLabel": {
+    "placeholders": {"w": {"type": "int"}, "d": {"type": "int"}, "l": {"type": "int"}}
+  },
+  "teamPlayersCount": "{count, plural, =0{Jokalaririk gabe} one{Jokalari 1} other{{count} jokalari}}",
+  "@teamPlayersCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamActions": "{name}(r)en ekintzak",
+  "@teamActions": {
+    "placeholders": {"name": {}}
+  },
+  "teamFormSubtitle": "Taldearen izena eta kategoria",
+  "teamFormDataTitle": "Taldearen datuak",
+  "teamFormHintName": "Nola deitzen diozu klubean: Haur A, Gazte B…",
+  "teamFormHintCategory": "Markatu taldearen futbol mota (7 edo 11).",
+  "back": "Itzuli",
+  "retry": "Saiatu berriro",
+  "teamsLoadError": "Ezin izan dira taldeak kargatu.",
+  "summaryFinalResult": "Azken emaitza",
+  "setupDataTitle": "Partidaren datuak",
+  "lineupTitle": "Alineazioa",
+  "startersCount": "{count}/{max} hasierako",
+  "@startersCount": {
+    "placeholders": {
+      "count": {},
+      "max": {}
+    }
+  },
+  "benchTitle": "Bankua",
+  "notCalledTitle": "Deitu gabe",
+  "lineupHint": "Ukitu ordezko bat zelaian jartzeko.",
+  "lineupSwapPrompt": "Aukeratu zelaian nor ordezkatzen duen {name}(e)k.",
+  "@lineupSwapPrompt": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "lineupEmpty": "Oraindik ez dago hasierakorik. Ukitu ordezko bat zelaian jartzeko.",
+  "sendToBench": "Pasatu bankura",
+  "sendToField": "Jarri zelaian",
+  "changeNumber": "Aldatu dortsala",
+  "removeFromCallup": "Kendu deialditik",
+  "callUpPlayer": "Deitu",
+  "matchSettingsSummary": "{players} jokalari · {periods} × {minutes} min",
+  "@matchSettingsSummary": {
+    "placeholders": {
+      "players": {},
+      "periods": {},
+      "minutes": {}
+    }
+  }
+}

@@ -1,0 +1,664 @@
+{
+  "@@locale": "gl",
+  "appTitle": "Banquillo",
+  "teams": "Equipos",
+  "newTeam": "Novo equipo",
+  "editTeam": "Editar equipo",
+  "teamName": "Nome do equipo",
+  "teamCategory": "Categoría",
+  "noTeams": "Aínda non hai equipos. Crea o primeiro.",
+  "roster": "Plantel",
+  "noPlayers": "Este equipo aínda non ten xogadores.",
+  "newPlayer": "Novo xogador",
+  "editPlayer": "Editar xogador",
+  "importPlayers": "Importar lista",
+  "importHint": "Un xogador por liña: APELIDOS, NOME. Podes poñer o dorsal diante; se non, asígnase o primeiro libre. Carga a lista cos botóns ou escríbea aquí.",
+  "importSkipped": "{name}: xa está, non se importa",
+  "@importSkipped": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "importCount": "Importar {count}",
+  "@importCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "firstName": "Nome",
+  "lastName": "Apelidos",
+  "number": "Dorsal",
+  "position": "Posición (opcional)",
+  "noPosition": "Sen posición",
+  "active": "Activo",
+  "inactive": "Inactivo",
+  "photo": "Foto",
+  "choosePhoto": "Escoller foto",
+  "removePhoto": "Quitar foto",
+  "save": "Gardar",
+  "cancel": "Cancelar",
+  "delete": "Borrar",
+  "required": "Campo obrigatorio",
+  "invalidNumber": "Introduce un número entre 0 e 99",
+  "duplicateNumber": "O dorsal {number} xa o usa {player}",
+  "@duplicateNumber": {
+    "placeholders": {
+      "number": {},
+      "player": {}
+    }
+  },
+  "confirmDeletePlayer": "Borrar a {name}? Perderase o seu historial.",
+  "@confirmDeletePlayer": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "confirmDeleteTeam": "Borrar o equipo {name} con todo o seu plantel?",
+  "@confirmDeleteTeam": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "playersCount": "{count} xogadores",
+  "@playersCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "matches": "Partidos",
+  "newMatch": "Novo partido",
+  "prepareMatch": "Preparar partido",
+  "noMatches": "Aínda non hai partidos deste equipo.",
+  "opponent": "Rival",
+  "dateTime": "Data e hora",
+  "home": "Local",
+  "away": "Visitante",
+  "competition": "Competición ou xornada",
+  "matchSettings": "Configuración",
+  "playersOnField": "Xogadores no campo",
+  "numPeriods": "Número de partes",
+  "periodMinutes": "Minutos por parte",
+  "unlimitedSubs": "Cambios ilimitados con reentrada",
+  "callup": "Convocatoria",
+  "calledCount": "{count}/{max} convocados",
+  "@calledCount": {
+    "placeholders": {
+      "count": {},
+      "max": {}
+    }
+  },
+  "callupFull": "Convocatoria completa: máximo {max} xogadores.",
+  "@callupFull": {
+    "placeholders": {
+      "max": {}
+    }
+  },
+  "issueTooManyCalled": "Hai {actual} convocados e o máximo é {needed}.",
+  "@issueTooManyCalled": {
+    "placeholders": {
+      "actual": {},
+      "needed": {}
+    }
+  },
+  "starter": "TITULAR",
+  "substitute": "SUPLENTE",
+  "matchNumber": "Dorsal do partido",
+  "issueNotEnoughCalled": "Hai {actual} convocados e necesítanse polo menos {needed}.",
+  "@issueNotEnoughCalled": {
+    "placeholders": {
+      "actual": {},
+      "needed": {}
+    }
+  },
+  "issueStartersMismatch": "Hai {actual} titulares e xógase con {needed}.",
+  "@issueStartersMismatch": {
+    "placeholders": {
+      "actual": {},
+      "needed": {}
+    }
+  },
+  "issueDuplicateNumber": "Dorsal {number} repetido: {players}.",
+  "@issueDuplicateNumber": {
+    "placeholders": {
+      "number": {},
+      "players": {}
+    }
+  },
+  "setupReady": "Partido listo para comezar",
+  "matchLocked": "Este partido xa comezou: a preparación non se pode editar.",
+  "statusScheduled": "Programado",
+  "statusInProgress": "En xogo",
+  "statusFinished": "Rematado",
+  "confirmDeleteMatch": "Borrar o partido contra {opponent}?",
+  "@confirmDeleteMatch": {
+    "placeholders": {
+      "opponent": {}
+    }
+  },
+  "noCandidates": "O equipo non ten xogadores activos. Engádeos no plantel.",
+  "resetNumber": "Usar dorsal habitual",
+  "liveStartMatch": "Comezar partido",
+  "livePause": "Pausar",
+  "liveResume": "Reanudar",
+  "liveEndPeriod": "Rematar parte",
+  "liveStartPeriod": "Comezar {n}ª parte",
+  "@liveStartPeriod": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "liveEndMatch": "Rematar partido",
+  "confirmEndPeriod": "Rematar a parte? Non se pode desfacer.",
+  "confirmEndMatchLive": "Rematar o partido? Non se pode desfacer.",
+  "confirm": "Confirmar",
+  "zoneField": "NO CAMPO",
+  "zoneBench": "BANQUILLO",
+  "history": "Historial",
+  "undoSub": "Desfacer cambio",
+  "noEvents": "Aínda non hai eventos.",
+  "eventSub": "Sae {out} · Entra {inn}",
+  "@eventSub": {
+    "placeholders": {
+      "out": {},
+      "inn": {}
+    }
+  },
+  "editMinute": "Editar minuto",
+  "minute": "Minuto",
+  "periodLabel": "{n}ª parte",
+  "@periodLabel": {
+    "placeholders": {
+      "n": {}
+    }
+  },
+  "matchFinishedLabel": "Partido rematado",
+  "minutesShort": "{m} min",
+  "@minutesShort": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "pickIn": "Escolle quen entra",
+  "pickOut": "Escolle quen sae",
+  "selectedPlayer": "Seleccionado: {name}",
+  "@selectedPlayer": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "statePaused": "EN PAUSA",
+  "stateBreak": "DESCANSO",
+  "saveAndStart": "Gardar e comezar",
+  "sentOffLabel": "Expulsado",
+  "notStartedHint": "O partido aínda non comezou.",
+  "errSetupNotReady": "A preparación non está lista: revisa titulares e convocados.",
+  "errInvalidPhase": "Esa acción non está dispoñible agora.",
+  "errNotInProgress": "O partido non está en xogo.",
+  "errPlayerNotOnField": "Ese xogador non está no campo.",
+  "errPlayerNotAvailable": "Ese xogador non pode entrar (expulsado ou non convocado).",
+  "errReentry": "Neste partido un xogador que sae non pode volver entrar.",
+  "errNothingToUndo": "Non hai cambios que desfacer.",
+  "errUndoNotPossible": "Este cambio xa non se pode desfacer.",
+  "errInvalidMinute": "Ese minuto non é válido para este cambio.",
+  "goalBtn": "Gol",
+  "opponentGoalBtn": "Gol rival",
+  "ownGoalBtn": "Autogol",
+  "cardBtn": "Tarxeta",
+  "pickScorer": "Quen marcou?",
+  "pickAssist": "Asistencia (opcional)",
+  "noAssist": "Sen asistencia",
+  "pickOwnGoal": "Quen marcou en propia porta?",
+  "pickCardType": "Tipo de tarxeta",
+  "yellowCard": "Amarela",
+  "redCard": "Vermella",
+  "pickCardPlayer": "A quen?",
+  "secondYellowRed": "Segunda amarela: expulsado",
+  "eventGoal": "Gol: {scorer}",
+  "@eventGoal": {
+    "placeholders": {
+      "scorer": {}
+    }
+  },
+  "eventGoalAssist": "Gol: {scorer} (asist. {assist})",
+  "@eventGoalAssist": {
+    "placeholders": {
+      "scorer": {},
+      "assist": {}
+    }
+  },
+  "eventOpponentGoal": "Gol do rival",
+  "eventOwnGoal": "Autogol: {player}",
+  "@eventOwnGoal": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "eventYellow": "Amarela: {player}",
+  "@eventYellow": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "eventRed": "Vermella: {player}",
+  "@eventRed": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "eventInjury": "Lesión: {player}",
+  "@eventInjury": {
+    "placeholders": {
+      "player": {}
+    }
+  },
+  "injuryBtn": "Lesión",
+  "pickInjuryPlayer": "Quen se lesionou?",
+  "confirmDeleteEvent": "Borrar este evento?",
+  "summary": "Resumo",
+  "viewSummary": "Ver resumo",
+  "result": "Resultado",
+  "scorers": "Goleadores",
+  "cardsTitle": "Tarxetas",
+  "timelineTitle": "Liña do tempo",
+  "minutesTable": "Minutos por xogador",
+  "noScorers": "Sen goles a favor.",
+  "noCards": "Sen tarxetas.",
+  "ownGoalShort": "a.g.",
+  "stintEnter": "Entra {m}",
+  "@stintEnter": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "stintExit": "Sae {m}",
+  "@stintExit": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "stintOngoing": "en xogo",
+  "editMinutesOf": "Minutos de {name}",
+  "@editMinutesOf": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "stintEnterField": "Entra (min)",
+  "stintExitField": "Sae (min)",
+  "addStint": "Engadir tramo",
+  "removeStint": "Quitar tramo",
+  "tapToEditMinutes": "Toca un xogador da táboa para corrixir os seus minutos.",
+  "errInvalidStints": "Minutos non válidos: a saída debe ser posterior á entrada, dentro da mesma parte e sen solapar outro tramo.",
+  "totalMin": "{m} min",
+  "@totalMin": {
+    "placeholders": {
+      "m": {}
+    }
+  },
+  "exportPdf": "PDF",
+  "exportImage": "Imaxe",
+  "exportCsv": "CSV de minutos",
+  "savedTo": "Gardado en {path}",
+  "@savedTo": {
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "savedGeneric": "Ficheiro gardado ou compartido.",
+  "exportError": "Non se puido exportar: {error}",
+  "@exportError": {
+    "placeholders": {
+      "error": {}
+    }
+  },
+  "statsExport": "Exportar estatísticas",
+  "exportCsvShort": "CSV",
+  "exportJson": "JSON",
+  "statsTitle": "Estatísticas",
+  "seasonStats": "Estatísticas da tempada",
+  "colPlayer": "Xogador",
+  "colCalled": "PC",
+  "colStarts": "PT",
+  "colMinutes": "Min",
+  "colAvg": "Media",
+  "colGoals": "G",
+  "colAssists": "A",
+  "colYellow": "Am",
+  "colRed": "V",
+  "statsLegend": "PC: partidos convocado · PT: titularidades · Min: minutos totais · Media: minutos por partido convocado · G: goles · A: asistencias · Am: amarelas · V: vermellas",
+  "noFinishedMatches": "Aínda non hai partidos rematados.",
+  "finishedMatchesCount": "{count} partidos rematados",
+  "@finishedMatchesCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "csvNumber": "Dorsal",
+  "csvPlayer": "Xogador",
+  "csvRole": "Rol",
+  "csvStints": "Tramos",
+  "csvMinutes": "Minutos",
+  "csvGoals": "Goles",
+  "csvAssists": "Asistencias",
+  "csvYellows": "Amarelas",
+  "csvRed": "Vermella",
+  "yes": "Si",
+  "eventSubShort": "Cambio",
+  "matchSingle": "Partido",
+  "settings": "Axustes",
+  "navHome": "Inicio",
+  "clubNamePrompt": "Introduza o nome do club",
+  "clubNameHint": "Nome oficial do club",
+  "clubNameHelp": "Usarémolo para identificar o teu club e filtrar partidos e equipos. Poderás cambialo en Axustes.",
+  "clubNameContinue": "Continuar",
+  "club": "Club",
+  "clubNameMin": "Escribe polo menos 2 caracteres",
+  "clubCrest": "Escudo",
+  "clubCrestPick": "Escoller escudo",
+  "clubCrestChange": "Cambiar escudo",
+  "clubCrestRemove": "Quitar escudo",
+  "clubCrestError": "Non se puido cargar a imaxe",
+  "homeSubtitle": "O teu equipo, na banda",
+  "appearance": "Aparencia",
+  "themeLight": "Claro",
+  "themeDark": "Escuro",
+  "themeSystem": "Sistema",
+  "noMatchesYet": "Aínda non hai partidos.",
+  "noPendingMatch": "Non hai ningún partido pendente.",
+  "chooseTeam": "Escoller equipo",
+  "playerSheet": "Ficha do xogador",
+  "statCalled": "Convocatorias",
+  "statStarts": "Titularidades",
+  "statMinutes": "Minutos",
+  "statAverage": "Media min.",
+  "statReds": "Vermellas",
+  "matchByMatch": "Partido a partido",
+  "noPlayerMatches": "Aínda non foi convocado en ningún partido rematado.",
+  "playedAsStarter": "Titular",
+  "playedAsSub": "Suplente",
+  "playerExistsInTeam": "{name} xa está dado de alta no equipo {team}",
+  "@playerExistsInTeam": {
+    "placeholders": {
+      "name": {},
+      "team": {}
+    }
+  },
+  "importOtherTeam": "{name}: xa está no equipo {team}, non se importa",
+  "@importOtherTeam": {
+    "placeholders": {
+      "name": {},
+      "team": {}
+    }
+  },
+  "importOmittedOtherTeams": "Omitíronse {count} xogadores que xa están noutros equipos.",
+  "@importOmittedOtherTeams": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "actaPlayersOtherTeams": "Non se pode importar a acta: hai xogadores que xa están dados de alta noutro equipo. Corrixe a acta ou dá de baixa antes eses xogadores no outro equipo.",
+  "teamsNoPermission": "O teu perfil de adestrador non permite crear nin editar equipos. Pídello ao coordinador do club.",
+  "birthDate": "Data de nacemento",
+  "clearBirthDate": "Quitar data",
+  "playerCode": "Código de xogador",
+  "fieldName": "Nome",
+  "fieldTeam": "Equipo",
+  "fieldAge": "Idade",
+  "fieldCategory": "Categoría",
+  "ageYears": "{years} anos",
+  "@ageYears": {
+    "placeholders": {
+      "years": {}
+    }
+  },
+  "compCompetition": "Competición",
+  "compGroup": "Nome do grupo",
+  "compTeam": "Nome do equipo",
+  "compPoints": "Puntos do equipo",
+  "sheetSeason": "Tempada",
+  "sheetMatches": "Partidos",
+  "sheetGoals": "Goles",
+  "sheetCards": "Tarxetas",
+  "sheetCalled": "Convocados",
+  "sheetStarter": "Titular",
+  "sheetSub": "Suplente",
+  "sheetPlayed": "Xogados",
+  "sheetTotalGoals": "Total de goles",
+  "sheetGoalsAvg": "Media de goles por partido",
+  "sheetYellow": "Amarelas",
+  "sheetRed": "Vermellas",
+  "sheetDoubleYellow": "Dobre amarela",
+  "sheetAssists": "Asistencias",
+  "sheetMinutesTotal": "Minutos totais",
+  "sheetMinutesAvg": "Media de minutos",
+  "sheetPhoto": "Foto do xogador",
+  "importCalendar": "Importar calendario",
+  "calendarHint": "Carga o calendario completo (ligazón, ficheiro, foto ou texto copiado). Impórtanse todos os partidos do teu equipo, xogados (co seu resultado) e pendentes.",
+  "calendarUnreadable": "Non se recoñece ningún partido no texto.",
+  "whichTeam": "O teu equipo no calendario",
+  "provisionalTime": "Hora provisional: {time}",
+  "@provisionalTime": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "calendarSkipped": "Omítense {loaded} xa cargados.",
+  "@calendarSkipped": {
+    "placeholders": {
+      "loaded": {}
+    }
+  },
+  "roundName": "Xornada {round}",
+  "@roundName": {
+    "placeholders": {
+      "round": {}
+    }
+  },
+  "importFrom": "Cargar desde",
+  "sourcePaste": "Pegar",
+  "sourceFile": "Ficheiro",
+  "sourceCamera": "Foto",
+  "sourceGallery": "Captura",
+  "sourceLink": "Ligazón",
+  "linkTitle": "Ligazón do calendario",
+  "linkLabel": "Enderezo da páxina",
+  "linkLoad": "Cargar",
+  "importReading": "Lendo…",
+  "importErrEmptyClipboard": "Non hai texto copiado.",
+  "importErrUnsupported": "Non se sabe ler ese ficheiro. Usa texto, CSV, Excel ou unha imaxe (se é un PDF, fai unha captura).",
+  "importErrNoOcr": "Ler fotos só funciona no móbil ou na tablet.",
+  "importErrNothing": "Non se atopou texto.",
+  "importErrNetwork": "Non se puido abrir a páxina.",
+  "sharedTitle": "Importar o compartido",
+  "sharedKindRoster": "Lista de xogadores",
+  "sharedKindCalendar": "Calendario",
+  "sharedWhichTeam": "En que equipo?",
+  "sharedNoTeams": "Crea primeiro un equipo para poder importar.",
+  "sharedContinue": "Continuar",
+  "pickTeamTitle": "Cal é o teu equipo?",
+  "pickTeamHelp": "Só se importarán os partidos dese equipo; o resto do calendario ignórase.",
+  "pickTeamClub": "Equipos de {club}",
+  "@pickTeamClub": {
+    "placeholders": {
+      "club": {}
+    }
+  },
+  "showAllTeams": "Ver todos os equipos",
+  "changeTeam": "Cambiar equipo",
+  "otherCalendar": "Outro calendario",
+  "calendarOfTeam": "Calendario de {team}",
+  "@calendarOfTeam": {
+    "placeholders": {
+      "team": {}
+    }
+  },
+  "noPendingMatches": "Non hai partidos novos que importar.",
+  "importActa": "Importar acta",
+  "actaHint": "Carga a acta do partido: ligazón da federación, captura ou foto, ou texto copiado da páxina. Incorpóranse os minutos, goles e tarxetas do teu equipo.",
+  "actaLinkTitle": "Ligazón da acta",
+  "actaUnreadable": "Non se recoñece unha acta no cargado.",
+  "actaOurTeam": "O teu equipo: {team}",
+  "@actaOurTeam": {
+    "placeholders": {
+      "team": {}
+    }
+  },
+  "actaNotThisTeam": "Non é este equipo",
+  "actaOther": "Outra acta",
+  "actaMatchTitle": "{home} {homeGoals} - {awayGoals} {away}",
+  "@actaMatchTitle": {
+    "placeholders": {
+      "home": {},
+      "homeGoals": {},
+      "awayGoals": {},
+      "away": {}
+    }
+  },
+  "actaRulesRegistered": "Minutos segundo os cambios da acta · {periods} × {minutes} min",
+  "@actaRulesRegistered": {
+    "placeholders": {
+      "periods": {},
+      "minutes": {}
+    }
+  },
+  "actaRulesUnlisted": "A acta non anota os cambios: titulares todo o partido e suplentes {sub} min · {periods} × {minutes} min",
+  "@actaRulesUnlisted": {
+    "placeholders": {
+      "sub": {},
+      "periods": {},
+      "minutes": {}
+    }
+  },
+  "actaNewPlayers": "Daranse de alta {count} xogadores que non están no plantel: {names}",
+  "@actaNewPlayers": {
+    "placeholders": {
+      "count": {},
+      "names": {}
+    }
+  },
+  "actaUnmatched": "{count} datos da acta citan a xogadores que non se puideron identificar e omítense.",
+  "@actaUnmatched": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "actaCardsApprox": "Cunha foto ou texto non se distingue a amarela da vermella: todas as tarxetas tómanse como amarelas.",
+  "actaPending": "Acta cargada, pendente de gardar. Preme Gardar para aplicala ou Cancelar para descartala.",
+  "actaReplace": "Este partido xa ten convocatoria ou minutos: substituiranse polos da acta.",
+  "actaOtherDate": "A data da acta ({date}) non coincide coa do partido. Comproba que é a acta correcta.",
+  "@actaOtherDate": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "liveTabField": "Campo",
+  "liveTabTimeline": "Cronoloxía",
+  "liveMore": "Máis",
+  "liveUndo": "Desfacer",
+  "liveNoPlayers": "Non hai xogadores dispoñibles.",
+  "liveBenchEmpty": "Banquillo baleiro",
+  "liveStatGoalsFor": "Goles a favor",
+  "liveStatGoalsAgainst": "Goles en contra",
+  "liveStatYellow": "Amarelas",
+  "liveStatRed": "Vermellas",
+  "liveStatSubs": "Cambios",
+  "liveStatInjuries": "Lesións",
+  "liveStatsPlayerCol": "XOGADOR",
+  "liveStatsMinCol": "MIN",
+  "liveStatsGoalsCol": "G",
+  "liveStatsAssistsCol": "A",
+  "liveStatsCardsCol": "TA",
+  "liveStatsInjuriesCol": "LES",
+  "liveStatsLegend": "MIN minutos xogados · G goles · A asistencias · TA tarxetas (V = expulsado) · LES lesións",
+  "rosterMinutesMark": "{m}'",
+  "@rosterMinutesMark": {
+    "placeholders": {"m": {}}
+  },
+  "rosterFairShare": "Reparto xusto: {m} min por xogador",
+  "@rosterFairShare": {
+    "placeholders": {"m": {}}
+  },
+  "rosterNoMinutesYet": "Aínda non hai minutos xogados esta tempada.",
+  "rosterMarkInactive": "Marcar como inactivo",
+  "rosterMarkActive": "Marcar como activo",
+  "rosterPlayerActions": "Accións de {name}",
+  "@rosterPlayerActions": {
+    "placeholders": {"name": {}}
+  },
+  "rosterEmptyHint": "Engade os teus xogadores un a un ou importa a lista de vez.",
+  "rosterMinutesLegend": "A barra compara os minutos do xogador co reparto xusto do equipo.",
+  "teamsEmptyHint": "Un equipo reúne os seus xogadores, partidos e estatísticas.",
+  "teamsSubtitle": "Xestiona os equipos do teu club",
+  "teamsSearchHint": "Buscar equipo ou categoría",
+  "teamsFilterAll": "Todos",
+  "teamsNoMatch": "Ningún equipo coincide cos filtros.",
+  "teamsNoCategory": "Sen categoría",
+  "teamsFootball": "Fútbol {n}",
+  "@teamsFootball": {
+    "placeholders": {"n": {"type": "int"}}
+  },
+  "teamsCount": "{count, plural, =0{Sen equipos} one{1 equipo} other{{count} equipos}}",
+  "@teamsCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamsCategoryCount": "{count, plural, =0{Sen categorías} one{1 categoría} other{{count} categorías}}",
+  "@teamsCategoryCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamsLiveCount": "{count, plural, one{1 xogando agora} other{{count} xogando agora}}",
+  "@teamsLiveCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamsRecordLabel": "Gañados {w}, empatados {d}, perdidos {l}",
+  "@teamsRecordLabel": {
+    "placeholders": {"w": {"type": "int"}, "d": {"type": "int"}, "l": {"type": "int"}}
+  },
+  "teamPlayersCount": "{count, plural, =0{Sen xogadores} one{1 xogador} other{{count} xogadores}}",
+  "@teamPlayersCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "teamActions": "Accións de {name}",
+  "@teamActions": {
+    "placeholders": {"name": {}}
+  },
+  "teamFormSubtitle": "Nome e categoría do equipo",
+  "teamFormDataTitle": "Datos do equipo",
+  "teamFormHintName": "Como lle chamas no club: Infantil A, Xuvenil B…",
+  "teamFormHintCategory": "Marca o tipo de fútbol (7 ou 11) do equipo.",
+  "back": "Volver",
+  "retry": "Reintentar",
+  "teamsLoadError": "Non se puideron cargar os equipos.",
+  "summaryFinalResult": "Resultado final",
+  "setupDataTitle": "Datos do partido",
+  "lineupTitle": "Aliñación",
+  "startersCount": "{count}/{max} titulares",
+  "@startersCount": {
+    "placeholders": {
+      "count": {},
+      "max": {}
+    }
+  },
+  "benchTitle": "Banquillo",
+  "notCalledTitle": "Sen convocar",
+  "lineupHint": "Toca un suplente para poñelo no campo.",
+  "lineupSwapPrompt": "Escolle no campo a quen substitúe {name}.",
+  "@lineupSwapPrompt": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "lineupEmpty": "Aínda non hai titulares. Toca un suplente para poñelo no campo.",
+  "sendToBench": "Pasar ao banquillo",
+  "sendToField": "Poñer no campo",
+  "changeNumber": "Cambiar dorsal",
+  "removeFromCallup": "Quitar da convocatoria",
+  "callUpPlayer": "Convocar",
+  "matchSettingsSummary": "{players} xogadores · {periods} × {minutes} min",
+  "@matchSettingsSummary": {
+    "placeholders": {
+      "players": {},
+      "periods": {},
+      "minutes": {}
+    }
+  }
+}
