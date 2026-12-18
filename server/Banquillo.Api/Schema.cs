@@ -83,6 +83,18 @@ public class Player
     public string? Position { get; set; }
 }
 
+/// Cuerpo técnico de un equipo según la federación: entrenador, segundos
+/// entrenadores y delegados. No son cuentas de la app.
+public class StaffMember
+{
+    public Guid Id { get; set; }
+    public Guid ClubId { get; set; }
+    public Guid TeamId { get; set; }
+    public string Name { get; set; } = "";
+    /// coach | assistant | delegate
+    public string Role { get; set; } = "";
+}
+
 public class Match
 {
     public Guid Id { get; set; }
@@ -129,6 +141,7 @@ public class Schema(DbContextOptions<Schema> options) : DbContext(options)
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<TeamTrainer> TeamTrainers => Set<TeamTrainer>();
     public DbSet<Player> Players => Set<Player>();
+    public DbSet<StaffMember> Staff => Set<StaffMember>();
     public DbSet<Match> Matches => Set<Match>();
     public DbSet<LineupPlayer> LineupPlayers => Set<LineupPlayer>();
 
@@ -266,6 +279,22 @@ public class Schema(DbContextOptions<Schema> options) : DbContext(options)
             e.HasOne<Team>().WithMany().HasForeignKey(p => new { p.ClubId, p.TeamId })
                 .HasPrincipalKey(t => new { t.ClubId, t.Id })
                 .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_players_team");
+        });
+
+        model.Entity<StaffMember>(e =>
+        {
+            e.ToTable("team_staff", t => t.HasCheckConstraint("ck_team_staff_role",
+                "role IN (N'coach', N'assistant', N'delegate')"));
+            e.HasKey(s => s.Id).HasName("pk_team_staff");
+            e.HasIndex(s => new { s.ClubId, s.TeamId }).HasDatabaseName("ix_team_staff_team");
+            e.Property(s => s.Id).HasColumnName("id").HasDefaultValueSql("NEWID()");
+            e.Property(s => s.ClubId).HasColumnName("club_id");
+            e.Property(s => s.TeamId).HasColumnName("team_id");
+            e.Property(s => s.Name).HasColumnName("name").HasMaxLength(200);
+            e.Property(s => s.Role).HasColumnName("role").HasMaxLength(20);
+            e.HasOne<Team>().WithMany().HasForeignKey(s => new { s.ClubId, s.TeamId })
+                .HasPrincipalKey(t => new { t.ClubId, t.Id })
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_team_staff_team");
         });
 
         model.Entity<Match>(e =>

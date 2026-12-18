@@ -13,6 +13,7 @@ import 'package:banquillo_admin/data/models.dart';
 import 'package:banquillo_admin/data/providers.dart';
 import 'package:banquillo_admin/ui/shell.dart' show tabsFor;
 import 'package:banquillo_admin/ui/team_page.dart' show TeamTab, teamTabsFor;
+import 'package:banquillo_admin/ui/acta_import_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,6 +81,12 @@ class FakeRepo implements AdminRepository {
     RosterPlayer(id: 'j1', firstName: 'Mario', lastName: 'Sanz', number: 7),
   ];
   String page = '';
+  final updated = <RosterPlayer>[];
+  List<StaffMember> staff = const [];
+  @override
+  Future<List<StaffMember>> listStaff(String teamId) async => staff;
+  @override
+  Future<void> saveStaff(String teamId, List<StaffMember> s) async => staff = s;
   @override
   Future<List<RosterPlayer>> listPlayers(String teamId) async => roster;
 
@@ -92,7 +99,7 @@ class FakeRepo implements AdminRepository {
   }
 
   @override
-  Future<void> updatePlayer(RosterPlayer player) async {}
+  Future<void> updatePlayer(RosterPlayer player) async => updated.add(player);
   @override
   Future<void> deletePlayer(String id) async {}
   @override
@@ -984,6 +991,68 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(repo.roster.length, 1 + acta.home.players.length);
   });
+  testWidgets('importar un acta guarda el resultado y actualiza los dorsales', (
+    t,
+  ) async {
+    final repo = FakeRepo(role: 'club_admin')
+      ..page = File('../test/fixtures/rffm_acta_juvenil.html')
+          .readAsStringSync()
+      ..roster = const [
+        RosterPlayer(
+          id: 'j1',
+          firstName: 'Pablo',
+          lastName: 'Monreal Roberto',
+          number: 1,
+        ),
+      ];
+    final acta = readActa(repo.page)!;
+    final match = MatchInfo(
+      id: 'm1',
+      teamId: 't1',
+      opponent: acta.away.team,
+      date: DateTime(2026, 11, 29, 13, 40),
+      isHome: true,
+      status: MatchStatus.scheduled,
+      period: 0,
+      ourScore: 0,
+      rivalScore: 0,
+      clockSeconds: 0,
+      paused: false,
+      updatedAt: DateTime(2026, 11, 29),
+    );
+    t.view.physicalSize = const Size(1280, 1500);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [repositoryProvider.overrideWithValue(repo)],
+        child: MaterialApp(
+          home: Builder(
+            builder: (c) => TextButton(
+              onPressed: () => showActaImport(c, match: match),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('abrir'));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.enterText(find.byType(TextField).first, 'https://www.rffm.es/acta');
+    await t.tap(find.byTooltip('Leer acta'));
+    await t.pump(const Duration(seconds: 1));
+    expect(
+      find.textContaining('Se actualizará el dorsal de 1 jugadores'),
+      findsOneWidget,
+    );
+    await t.tap(find.text('Guardar acta'));
+    await t.pump(const Duration(seconds: 1));
+    final ours = acta.home;
+    expect(repo.actasApplied.single, 'm1:${ours.score}-${acta.away.score}');
+    expect(repo.updated.single.id, 'j1');
+    expect(repo.updated.single.number, 25);
+  });
+
   testWidgets('importa la lista de jugadores de la página de un equipo', (
     t,
   ) async {
@@ -995,9 +1064,14 @@ void main() {
     );
     await t.tap(find.byTooltip('Cargar enlace'));
     await t.pump(const Duration(seconds: 1));
-    await t.tap(find.text('Importar 2'));
+    await t.tap(find.text('Importar 2 y cuerpo técnico'));
     await t.pump(const Duration(seconds: 1));
     expect(repo.roster.length, 1 + 2);
+    expect(repo.staff.map((s) => '${s.role}:${s.name}'), [
+      'coach:RUIZ CRISTOBAL, CARLOS',
+      'assistant:PEREZ LOPEZ, ANA',
+      'delegate:RUIZ CRISTOBAL, CARLOS',
+    ]);
   });
 }
 
@@ -1009,6 +1083,15 @@ final _teamPage =
         'pageProps': {
           'team': {
             'codigo_club': 334015,
+            'tecnicos_equipo': [
+              {'cod_tecnico': '9', 'nombre': 'RUIZ CRISTOBAL, CARLOS'},
+            ],
+            'auxiliares_equipo': [
+              {'cod_tecnico': '8', 'nombre': 'PEREZ LOPEZ, ANA'},
+            ],
+            'delegados_equipo': [
+              {'cod_delegado': '7', 'nombre': 'RUIZ CRISTOBAL, CARLOS'},
+            ],
             'jugadores_equipo': [
               {'cod_jugador': '1', 'nombre': 'ALMENAR PEIQUE, GAEL'},
               {'cod_jugador': '2', 'nombre': 'SANZ ROMERO, MARIO'},

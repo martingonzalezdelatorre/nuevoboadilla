@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'models.dart';
+
 /// Un equipo de la página de un club de la federación (rffm.es).
 class FederationTeam {
   const FederationTeam({
@@ -44,6 +46,7 @@ class FederationPage {
     this.teams = const [],
     this.clubCode,
     this.players = const [],
+    this.staff = const [],
   });
 
   /// Equipos del club, si la página es la de un club.
@@ -55,6 +58,9 @@ class FederationPage {
   /// Jugadores del equipo («APELLIDOS, NOMBRE»), si la página es la de un
   /// equipo. La federación no da su dorsal.
   final List<String> players;
+
+  /// Entrenador, segundos entrenadores y delegados del equipo.
+  final List<StaffMember> staff;
 }
 
 final _nextData = RegExp(
@@ -106,10 +112,24 @@ FederationPage parseFederationPage(String html) {
       if (name.isNotEmpty) players.add(name);
     }
   }
+  final staff = <StaffMember>[];
+  for (final (key, role) in const [
+    ('tecnicos_equipo', 'coach'),
+    ('auxiliares_equipo', 'assistant'),
+    ('delegados_equipo', 'delegate'),
+  ]) {
+    final list = team[key];
+    if (list is! List) continue;
+    for (final e in list) {
+      final name = '${_map(e)['nombre'] ?? ''}'.trim();
+      if (name.isNotEmpty) staff.add(StaffMember(name: name, role: role));
+    }
+  }
   final club = team['codigo_club'];
   return FederationPage(
     teams: teams,
     players: players,
+    staff: staff,
     clubCode: club == null || '$club'.isEmpty ? null : '$club',
   );
 }

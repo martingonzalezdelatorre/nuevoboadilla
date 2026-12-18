@@ -26,6 +26,13 @@ public record CategoryRow
 }
 public record PlayerInput(string? FirstName, string? LastName, int Number, string? Position);
 public record FederationPage(string? Url);
+public record StaffInput(string? Name, string? Role);
+public record StaffRow
+{
+    public Guid Id { get; init; }
+    public string Name { get; init; } = "";
+    public string Role { get; init; } = "";
+}
 
 public record PlayerRow
 {

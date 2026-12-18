@@ -657,6 +657,8 @@ class _TrainersTabState extends ConsumerState<_TrainersTab> {
               const SizedBox(height: BqSpace.sm),
             ],
           const SizedBox(height: BqSpace.md),
+          _StaffSection(team: widget.team),
+          const SizedBox(height: BqSpace.md),
           if (free.isEmpty)
             Text(
               trainers.isEmpty
@@ -704,6 +706,34 @@ class _TrainersTabState extends ConsumerState<_TrainersTab> {
         ],
       );
     });
+  }
+}
+
+/// Cuerpo técnico que figura en la federación (entrenador, segundos
+/// entrenadores y delegados); se carga al importar la ficha del equipo.
+class _StaffSection extends ConsumerWidget {
+  const _StaffSection({required this.team});
+  final Team team;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final staff = ref.watch(staffProvider(team.id)).value ?? const [];
+    if (staff.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const TeamSectionTitle('Cuerpo técnico (federación)'),
+        const SizedBox(height: BqSpace.md),
+        for (final s in staff) ...[
+          _PersonTile(
+            name: s.name,
+            detail: s.roleLabel,
+            category: team.category,
+          ),
+          const SizedBox(height: BqSpace.sm),
+        ],
+      ],
+    );
   }
 }
 

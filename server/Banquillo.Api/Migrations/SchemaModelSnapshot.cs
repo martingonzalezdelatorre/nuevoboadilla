@@ -415,6 +415,46 @@ namespace Banquillo.Api.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("Banquillo.Api.StaffMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.Property<Guid>("ClubId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("club_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("role");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("team_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_team_staff");
+
+                    b.HasIndex("ClubId", "TeamId")
+                        .HasDatabaseName("ix_team_staff_team");
+
+                    b.ToTable("team_staff", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_team_staff_role", "role IN (N'coach', N'assistant', N'delegate')");
+                        });
+                });
+
             modelBuilder.Entity("Banquillo.Api.Team", b =>
                 {
                     b.Property<Guid>("Id")
@@ -533,6 +573,17 @@ namespace Banquillo.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_refresh_user");
+                });
+
+            modelBuilder.Entity("Banquillo.Api.StaffMember", b =>
+                {
+                    b.HasOne("Banquillo.Api.Team", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId", "TeamId")
+                        .HasPrincipalKey("ClubId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_team_staff_team");
                 });
 
             modelBuilder.Entity("Banquillo.Api.Team", b =>

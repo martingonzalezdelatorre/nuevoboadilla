@@ -61,6 +61,12 @@ abstract class AdminRepository {
   Future<void> updatePlayer(RosterPlayer player);
   Future<void> deletePlayer(String id);
 
+  /// Cuerpo técnico de un equipo (entrenador, segundos entrenadores, delegados).
+  Future<List<StaffMember>> listStaff(String teamId);
+
+  /// Sustituye el cuerpo técnico de un equipo.
+  Future<void> saveStaff(String teamId, List<StaffMember> staff);
+
   /// HTML de una página de la federación, que descarga la API.
   Future<String> federationPage(String url);
 
@@ -355,6 +361,16 @@ class ApiAdminRepository implements AdminRepository {
 
   @override
   Future<void> deletePlayer(String id) => _send('DELETE', 'players/$id');
+
+  @override
+  Future<List<StaffMember>> listStaff(String teamId) async => [
+    for (final j in await _get('teams/$teamId/staff') as List<dynamic>)
+      StaffMember.fromJson(j as Map<String, dynamic>),
+  ];
+
+  @override
+  Future<void> saveStaff(String teamId, List<StaffMember> staff) =>
+      _send('PUT', 'teams/$teamId/staff', [for (final s in staff) s.toJson()]);
 
   @override
   Future<void> applyActa(

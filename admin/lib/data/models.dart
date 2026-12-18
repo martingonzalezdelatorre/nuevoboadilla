@@ -163,6 +163,30 @@ class LineupPlayer {
 }
 
 /// Jugador de la plantilla de un equipo ([id] nulo: todavía sin guardar).
+/// Miembro del cuerpo técnico de un equipo según la federación: [role] es
+/// `coach`, `assistant` o `delegate`.
+class StaffMember {
+  const StaffMember({this.id, required this.name, required this.role});
+
+  final String? id;
+  final String name;
+  final String role;
+
+  String get roleLabel => switch (role) {
+    'coach' => 'Entrenador',
+    'assistant' => 'Segundo entrenador',
+    _ => 'Delegado',
+  };
+
+  factory StaffMember.fromJson(Map<String, dynamic> j) => StaffMember(
+    id: j['id'] as String?,
+    name: j['name'] as String,
+    role: j['role'] as String,
+  );
+
+  Map<String, dynamic> toJson() => {'name': name, 'role': role};
+}
+
 class RosterPlayer {
   const RosterPlayer({
     this.id,

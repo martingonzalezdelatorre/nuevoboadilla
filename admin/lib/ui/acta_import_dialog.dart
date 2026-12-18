@@ -1,4 +1,5 @@
 import 'package:banquillo/features/match_setup/domain/acta_import.dart';
+import 'package:banquillo/features/teams/domain/team.dart' as d;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,13 +10,11 @@ import '../data/providers.dart';
 /// Importa el acta de la federación en un partido: se pega el enlace del acta
 /// (o su texto), se reconoce cuál de los dos equipos es el del club y se
 /// guarda el resultado y la alineación (titulares y suplentes).
-Future<void> showActaImport(
-  BuildContext context, {
-  required MatchInfo match,
-}) => showDialog<void>(
-  context: context,
-  builder: (_) => _ActaImportDialog(match: match),
-);
+Future<void> showActaImport(BuildContext context, {required MatchInfo match}) =>
+    showDialog<void>(
+      context: context,
+      builder: (_) => _ActaImportDialog(match: match),
+    );
 
 class _ActaImportDialog extends ConsumerStatefulWidget {
   const _ActaImportDialog({required this.match});
@@ -31,6 +30,7 @@ class _ActaImportDialogState extends ConsumerState<_ActaImportDialog> {
   bool _ourIsHome = true;
   bool _busy = false;
   String? _message;
+  List<RosterPlayer> _roster = const [];
 
   @override
   void dispose() {
@@ -51,8 +51,12 @@ class _ActaImportDialogState extends ConsumerState<_ActaImportDialog> {
         text = await ref.read(repositoryProvider).federationPage(text);
       }
       final acta = readActa(text);
+      final roster = acta == null
+          ? const <RosterPlayer>[]
+          : await ref.read(repositoryProvider).listPlayers(widget.match.teamId);
       if (!mounted) return;
       setState(() {
+        _roster = roster;
         _acta = acta;
         _message = acta == null ? 'No se ha podido leer el acta.' : null;
         if (acta != null) {
@@ -70,6 +74,36 @@ class _ActaImportDialogState extends ConsumerState<_ActaImportDialog> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Jugadores de la plantilla cuyo dorsal difiere del que lleva en el acta:
+  /// se buscan por nombre y se les pone el dorsal del acta.
+  List<RosterPlayer> _renumbered(ActaSide ours) {
+    final roster = [
+      for (var i = 0; i < _roster.length; i++)
+        d.Player(
+          id: i,
+          teamId: 0,
+          firstName: _roster[i].firstName,
+          lastName: _roster[i].lastName,
+          defaultNumber: _roster[i].number,
+        ),
+    ];
+    final matches = matchRoster(ours.players, roster);
+    return [
+      for (var i = 0; i < ours.players.length; i++)
+        if (matches[i] != null &&
+            ours.players[i].number > 0 &&
+            ours.players[i].number <= 99 &&
+            _roster[matches[i]!.id!].number != ours.players[i].number)
+          RosterPlayer(
+            id: _roster[matches[i]!.id!].id,
+            firstName: _roster[matches[i]!.id!].firstName,
+            lastName: _roster[matches[i]!.id!].lastName,
+            number: ours.players[i].number,
+            position: _roster[matches[i]!.id!].position,
+          ),
+    ];
   }
 
   Future<void> _apply(Acta acta) async {
@@ -95,6 +129,10 @@ class _ActaImportDialogState extends ConsumerState<_ActaImportDialog> {
                 ),
             ],
           );
+      for (final p in _renumbered(ours)) {
+        await ref.read(repositoryProvider).updatePlayer(p);
+      }
+      ref.invalidate(playersProvider(widget.match.teamId));
       if (mounted) Navigator.of(context).pop();
     } on ApiException {
       if (mounted) {
@@ -166,6 +204,11 @@ class _ActaImportDialogState extends ConsumerState<_ActaImportDialog> {
                   '${ours.players.where((p) => p.starter).length} titulares · '
                   '${ours.players.where((p) => !p.starter).length} suplentes',
                 ),
+                if (_renumbered(ours).isNotEmpty)
+                  Text(
+                    'Se actualizará el dorsal de '
+                    '${_renumbered(ours).length} jugadores de la plantilla.',
+                  ),
                 if (hasData) ...[
                   const SizedBox(height: 8),
                   Text(

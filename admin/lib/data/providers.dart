@@ -64,6 +64,12 @@ final playersProvider = FutureProvider.autoDispose
       return ref.watch(repositoryProvider).listPlayers(teamId);
     });
 
+final staffProvider = FutureProvider.autoDispose
+    .family<List<StaffMember>, String>((ref, teamId) {
+      ref.watch(signedInProvider);
+      return ref.watch(repositoryProvider).listStaff(teamId);
+    });
+
 final teamsProvider = StreamProvider<List<Team>>((ref) {
   ref.watch(signedInProvider);
   return ref

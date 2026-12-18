@@ -47,6 +47,9 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
   /// Acta leída, a falta de decir cuál de los dos equipos es el del club.
   Acta? _acta;
 
+  /// Cuerpo técnico de la ficha del equipo, que se guarda junto a los jugadores.
+  List<StaffMember> _staff = const [];
+
   @override
   void dispose() {
     _text.dispose();
@@ -135,12 +138,15 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
   });
 
   Future<void> _openLink() => _run(() async {
+    _staff = const [];
     final html = await ref
         .read(repositoryProvider)
         .federationPage(_link.text.trim());
     // Página de un equipo (rffm.es/fichaequipo/…): trae su lista de jugadores.
-    final teamPlayers = parseFederationPage(html).players;
+    final teamPage = parseFederationPage(html);
+    final teamPlayers = teamPage.players;
     if (teamPlayers.isNotEmpty) {
+      _staff = teamPage.staff;
       _add(teamPlayers.join('\n'));
       return;
     }
@@ -167,15 +173,21 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
   Future<void> _save(List<ImportEntry> entries) async {
     String cut(String s, int max) => s.length > max ? s.substring(0, max) : s;
     await _run(() async {
-      await ref.read(repositoryProvider).addPlayers(widget.teamId, [
-        for (final e in entries)
-          RosterPlayer(
-            firstName: cut(e.firstName, 80),
-            lastName: cut(e.lastName, 120),
-            number: e.number,
-          ),
-      ]);
-      ref.invalidate(playersProvider(widget.teamId));
+      final repo = ref.read(repositoryProvider);
+      if (entries.isNotEmpty) {
+        await repo.addPlayers(widget.teamId, [
+          for (final e in entries)
+            RosterPlayer(
+              firstName: cut(e.firstName, 80),
+              lastName: cut(e.lastName, 120),
+              number: e.number,
+            ),
+        ]);
+      }
+      if (_staff.isNotEmpty) await repo.saveStaff(widget.teamId, _staff);
+      ref
+        ..invalidate(playersProvider(widget.teamId))
+        ..invalidate(staffProvider(widget.teamId));
       if (mounted) Navigator.of(context).pop();
     });
   }
@@ -264,6 +276,14 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(_message!, style: TextStyle(color: scheme.error)),
                 ),
+              if (_staff.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Cuerpo técnico (se guarda en el equipo):',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                for (final s in _staff) Text('${s.roleLabel}: ${s.name}'),
+              ],
               const SizedBox(height: 8),
               for (final e in entries)
                 Text(
@@ -289,10 +309,15 @@ class _RosterImportDialogState extends ConsumerState<_RosterImportDialog> {
           child: const Text('Cancelar'),
         ),
         FilledButton(
-          onPressed: _busy || fresh.isEmpty || fresh.length > 100
+          onPressed:
+              _busy || (fresh.isEmpty && _staff.isEmpty) || fresh.length > 100
               ? null
               : () => _save(fresh),
-          child: Text('Importar ${fresh.length}'),
+          child: Text(
+            _staff.isEmpty
+                ? 'Importar ${fresh.length}'
+                : 'Importar ${fresh.length} y cuerpo técnico',
+          ),
         ),
       ],
     );
